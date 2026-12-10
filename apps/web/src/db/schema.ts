@@ -76,6 +76,7 @@ export const JOB_TYPES = [
   "render_preview",
   "render_final",
   "recut",
+  "revise",
   "export",
   "cleanup",
 ] as const;

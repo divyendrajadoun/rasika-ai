@@ -34,6 +34,8 @@ class JobType(StrEnum):
     RENDER_FINAL = "render_final"
     # the editor: cut the original take to the words the user kept, then probe → … → render
     RECUT = "recut"
+    # change a finished reel by typing: the plan is revised from the request, then rendered again
+    REVISE = "revise"
     # the finished reel in another shape or for another platform (1:1, 4:5, 16:9)
     EXPORT = "export"
     CLEANUP = "cleanup"

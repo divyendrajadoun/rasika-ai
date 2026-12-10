@@ -91,6 +91,7 @@ class Pipeline:
             JobType.RENDER_PREVIEW: lambda j, p: self.render(j, p, preview=True),
             JobType.RENDER_FINAL: lambda j, p: self.render(j, p, preview=False),
             JobType.RECUT: self.recut,
+            JobType.REVISE: self.revise,
             JobType.EXPORT: self.export,
             JobType.CLEANUP: self.cleanup,
         }
@@ -2056,6 +2057,86 @@ class Pipeline:
         )
 
     # ── the editor: the original take cut to the words the user kept ──
+    def revise(self, job: JobMessage, pub: Publisher) -> None:
+        """The user's typed change to a finished reel: Claude revises the edit plan (revise.py),
+        the result is checked like any plan (one more round to fix what fails), then rendered."""
+        from rasika_worker import revise
+
+        request = str(job.payload.get("request") or "").strip()
+        if not request:
+            raise PipelineError("Tell us what to change.")
+        pub.update(JobStatus.PLANNING, 5, "Reading your change…")
+        row = self.repo.plan(job.project_id)
+        if not row:
+            raise PipelineError("This reel has no edit to change yet.")
+        plan = dict(row["plan"])
+        if not isinstance(plan.get("elements"), list) or not isinstance(plan.get("style"), dict):
+            raise PipelineError("This kind of reel cannot be changed by typing yet.")
+        tr = self.repo.latest_transcript(job.project_id)
+        words = list(tr["words"]) if tr and tr["words"] else []
+        presets = self._all_presets()
+        by_id = {str(p["id"]): p for p in presets}
+        image_ids = [str(a["id"]) for a in self.repo.assets(job.project_id, "image")]
+        client = self.anthropic()
+        usage = {"input_tokens": 0, "output_tokens": 0}
+        issues: list[str] | None = None
+        answer: dict[str, Any] = {}
+        checked: dict[str, Any] | None = None
+        for rnd in range(2):
+            pub.update(
+                JobStatus.PLANNING,
+                20 + 30 * rnd,
+                "Making your change…" if rnd == 0 else "Fixing the change so it fits…",
+            )
+            answer, u = revise.ask(
+                client, self.s.anthropic_planner_model, plan, words, presets, request, issues
+            )
+            for k in usage:
+                usage[k] += int(u.get(k, 0))
+            new = revise.apply(plan, answer, by_id)
+            if new == plan:
+                why = str(answer.get("cannot") or "").strip()
+                raise PipelineError(
+                    why or "Nothing in the reel matched that change; try other words."
+                )
+            if any(e.get("type") == "broll" and not e.get("source") for e in new["elements"]):
+                if self.s.pexels_api_key:
+                    new = self._resolve_broll(new, pub)
+                else:
+                    new["elements"] = [
+                        e for e in new["elements"] if e.get("type") != "broll" or e.get("source")
+                    ]
+            validator = ChromiumValidator(self.s)
+            try:
+                r = validator(new, words, image_ids)
+            finally:
+                validator.close()
+            errors = [i for i in r.get("issues") or [] if i.get("level") == "error"]
+            if not errors:
+                checked = dict(r["plan"])
+                break
+            issues = [str(e["message"]) for e in errors]
+        if checked is None:
+            raise PipelineError(
+                "That change did not fit the reel: " + "; ".join((issues or [])[:2])
+            )
+        summary = str(answer.get("summary") or "Your change")[:300]
+        version = self.repo.insert_plan(
+            job.project_id,
+            checked,
+            created_by="user",
+            report={"request": request[:1000], "summary": summary, **usage},
+        )
+        self.repo.audit(
+            job.user_id,
+            "revise",
+            "project",
+            job.project_id,
+            {"version": version, "request": request[:1000], "summary": summary, **usage},
+        )
+        pub.update(JobStatus.RENDERING_PREVIEW, 0, f"{summary} Rendering…")
+        self.enqueue(job, JobType.RENDER_PREVIEW, {"plan_version": version, "then_final": True})
+
     def recut(self, job: JobMessage, pub: Publisher) -> None:
         pub.update(JobStatus.PROBING, 2, "Cutting your take…")
         work = self.work(job.project_id)

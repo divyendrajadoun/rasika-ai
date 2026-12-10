@@ -874,6 +874,73 @@ export async function recutEdit(input: unknown): Promise<ActionResult> {
   return { ok: true, projectId: r.projectId };
 }
 
+/** typed changes to one reel that are not charged (each re-renders the reel) */
+const MAX_FREE_REVISIONS = 10;
+
+const ReviseInput = z.object({
+  projectId: z.string().uuid(),
+  request: z.string().trim().min(3, "Say what to change").max(1000),
+});
+
+/** "Change it by typing": the worker revises the reel's edit plan from the request (revise.py)
+ *  and renders it again. Not charged, up to MAX_FREE_REVISIONS per reel. */
+export async function reviseReel(input: unknown): Promise<ActionResult> {
+  const user = await requireUser();
+  const parsed = ReviseInput.safeParse(input);
+  if (!parsed.success)
+    return { ok: false, error: parsed.error.issues[0]?.message ?? "Say what to change" };
+  const r = parsed.data;
+  const got = await idleProject(user.id, r.projectId);
+  if ("error" in got) return { ok: false, error: got.error! };
+  const [[plan], [{ n } = { n: 0 }]] = await Promise.all([
+    db
+      .select({ version: schema.editPlans.version })
+      .from(schema.editPlans)
+      .where(eq(schema.editPlans.projectId, r.projectId))
+      .limit(1),
+    db
+      .select({ n: sql<number>`count(*)::int` })
+      .from(schema.jobs)
+      .where(and(eq(schema.jobs.projectId, r.projectId), eq(schema.jobs.type, "revise"))),
+  ]);
+  if (!plan) return { ok: false, error: "This reel has no edit to change yet" };
+  if (n >= MAX_FREE_REVISIONS)
+    return {
+      ok: false,
+      error: `Each reel includes ${MAX_FREE_REVISIONS} typed changes; start a new edit for more.`,
+    };
+  const [job] = await db
+    .insert(schema.jobs)
+    .values({
+      projectId: r.projectId,
+      userId: user.id,
+      type: "revise",
+      status: "uploaded",
+      message: "Queued",
+    })
+    .returning({ id: schema.jobs.id });
+  await db
+    .update(schema.projects)
+    .set({ status: "uploaded", updatedAt: schema.now })
+    .where(eq(schema.projects.id, r.projectId));
+  await db.insert(schema.auditLog).values({
+    userId: user.id,
+    action: "project.revise",
+    entity: "project",
+    entityId: r.projectId,
+    meta: { job: job!.id, request: r.request },
+  });
+  await enqueueJob({
+    job_id: job!.id,
+    project_id: r.projectId,
+    user_id: user.id,
+    type: "revise",
+    payload: { request: r.request },
+  });
+  revalidatePath(`/dashboard/p/${r.projectId}`);
+  return { ok: true, projectId: r.projectId };
+}
+
 const ShotReviewInput = z.object({
   projectId: z.string().uuid(),
   /** the shots to keep, in this order */

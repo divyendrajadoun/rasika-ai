@@ -11,6 +11,7 @@ import { plans } from "@/config/pricing";
 import { env } from "@/lib/env";
 import { EditRoom } from "@/components/dashboard/edit-room";
 import { ExportShapes } from "@/components/dashboard/export-shapes";
+import { ChangeByText } from "@/components/dashboard/change-by-text";
 import { TranscriptPanel } from "@/components/dashboard/transcript-panel";
 import { projectStyleLabel } from "@/config/presets";
 import { requireUser } from "@/lib/auth";
@@ -179,6 +180,7 @@ export default async function ProjectPage({ params }: { params: Promise<{ id: st
                 </p>
               )}
               <ExportShapes projectId={project.id} ready={exports} busy={busy} />
+              {plan && <ChangeByText projectId={project.id} busy={busy} />}
             </div>
           ) : preview ? (
             <div className="mt-4 space-y-3">
