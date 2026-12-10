@@ -4,6 +4,7 @@ import { and, desc, eq, inArray, sql } from "drizzle-orm";
 import { z } from "zod";
 import { redirect } from "next/navigation";
 import { revalidatePath } from "next/cache";
+import { applyCaptionEdits } from "@/lib/caption-edit";
 import { db, schema } from "@/db";
 import { plans } from "@/config/pricing";
 import { requireUser } from "@/lib/auth";
@@ -936,6 +937,93 @@ export async function reviseReel(input: unknown): Promise<ActionResult> {
     user_id: user.id,
     type: "revise",
     payload: { request: r.request },
+  });
+  revalidatePath(`/dashboard/p/${r.projectId}`);
+  return { ok: true, projectId: r.projectId };
+}
+
+const CaptionInput = z.object({
+  projectId: z.string().uuid(),
+  /** the transcript version the lines were made from (a newer one means the page is stale) */
+  version: z.number().int().positive(),
+  edits: z
+    .array(
+      z.object({
+        i0: z.number().int().min(0),
+        i1: z.number().int().min(0),
+        text: z.string().max(400),
+      }),
+    )
+    .min(1)
+    .max(2000),
+});
+
+/** Fixed captions: the transcript is saved again with the user's words (timings kept) and the reel
+ *  is rendered again on its current edit. No new design, not charged. */
+export async function saveCaptions(input: unknown): Promise<ActionResult> {
+  const user = await requireUser();
+  const parsed = CaptionInput.safeParse(input);
+  if (!parsed.success) return { ok: false, error: "Invalid captions" };
+  const r = parsed.data;
+  const got = await idleProject(user.id, r.projectId);
+  if ("error" in got) return { ok: false, error: got.error! };
+  const [[tr], [plan]] = await Promise.all([
+    db
+      .select()
+      .from(schema.transcripts)
+      .where(eq(schema.transcripts.projectId, r.projectId))
+      .orderBy(desc(schema.transcripts.version))
+      .limit(1),
+    db
+      .select({ version: schema.editPlans.version })
+      .from(schema.editPlans)
+      .where(eq(schema.editPlans.projectId, r.projectId))
+      .orderBy(desc(schema.editPlans.version))
+      .limit(1),
+  ]);
+  if (!tr || !plan) return { ok: false, error: "This reel has no captions to fix yet" };
+  if (tr.version !== r.version)
+    return { ok: false, error: "The transcript changed since you opened it; reload the page" };
+  const words = applyCaptionEdits(tr.words, r.edits);
+  if (JSON.stringify(words) === JSON.stringify(tr.words))
+    return { ok: false, error: "Nothing changed" };
+  if (words.length === 0) return { ok: false, error: "Keep at least one word" };
+
+  const [job] = await db.transaction(async (tx) => {
+    await tx.insert(schema.transcripts).values({
+      projectId: r.projectId,
+      language: tr.language,
+      words,
+      version: tr.version + 1,
+    });
+    await tx
+      .update(schema.projects)
+      .set({ status: "uploaded", updatedAt: schema.now })
+      .where(eq(schema.projects.id, r.projectId));
+    return tx
+      .insert(schema.jobs)
+      .values({
+        projectId: r.projectId,
+        userId: user.id,
+        type: "render_preview",
+        status: "uploaded",
+        message: "Queued",
+      })
+      .returning({ id: schema.jobs.id });
+  });
+  await db.insert(schema.auditLog).values({
+    userId: user.id,
+    action: "project.captions",
+    entity: "project",
+    entityId: r.projectId,
+    meta: { job: job!.id, transcript: tr.version + 1, lines: r.edits.length },
+  });
+  await enqueueJob({
+    job_id: job!.id,
+    project_id: r.projectId,
+    user_id: user.id,
+    type: "render_preview",
+    payload: { plan_version: plan.version, then_final: true },
   });
   revalidatePath(`/dashboard/p/${r.projectId}`);
   return { ok: true, projectId: r.projectId };
