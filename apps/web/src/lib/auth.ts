@@ -1,4 +1,5 @@
 import "server-only";
+import { cache } from "react";
 import { eq } from "drizzle-orm";
 import { notFound, redirect } from "next/navigation";
 import { db, schema } from "@/db";
@@ -19,15 +20,40 @@ export interface SessionUser {
   email: string;
 }
 
-/** Current Supabase user, or null. */
-export async function getUser(): Promise<SessionUser | null> {
+/**
+ * Current Supabase user, or null. The session's JWT is verified here with the project's public
+ * signing key (ES256, cached), so this costs no call to Supabase unless the token has expired and
+ * is refreshed. Once per request (layout and page share it).
+ */
+export const getUser = cache(async (): Promise<SessionUser | null> => {
   const supabase = await createSupabaseServer();
-  const {
-    data: { user },
-  } = await supabase.auth.getUser();
-  if (!user?.email) return null;
-  return { id: user.id, email: user.email };
-}
+  const { data } = await supabase.auth.getClaims();
+  const c = data?.claims;
+  if (!c?.sub || typeof c.email !== "string" || !c.email) return null;
+  return { id: c.sub, email: c.email };
+});
+
+/** The signed-in user's profile: one read, written only on the first visit or a new email. */
+const profileOf = cache(async (user: SessionUser) => {
+  const [row] = await db
+    .select({
+      credits: schema.profiles.credits,
+      plan: schema.profiles.plan,
+      email: schema.profiles.email,
+    })
+    .from(schema.profiles)
+    .where(eq(schema.profiles.userId, user.id));
+  if (!row) {
+    await ensureProfile(user);
+    return { credits: 1, plan: "free" };
+  }
+  if (row.email !== user.email)
+    await db
+      .update(schema.profiles)
+      .set({ email: user.email })
+      .where(eq(schema.profiles.userId, user.id));
+  return row;
+});
 
 /** Redirects to /login when signed out; ensures a `profiles` row exists (free plan, 1 credit). */
 export async function requireUser(
@@ -35,12 +61,7 @@ export async function requireUser(
 ): Promise<SessionUser & { credits: number; plan: string; unlimited: boolean }> {
   const user = await getUser();
   if (!user) redirect(`/login?next=${encodeURIComponent(next)}`);
-  await ensureProfile(user);
-  const [profile] = await db
-    .update(schema.profiles)
-    .set({ email: user.email })
-    .where(eq(schema.profiles.userId, user.id))
-    .returning({ credits: schema.profiles.credits, plan: schema.profiles.plan });
+  const profile = await profileOf(user);
   if (isUnlimited(user.email))
     return { ...user, credits: UNLIMITED_CREDITS, plan: "creator", unlimited: true };
   return {
@@ -80,7 +101,7 @@ export async function requireAdmin() {
 export async function requireApiUser(): Promise<SessionUser | Response> {
   const user = await getUser();
   if (!user) return Response.json({ error: "Not signed in" }, { status: 401 });
-  await ensureProfile(user);
+  await profileOf(user);
   return user;
 }
 

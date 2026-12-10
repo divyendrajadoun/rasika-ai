@@ -35,16 +35,18 @@ export async function GET(req: Request, { params }: { params: Promise<{ id: stri
         controller.enqueue(enc.encode(`data: ${JSON.stringify(obj)}\n\n`));
       // ~20 s per stream; the client reconnects (serverless functions are cut off after seconds)
       for (let i = 0; i < 20 && !closed; i++) {
-        const [job] = await db
-          .select()
-          .from(schema.jobs)
-          .where(eq(schema.jobs.projectId, id))
-          .orderBy(desc(schema.jobs.createdAt))
-          .limit(1);
-        const [p] = await db
-          .select({ status: schema.projects.status })
-          .from(schema.projects)
-          .where(eq(schema.projects.id, id));
+        const [[job], [p]] = await Promise.all([
+          db
+            .select()
+            .from(schema.jobs)
+            .where(eq(schema.jobs.projectId, id))
+            .orderBy(desc(schema.jobs.createdAt))
+            .limit(1),
+          db
+            .select({ status: schema.projects.status })
+            .from(schema.projects)
+            .where(eq(schema.projects.id, id)),
+        ]);
         const payload = {
           status: job?.status ?? p?.status ?? "draft",
           progress: job?.progress ?? 0,

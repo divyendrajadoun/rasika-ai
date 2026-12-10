@@ -23,25 +23,28 @@ export async function listProjects(userId: string) {
     .where(and(eq(schema.projects.userId, userId), isNull(schema.projects.deletedAt)))
     .orderBy(desc(schema.projects.createdAt));
   const thumbIds = rows.map((r) => r.thumbnailAssetId).filter((x): x is string => Boolean(x));
-  const thumbs = thumbIds.length
-    ? await db.select().from(schema.assets).where(inArray(schema.assets.id, thumbIds))
-    : [];
+  // the thumbnails and the jobs in one round trip
+  const [thumbs, jobsLatest] = await Promise.all([
+    thumbIds.length
+      ? db.select().from(schema.assets).where(inArray(schema.assets.id, thumbIds))
+      : Promise.resolve([]),
+    rows.length
+      ? db
+          .select()
+          .from(schema.jobs)
+          .where(
+            inArray(
+              schema.jobs.projectId,
+              rows.map((r) => r.id),
+            ),
+          )
+          .orderBy(desc(schema.jobs.createdAt))
+      : Promise.resolve([]),
+  ]);
   const thumbByProject = new Map<string, string>();
   await Promise.all(
     thumbs.map(async (t) => thumbByProject.set(t.projectId, await presignGet(t.storageKey))),
   );
-  const jobsLatest = rows.length
-    ? await db
-        .select()
-        .from(schema.jobs)
-        .where(
-          inArray(
-            schema.jobs.projectId,
-            rows.map((r) => r.id),
-          ),
-        )
-        .orderBy(desc(schema.jobs.createdAt))
-    : [];
   const jobByProject = new Map<string, JobRow>();
   for (const j of jobsLatest) if (!jobByProject.has(j.projectId)) jobByProject.set(j.projectId, j);
   return rows.map((r) => ({
@@ -52,48 +55,52 @@ export async function listProjects(userId: string) {
 }
 
 export async function getProject(userId: string, id: string) {
-  const [project] = await db
-    .select()
-    .from(schema.projects)
-    .where(
-      and(
-        eq(schema.projects.id, id),
-        eq(schema.projects.userId, userId),
-        isNull(schema.projects.deletedAt),
+  // one round trip for all five reads (the database is far from the website's functions); the
+  // rest is dropped when the project is not this user's
+  const [[project], assets, [job], [transcript], [plan]] = await Promise.all([
+    db
+      .select()
+      .from(schema.projects)
+      .where(
+        and(
+          eq(schema.projects.id, id),
+          eq(schema.projects.userId, userId),
+          isNull(schema.projects.deletedAt),
+        ),
       ),
-    );
+    db.select().from(schema.assets).where(eq(schema.assets.projectId, id)),
+    db
+      .select()
+      .from(schema.jobs)
+      .where(eq(schema.jobs.projectId, id))
+      .orderBy(desc(schema.jobs.createdAt))
+      .limit(1),
+    db
+      .select()
+      .from(schema.transcripts)
+      .where(eq(schema.transcripts.projectId, id))
+      .orderBy(desc(schema.transcripts.version))
+      .limit(1),
+    db
+      .select({
+        id: schema.editPlans.id,
+        version: schema.editPlans.version,
+        createdBy: schema.editPlans.createdBy,
+        createdAt: schema.editPlans.createdAt,
+        plan: schema.editPlans.plan,
+      })
+      .from(schema.editPlans)
+      .where(eq(schema.editPlans.projectId, id))
+      .orderBy(desc(schema.editPlans.version))
+      .limit(1),
+  ]);
   if (!project) return null;
-  const assets = await db.select().from(schema.assets).where(eq(schema.assets.projectId, id));
-  const [job] = await db
-    .select()
-    .from(schema.jobs)
-    .where(eq(schema.jobs.projectId, id))
-    .orderBy(desc(schema.jobs.createdAt))
-    .limit(1);
   const withUrls = await Promise.all(
     assets.map(async (a) => ({
       ...a,
       url: await presignGet(a.storageKey, a.kind.startsWith("output") ? a.filename : undefined),
     })),
   );
-  const [transcript] = await db
-    .select()
-    .from(schema.transcripts)
-    .where(eq(schema.transcripts.projectId, id))
-    .orderBy(desc(schema.transcripts.version))
-    .limit(1);
-  const [plan] = await db
-    .select({
-      id: schema.editPlans.id,
-      version: schema.editPlans.version,
-      createdBy: schema.editPlans.createdBy,
-      createdAt: schema.editPlans.createdAt,
-      plan: schema.editPlans.plan,
-    })
-    .from(schema.editPlans)
-    .where(eq(schema.editPlans.projectId, id))
-    .orderBy(desc(schema.editPlans.version))
-    .limit(1);
   return {
     project,
     assets: withUrls,

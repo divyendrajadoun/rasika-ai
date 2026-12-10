@@ -2,7 +2,7 @@ import { createServerClient, type CookieOptions } from "@supabase/ssr";
 import { NextResponse, type NextRequest } from "next/server";
 
 /**
- * Refreshes the Supabase session cookie on every request and gates /dashboard.
+ * Refreshes the Supabase session cookie when it expires and gates /dashboard.
  * (Supabase Auth replaced the Phase 1 mock cookie.)
  */
 export async function middleware(req: NextRequest) {
@@ -22,9 +22,10 @@ export async function middleware(req: NextRequest) {
     },
   );
 
-  const {
-    data: { user },
-  } = await supabase.auth.getUser();
+  // verifies the JWT with the project's public signing key (cached): no call to Supabase Auth
+  // unless the token has expired, when it is refreshed and the new cookies are set below
+  const { data } = await supabase.auth.getClaims();
+  const user = data?.claims?.sub ? data.claims : null;
   const { pathname, search } = req.nextUrl;
 
   if ((pathname.startsWith("/dashboard") || pathname.startsWith("/admin")) && !user) {

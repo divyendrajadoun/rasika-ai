@@ -83,15 +83,17 @@ export async function createEdit(input: unknown): Promise<ActionResult> {
     return { ok: false, error: parsed.error.issues[0]?.message ?? "Invalid form" };
   const w = parsed.data;
 
-  const [project] = await db
-    .select()
-    .from(schema.projects)
-    .where(and(eq(schema.projects.id, w.projectId), eq(schema.projects.userId, user.id)));
+  const [[project], [source]] = await Promise.all([
+    db
+      .select()
+      .from(schema.projects)
+      .where(and(eq(schema.projects.id, w.projectId), eq(schema.projects.userId, user.id))),
+    db
+      .select()
+      .from(schema.assets)
+      .where(and(eq(schema.assets.id, w.sourceAssetId), eq(schema.assets.projectId, w.projectId))),
+  ]);
   if (!project) return { ok: false, error: "Project not found" };
-  const [source] = await db
-    .select()
-    .from(schema.assets)
-    .where(and(eq(schema.assets.id, w.sourceAssetId), eq(schema.assets.projectId, w.projectId)));
   if (!source || source.kind !== "source_video")
     return { ok: false, error: "Upload the reel first" };
   if (w.referenceAssetId) {
