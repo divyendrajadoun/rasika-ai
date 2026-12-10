@@ -237,7 +237,7 @@ export function Wizard({
           ? // the joined take is what is charged; it can be no longer than the plan allows
             Math.min(clipsSeconds(draft.clips), maxSeconds) || null
           : (draft.upload?.durationSec ?? null);
-  const cost = (duration ? creditCost(Math.max(1, duration)) : 1) + animatedCost(draft.photos);
+  const cost = (duration ? creditCost(Math.max(1, duration)) : 1) + animatedCost(draft.photos, aiImagesEnabled ? (draft.ai ?? defaultAiImages) : undefined);
   const tooLong = duration !== null && duration > maxSeconds;
   const canNext = useMemo(() => {
     if (stepId === "source") return draft.mode !== "presenter" || presenterEnabled;
@@ -436,6 +436,7 @@ export function Wizard({
               aiImages: (draft.ai ?? defaultAiImages).aiImages,
               aiImageCount: (draft.ai ?? defaultAiImages).aiImageCount,
               aiImageStyle: (draft.ai ?? defaultAiImages).aiImageStyle,
+              aiImageAnimate: Boolean((draft.ai ?? defaultAiImages).aiImageAnimate),
             }
           : {}),
         language: draft.style.language,
@@ -491,6 +492,7 @@ export function Wizard({
               aiImages: (draft.ai ?? defaultAiImages).aiImages,
               aiImageCount: (draft.ai ?? defaultAiImages).aiImageCount,
               aiImageStyle: (draft.ai ?? defaultAiImages).aiImageStyle,
+              aiImageAnimate: Boolean((draft.ai ?? defaultAiImages).aiImageAnimate),
             }
           : {}),
         cleanCut: Boolean(draft.style.cleanCut || draft.style.hookFirst),
@@ -555,6 +557,7 @@ export function Wizard({
               aiImages: (draft.ai ?? defaultAiImages).aiImages,
               aiImageCount: (draft.ai ?? defaultAiImages).aiImageCount,
               aiImageStyle: (draft.ai ?? defaultAiImages).aiImageStyle,
+              aiImageAnimate: Boolean((draft.ai ?? defaultAiImages).aiImageAnimate),
             }
           : {}),
         cleanCut: Boolean(draft.style.cleanCut || draft.style.hookFirst),
@@ -609,6 +612,7 @@ export function Wizard({
               aiImages: (draft.ai ?? defaultAiImages).aiImages,
               aiImageCount: (draft.ai ?? defaultAiImages).aiImageCount,
               aiImageStyle: (draft.ai ?? defaultAiImages).aiImageStyle,
+              aiImageAnimate: Boolean((draft.ai ?? defaultAiImages).aiImageAnimate),
             }
           : {}),
       },

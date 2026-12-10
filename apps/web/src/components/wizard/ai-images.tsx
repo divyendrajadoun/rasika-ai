@@ -10,10 +10,33 @@ export interface AiImageSettings {
   aiImageCount: number;
   /** the picture style the prompts are written in, e.g. "photorealistic", "flat illustration" */
   aiImageStyle: string;
+  /** turn the drawn pictures into 5 s AI videos too (one credit each) */
+  aiImageAnimate?: boolean;
 }
 
-export const defaultAiImages: AiImageSettings = { aiImages: false, aiImageCount: 4, aiImageStyle: "" };
-const AI_MAX = 6;
+export const defaultAiImages: AiImageSettings = {
+  aiImages: false,
+  aiImageCount: 4,
+  aiImageStyle: "",
+  aiImageAnimate: false,
+};
+const AI_MAX = 10;
+
+/** one-tap picture styles (written into the style field, which the user can still edit) */
+const LOOKS: ReadonlyArray<readonly [string, string]> = [
+  ["Photo", "photorealistic, natural light, shallow depth of field"],
+  ["Cinematic", "cinematic film still, dramatic light, anamorphic, rich colour grade"],
+  ["3D render", "3D render, soft studio light, Pixar-like, clean materials"],
+  ["Clay", "3D claymation, handmade clay figures, soft shadows"],
+  ["Anime", "anime illustration, vibrant colours, painterly backgrounds"],
+  ["Flat", "flat vector illustration, bold shapes, limited palette"],
+  ["Watercolour", "watercolour painting, soft washes, paper texture"],
+  ["Comic", "comic book panel, bold ink lines, halftone dots"],
+  ["Sketch", "pencil sketch, hand-drawn lines, white paper"],
+  ["Isometric", "isometric 3D illustration, miniature diorama, clean background"],
+  ["Neon", "neon cyberpunk, glowing lights, night city, high contrast"],
+  ["Indian art", "Indian miniature painting style, rich ornament, warm colours"],
+];
 
 interface Moment {
   sayWhen: string;
@@ -128,16 +151,38 @@ export function AiImages({
         </div>
       </div>
 
-      <label className="block">
+      <div>
         <span className="label">Picture style</span>
+        <div className="mb-2 flex flex-wrap gap-2" role="group" aria-label="Picture styles">
+          {LOOKS.map(([name, look]) => {
+            const on = value.aiImageStyle === look;
+            return (
+              <button
+                key={name}
+                type="button"
+                aria-pressed={on}
+                onClick={() => set({ aiImageStyle: on ? "" : look })}
+                className={
+                  "h-8 rounded-full border px-3 text-[13px] font-medium transition-colors " +
+                  (on
+                    ? "border-[var(--ter)] bg-[var(--ter)] text-[var(--iv)]"
+                    : "border-border hover:bg-raised")
+                }
+              >
+                {name}
+              </button>
+            );
+          })}
+        </div>
         <input
           className="input"
           maxLength={120}
           placeholder="e.g. photorealistic, natural light · flat pastel illustration · 3D clay"
           value={value.aiImageStyle}
+          aria-label="Picture style, in your words"
           onChange={(e) => set({ aiImageStyle: e.target.value })}
         />
-      </label>
+      </div>
 
       <label className="bg-raised flex items-center justify-between gap-4 rounded-[8px] p-4">
         <span>
@@ -168,6 +213,24 @@ export function AiImages({
           />
         </span>
       </label>
+
+      {value.aiImages && (
+        <label className="bg-raised flex items-center justify-between gap-4 rounded-[8px] p-4">
+          <span>
+            <span className="block font-semibold">Bring them to life with AI video</span>
+            <span className="text-muted text-[13px]">
+              Each drawn picture becomes a 5-second moving clip, full screen. +1 credit each, up to 4
+              per reel (together with photos set to AI video).
+            </span>
+          </span>
+          <input
+            type="checkbox"
+            className="size-5 accent-[var(--ter)]"
+            checked={Boolean(value.aiImageAnimate)}
+            onChange={(e) => set({ aiImageAnimate: e.target.checked })}
+          />
+        </label>
+      )}
 
       <div>
         <label htmlFor="ai-prompt" className="label">

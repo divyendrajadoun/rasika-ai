@@ -8,7 +8,7 @@ import { s3 } from "@/lib/storage/s3";
  * project's storage. At most AI_MAX per reel; every image is paid for from the Higgsfield account.
  * The worker (imagegen.py) makes the same images automatically for the key moments.
  */
-export const AI_MAX = 6;
+export const AI_MAX = 10;
 const API = "https://api.higgsfield.ai";
 const MODEL = "higgsfield-ai/soul/v2/standard";
 

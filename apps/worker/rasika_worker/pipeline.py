@@ -1589,7 +1589,7 @@ class Pipeline:
         opts: dict[str, Any],
         timings: dict[str, float],
     ) -> None:
-        """Up to 6 AI images for the key moments of what is said (Higgsfield); never blocks the edit."""
+        """Up to 10 AI images for the key moments of what is said (Higgsfield); never blocks the edit."""
         from concurrent.futures import ThreadPoolExecutor
 
         from rasika_worker import imagegen
@@ -1655,6 +1655,7 @@ class Pipeline:
                     "source": "ai",
                     "auto": True,
                     "prompt": m["prompt"],
+                    **({"animate": "ai"} if opts.get("aiImageAnimate") else {}),
                 },
                 replace=False,
             )
@@ -2649,11 +2650,15 @@ class Pipeline:
 
         from rasika_worker import imagegen
 
-        wanted = [
-            a
-            for a in self.repo.assets(job.project_id, "image")
-            if (a.get("meta") or {}).get("animate") == "ai"
-        ][: imagegen.MAX_ANIMATED]
+        # the user's own photos first, then the pictures drawn for the key moments
+        wanted = sorted(
+            (
+                a
+                for a in self.repo.assets(job.project_id, "image")
+                if (a.get("meta") or {}).get("animate") == "ai"
+            ),
+            key=lambda a: int((a.get("meta") or {}).get("order", 0)),
+        )[: imagegen.MAX_ANIMATED]
         if not wanted:
             return plan
         if not (self.s.higgsfield_api_key and self.s.higgsfield_api_secret):
