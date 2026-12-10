@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import json
+from pathlib import Path
 from types import SimpleNamespace
 from typing import Any
 
@@ -121,3 +122,34 @@ def test_cutins_and_element() -> None:
         "duration": 4.95,
     }
     assert autopick.cutins(client, "m", WORDS, 60.0, [])[0] == []
+
+
+def test_engines_are_offered_and_capped_at_two() -> None:
+    menu = autopick.motion_menu()
+    assert "- stickfig:" in menu and "- whatif3d:" in menu
+    got = autopick.clean(
+        {"motionCutins": ["stickfig", "whatif3d", "stickfig", "whatif3d", "chat"]}, []
+    )
+    assert got["motionCutins"] == ["stickfig", "whatif3d", "chat"]
+    three = autopick.clean({"motionCutins": ["stickfig", "whatif3d", "whatif3d"]}, [])
+    assert three["motionCutins"] == ["stickfig", "whatif3d"]
+
+
+def test_engine_cutin_timing_is_the_speakers_words_from_zero(tmp_path: Path) -> None:
+    from rasika_worker import whatif
+
+    words = [
+        {"w": "pehle", "t": 9.8, "end": 10.1},
+        {"w": "AI", "t": 10.2, "end": 10.5},
+        {"w": "ek", "t": 11.0, "end": 11.2},
+        {"w": "ocean", "t": 11.3, "end": 11.8},
+        {"w": "hai", "t": 14.9, "end": 15.2},
+    ]
+    tm = whatif.cutin_timing(words, 10.2, 4.0)
+    assert [w["w"] for w in tm["words"]] == ["AI", "ek", "ocean"]
+    assert tm["words"][0]["s"] == 0.0 and tm["captions"] == []
+    assert tm["lines"] == [{"text": "AI ek ocean", "s": 0.0, "e": 4.0}]
+    # the stick engine draws captions from WORDS: a cut-in writes none
+    proj = whatif.new_project(whatif.ENGINES["stick"], tmp_path / "stick")
+    whatif.write_timing(whatif.ENGINES["stick"], proj, tm, 4.0)
+    assert "const WORDS = [];" in (proj / "words.js").read_text(encoding="utf-8")

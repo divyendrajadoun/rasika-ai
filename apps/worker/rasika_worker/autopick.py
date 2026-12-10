@@ -25,6 +25,16 @@ from typing import Any
 from rasika_worker import motion
 from rasika_worker.reference import parse_json
 
+#: cut-ins drawn by the what-if engines (whatif.py), by brief kind: a scene written as code for its
+#: passage, a few minutes each; at most MAX_ENGINE of them in a reel
+ENGINE_CUTINS = {
+    "stickfig": "a stick-figure cartoon scene drawn in code (a bright world, stick people with big "
+    "faces, thick outlines) acting out what the speaker says: a situation, a story beat, a metaphor",
+    "whatif3d": "a 3D cartoon scene (three.js: simple cartoon people and props, slow motion, impacts) "
+    "acting out a physical, showable moment the speaker describes",
+}
+MAX_ENGINE = 2
+
 #: motion cut-ins: at most this many, each this long, never in the hook, apart like B-roll
 MAX_CUTINS = 3
 CUTIN_MIN, CUTIN_MAX = 2.5, 6.0
@@ -56,7 +66,9 @@ The skills you can use:
    own words (no invented numbers):
 __MOTION__
    Ask for one only where a line of the talk truly is that thing (a real before and after with two numbers,
-   a real list of three or more, a question put to an AI, a growth with real numbers...).
+   a real list of three or more, a question put to an AI, a growth with real numbers...). stickfig and
+   whatif3d act a moment out as a cartoon (at most two of them): use them for stories, situations and
+   metaphors that are better seen than said.
 7. music: a quiet bed under the voice (true for most reels; false when the talk is serious or intimate).
 8. sfxIntensity: 0 to 1, how much pop and whoosh on the motion (0.3 calm, 0.6 normal, 0.85 energetic).
 
@@ -79,7 +91,9 @@ Rules:
 - Never before 1.5 s; at least 1.5 s between two cut-ins; never over each other.
 - "line": the content for the template, from what the speaker says (the numbers, the list, the question
   and their answer...), written plainly in one or two lines. Never invent numbers or names they did not
-  say. If no passage fits a template, leave it out.
+  say. For stickfig and whatif3d, "line" is the scene to draw instead: who is in it, what they do and
+  the props, in one or two sentences that act out the passage (no text on screen); "sec" 3 to 6.
+- If no passage fits a template, leave it out.
 
 Templates:
 __MOTION__
@@ -91,8 +105,8 @@ Reply with ONE JSON object, nothing else:
 def motion_menu(kinds: list[str] | None = None) -> str:
     """The motion templates, one line each (the first line of the spec writer's own doc)."""
     out = []
-    for k in kinds or list(motion.QUICK):
-        first = motion.QUICK[k].doc.strip().split("\n")[0]
+    for k in kinds or [*motion.QUICK, *ENGINE_CUTINS]:
+        first = ENGINE_CUTINS.get(k) or motion.QUICK[k].doc.strip().split("\n")[0]
         out.append(f"   - {k}: {first}")
     return "\n".join(out)
 
@@ -173,7 +187,13 @@ def choose(
 def clean(raw: dict[str, Any], preset_ids: list[str], broll_ok: bool = True) -> dict[str, Any]:
     """The model's answer held to what can run: a known style, known templates, numbers in range."""
     preset = str(raw.get("preset") or "")
-    kinds = [k for k in raw.get("motionCutins") or [] if isinstance(k, str) and k in motion.QUICK]
+    kinds: list[str] = []
+    for k in raw.get("motionCutins") or []:
+        if not isinstance(k, str) or k in kinds:
+            continue
+        engines = sum(x in ENGINE_CUTINS for x in kinds)
+        if k in motion.QUICK or (k in ENGINE_CUTINS and engines < MAX_ENGINE):
+            kinds.append(k)
     why = raw.get("why") if isinstance(raw.get("why"), dict) else {}
     try:
         sfx = float(raw.get("sfxIntensity", 0.6))
@@ -191,7 +211,7 @@ def clean(raw: dict[str, Any], preset_ids: list[str], broll_ok: bool = True) -> 
         "animated": bool(raw.get("animated")),
         "animatedCount": max(1, min(4, count)),
         "animatedLook": str(raw.get("animatedLook") or "")[:160],
-        "motionCutins": list(dict.fromkeys(kinds))[:MAX_CUTINS],
+        "motionCutins": kinds[:MAX_CUTINS],
         "music": bool(raw.get("music", True)),
         "sfxIntensity": round(max(0.0, min(1.0, sfx)), 2),
         "why": {str(k): str(v)[:240] for k, v in why.items() if k and v}

@@ -2538,27 +2538,41 @@ class Pipeline:
                     f"Drawing the {name}…",
                     **timings,
                 )
-                proj = work / "motion_cutins" / f"c{i + 1}"
+                folder = work / "motion_cutins" / f"c{i + 1}"
                 clip = work / "motion_cutins" / f"c{i + 1}.mp4"
                 try:
-                    spec, u = motion.spec_from_line(
-                        client, self.s.anthropic_fast_model, cut["kind"], cut["line"]
-                    )
-                    add(u)
-                    length = motion.build_project(
-                        cut["kind"], spec, proj, self.s.hyperframes_gsap, self.s.motion_three_dir
-                    )
-                    hyper.render(
-                        proj,
-                        clip,
-                        shlex.split(self.s.hyperframes_cli),
-                        browser=self.s.hyperframes_browser,
-                    )
-                except (RuntimeError, subprocess.TimeoutExpired, motion.SpecError) as exc:
+                    if cut["kind"] in autopick.ENGINE_CUTINS:
+                        spec = {"scene": cut["line"]}
+                        length = self._engine_cutin(cut, words, folder, clip, add)
+                    else:
+                        spec, u = motion.spec_from_line(
+                            client, self.s.anthropic_fast_model, cut["kind"], cut["line"]
+                        )
+                        add(u)
+                        proj = folder / "project"
+                        length = motion.build_project(
+                            cut["kind"],
+                            spec,
+                            proj,
+                            self.s.hyperframes_gsap,
+                            self.s.motion_three_dir,
+                        )
+                        hyper.render(
+                            proj,
+                            clip,
+                            shlex.split(self.s.hyperframes_cli),
+                            browser=self.s.hyperframes_browser,
+                        )
+                except (
+                    RuntimeError,
+                    subprocess.TimeoutExpired,
+                    subprocess.CalledProcessError,
+                    motion.SpecError,
+                ) as exc:
                     dropped.append({"kind": cut["kind"], "why": str(exc)[:200]})
                     continue
                 finally:
-                    shutil.rmtree(proj, ignore_errors=True)
+                    shutil.rmtree(folder, ignore_errors=True)
                 # the cut-in runs as long as its animation needs, when the speaker is free then
                 others = busy + [(float(e["t0"]), float(e["t1"])) for e in els]
                 want = min(autopick.CUTIN_MAX, length - 0.4, duration - 0.5 - cut["at"])
@@ -2611,6 +2625,50 @@ class Pipeline:
                 {"skipped": str(exc)[:500], **usage},
             )
             return plan
+
+    def _engine_cutin(
+        self,
+        cut: dict[str, Any],
+        words: list[dict[str, Any]],
+        folder: Path,
+        clip: Path,
+        add: Callable[[dict[str, int]], None],
+    ) -> float:
+        """A stick-figure or 3D cartoon cut-in: the engine's shots written as code for the
+        speaker's passage and the scene the editor described, checked in a browser and fixed (two
+        rounds at most), then rendered silent. Raises AnimationError when it will not draw."""
+        from rasika_worker import whatif
+
+        engine = whatif.ENGINES[WHATIF_KINDS[cut["kind"]]]
+        client, model = self.anthropic(), self.s.anthropic_planner_model
+        sec = float(cut["sec"])
+        tm = whatif.cutin_timing(words, float(cut["at"]), sec)
+        proj = whatif.new_project(engine, folder / "project")
+        whatif.write_timing(engine, proj, tm, sec)
+        three = self.s.motion_three_dir if engine.id == "whatif3d" else None
+        code, u = whatif.write_shots(client, model, engine, tm, sec, scene=cut["line"])
+        add(u)
+        for rnd in range(3):
+            whatif.install_shots(engine, proj, code, sec)
+            res = whatif.check(engine, proj, three, self.s.motion_gl, folder / f"check_{rnd}")
+            issues = whatif.problems(engine, code, res)
+            if not issues:
+                break
+            if rnd == 2:
+                raise whatif.AnimationError(issues[0][:200])
+            code, u = whatif.fix(client, model, engine, tm, code, issues)
+            add(u)
+        whatif.render(
+            engine,
+            proj,
+            three,
+            self.s.motion_gl,
+            sec,
+            clip,
+            self.s.ffmpeg_bin,
+            workers=max(1, self.s.motion_workers),
+        )
+        return sec
 
     def _animated_scenes(
         self,

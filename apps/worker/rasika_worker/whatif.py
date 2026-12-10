@@ -224,6 +224,28 @@ def timing(words: list[dict[str, Any]], lines: list[str]) -> dict[str, Any]:
     return {"words": out, "lines": spans, "captions": caps, "end": end}
 
 
+def cutin_timing(words: list[dict[str, Any]], at: float, sec: float) -> dict[str, Any]:
+    """A cut-in over a speaker: their words inside the window, timed from the window's start, as
+    one line; no captions (the edit's own captions run on top of the cut-in)."""
+    said = [
+        w
+        for w in words
+        if str(w.get("w") or "").strip() and at - 0.05 <= float(w.get("t", 0)) < at + sec
+    ]
+    out: list[dict[str, Any]] = [
+        {
+            "w": str(w["w"]).strip(),
+            "s": round(max(0.0, float(w["t"]) - at), 3),
+            "e": round(min(sec, float(w.get("end") or w["t"]) - at), 3),
+            "line": 0,
+        }
+        for w in said
+    ]
+    text = " ".join(x["w"] for x in out)
+    return {"words": out, "lines": [{"text": text, "s": 0.0, "e": round(sec, 3)}],
+            "captions": [], "end": round(sec, 3)}  # fmt: skip
+
+
 def write_timing(engine: Engine, proj: Path, tm: dict[str, Any], duration: float) -> None:
     """The timing file the engine and the shots read."""
     if engine.id == "whatif3d":
@@ -235,8 +257,10 @@ def write_timing(engine: Engine, proj: Path, tm: dict[str, Any], duration: float
             encoding="utf-8",
         )
     else:
+        # the stick engine draws its captions from WORDS: a cut-in (no captions) gets none
+        words = tm["words"] if tm["captions"] else []
         (proj / "words.js").write_text(
-            f"const WORDS = {json.dumps(tm['words'], ensure_ascii=False)};\n"
+            f"const WORDS = {json.dumps(words, ensure_ascii=False)};\n"
             f"const LINES = {json.dumps(tm['lines'], ensure_ascii=False)};\n"
             f"const VO_END = {duration:.2f};\n",
             encoding="utf-8",
@@ -344,6 +368,15 @@ The voice ends at {end:.2f} s; the reel runs {duration:.2f} s.
 
 Write the whole shots file for THIS voiceover now. Return only the JavaScript, no fences, no notes."""
 
+CUTIN_NOTE = """## This is a cut-in, not a whole reel
+
+It plays for {sec:.2f} s over a talking-head video while the speaker keeps talking: the voiceover above
+is their words. Show this: {scene}
+
+Use 1 to 3 shots covering 0 to {sec:.2f} s. Ignore the rules on the number of shots, the hook, the "But"
+dip and the example's length; follow everything else. No text and no captions on screen. One clear
+picture a viewer reads at a glance, in action from frame 1."""
+
 
 def _api_text(engine: Engine) -> str:
     parts = []
@@ -405,8 +438,14 @@ def _caps_text(tm: dict[str, Any]) -> str:
 
 
 def write_shots(
-    client: Any, model: str, engine: Engine, tm: dict[str, Any], duration: float
+    client: Any,
+    model: str,
+    engine: Engine,
+    tm: dict[str, Any],
+    duration: float,
+    scene: str = "",
 ) -> tuple[str, dict[str, int]]:
+    """The shots file for a voiceover, or (with `scene`) for a short cut-in over a speaker."""
     rules = RULES_3D if engine.id == "whatif3d" else RULES_STICK
     prompt = WRITE_PROMPT.format(
         lines=_lines_text(tm),
@@ -416,6 +455,8 @@ def write_shots(
         api=_api_text(engine),
         example=(KIT / engine.folder / "example_shots.js").read_text(encoding="utf-8"),
     )
+    if scene:
+        prompt += "\n\n" + CUTIN_NOTE.format(sec=duration, scene=scene)
     text, usage = _call(client, model, rules, prompt, CODE_TOKENS)
     return _code(text), usage
 
