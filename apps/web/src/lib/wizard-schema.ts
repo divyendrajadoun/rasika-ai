@@ -19,7 +19,7 @@ export const WizardSubmission = z.object({
   referenceAssetId: z.string().uuid().optional(),
   fidelity: z.enum(["pace", "camera", "look"]).default("camera"),
   durationSec: z.number().positive().max(180),
-  photos: z.array(WizardPhoto).max(15).default([]),
+  photos: z.array(WizardPhoto).max(20).default([]),
   stylePreset: z.string().refine((id) => presetIds.includes(id), {
     message: "Unknown style preset",
   }),
@@ -79,7 +79,7 @@ export const ScriptSubmission = z.object({
     .min(20, "The script needs at least a sentence or two.")
     .max(6000, "Keep the script under 6 000 characters."),
   voice: z.string().refine((id) => voiceIds.includes(id), { message: "Unknown voice" }),
-  photos: z.array(WizardPhoto).max(15).default([]),
+  photos: z.array(WizardPhoto).max(20).default([]),
   stylePreset: z.string().refine((id) => presetIds.includes(id), {
     message: "Unknown style preset",
   }),
@@ -196,7 +196,7 @@ export const BriefSubmission = z
       .string()
       .refine((id) => voiceIds.includes(id), { message: "Unknown voice" })
       .optional(),
-    photos: z.array(WizardPhoto).max(15).default([]),
+    photos: z.array(WizardPhoto).max(20).default([]),
     options: z.object({
       sfxIntensity: z.number().min(0).max(1).default(0.6),
     }),
@@ -282,7 +282,7 @@ export const PresenterSubmission = z.object({
   voiceId: z.string().min(1, "Choose a voice"),
   lookId: z.string().min(1).nullable().default(null),
   photoAssetId: z.string().uuid().nullable().default(null),
-  photos: z.array(WizardPhoto).max(15).default([]),
+  photos: z.array(WizardPhoto).max(20).default([]),
   stylePreset: z.string().refine((id) => presetIds.includes(id), {
     message: "Unknown style preset",
   }),

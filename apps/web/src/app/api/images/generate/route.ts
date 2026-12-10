@@ -34,7 +34,7 @@ export async function POST(req: Request) {
   const imgs = await images(projectId);
   const ai = imgs.filter((i) => (i.meta as { source?: string } | null)?.source === "ai").length;
   if (ai >= AI_MAX) return Response.json({ error: `Up to ${AI_MAX} AI images per reel` }, { status: 409 });
-  if (imgs.length >= 15) return Response.json({ error: "Up to 15 photos per reel" }, { status: 409 });
+  if (imgs.length >= 20) return Response.json({ error: "Up to 20 photos per reel" }, { status: 409 });
   try {
     return Response.json({ requestId: await submitImage(prompt) });
   } catch (e) {

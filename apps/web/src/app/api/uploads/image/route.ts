@@ -16,7 +16,7 @@ const Body = z.object({
   height: z.number().int().optional(),
 });
 
-/** Single-PUT presigned upload for photos (≤ 15 per project) and the client-side thumbnail. */
+/** Single-PUT presigned upload for photos (≤ 20 per project) and the client-side thumbnail. */
 export async function POST(req: Request) {
   const user = await requireApiUser();
   if (user instanceof Response) return user;
@@ -39,8 +39,8 @@ export async function POST(req: Request) {
       .select({ id: schema.assets.id })
       .from(schema.assets)
       .where(and(eq(schema.assets.projectId, b.projectId), eq(schema.assets.kind, "image")));
-    if (existing.length >= 15)
-      return Response.json({ error: "Up to 15 photos per reel" }, { status: 409 });
+    if (existing.length >= 20)
+      return Response.json({ error: "Up to 20 photos per reel" }, { status: 409 });
   }
 
   const id = crypto.randomUUID();

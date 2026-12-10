@@ -41,7 +41,7 @@ export function StepPhotos({
   /** the script, when the words are known before the edit (script-only and presenter reels) */
   script?: string;
 }) {
-  const MAX = purpose === "style" ? 3 : 15;
+  const MAX = purpose === "style" ? 3 : 20;
   const [busy, setBusy] = useState(0);
   const [error, setError] = useState<string | null>(null);
   const [cropping, setCropping] = useState<PhotoItem | null>(null);
@@ -101,7 +101,7 @@ export function StepPhotos({
         </p>
       ) : (
         <p className="text-muted">
-          Optional. Add up to 15 photos. Tell us which word each one belongs to — “show this when I
+          Optional. Add up to 20 photos. Tell us which word each one belongs to — “show this when I
           say <em>balcony</em>”.
         </p>
       )}
