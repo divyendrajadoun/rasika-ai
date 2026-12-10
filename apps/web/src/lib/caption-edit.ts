@@ -1,32 +1,15 @@
 /**
- * Fixing the captions by hand: the transcript shown as short lines the user can retype. A line with
- * the same number of words keeps every word's timing; a line with more or fewer words spreads its
- * new words evenly over the line's time. Pure (no DOM), unit-tested.
+ * Fixing the captions by hand (the editor's "Fix captions" tab): a retyped stretch of the transcript
+ * with the same number of words keeps every word's timing; one with more or fewer words spreads the
+ * new words evenly over its time. Pure (no DOM), unit-tested.
  */
 export type Word = { w: string; t: number; end?: number } & Record<string, unknown>;
 
 export interface CaptionLine {
-  /** first and last word index of the line, inclusive */
+  /** first and last word index of the stretch, inclusive */
   i0: number;
   i1: number;
   text: string;
-}
-
-/** The transcript in lines of up to `size` words, broken at sentence ends and long pauses. */
-export function captionLines(words: readonly Word[], size = 8): CaptionLine[] {
-  const out: CaptionLine[] = [];
-  let i0 = 0;
-  for (let i = 0; i < words.length; i++) {
-    const w = words[i]!;
-    const next = words[i + 1];
-    const pause = next ? next.t - (w.end ?? w.t) > 0.6 : true;
-    const stop = /[.!?।]$/.test(w.w.trim());
-    if (i - i0 + 1 >= size || stop || pause) {
-      out.push({ i0, i1: i, text: words.slice(i0, i + 1).map((x) => x.w.trim()).join(" ") });
-      i0 = i + 1;
-    }
-  }
-  return out;
 }
 
 /** The words with the edited lines applied; the same array (by content) when nothing changed. */

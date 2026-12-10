@@ -3,7 +3,8 @@
 import { useCallback, useEffect, useMemo, useRef, useState, useTransition } from "react";
 import { safeAction } from "@/lib/safe-action";
 import { useRouter } from "next/navigation";
-import { recutEdit } from "@/app/dashboard/actions";
+import { recutEdit, saveCaptions } from "@/app/dashboard/actions";
+import type { Word } from "@/lib/caption-edit";
 import type { EditorData } from "@/lib/projects";
 import { cn } from "@/lib/utils";
 
@@ -27,12 +28,15 @@ export function EditRoom({
   data,
   busy,
   studioSound: initialStudio,
+  captions,
 }: {
   projectId: string;
   data: EditorData;
   /** a render is running: editing is open, rendering waits */
   busy: boolean;
   studioSound: boolean;
+  /** the words on screen in the current reel (the newest transcript), for "Fix captions" */
+  captions?: { version: number; words: Word[] };
 }) {
   const { words, suggested } = data;
   const [removed, setRemoved] = useState<Set<number>>(() => new Set(data.removed));
@@ -44,6 +48,17 @@ export function EditRoom({
   const [pending, start] = useTransition();
   const router = useRouter();
   const video = useRef<HTMLVideoElement>(null);
+  const [tab, setTab] = useState<"cut" | "fix">("cut");
+  const [fixes, setFixes] = useState<Record<number, string>>({});
+  const [editing, setEditing] = useState<number | null>(null);
+  const [saved, setSaved] = useState(false);
+  const capWords = captions?.words ?? [];
+  // the captions follow the original take's clock only while the take is uncut
+  const sameClock = captions?.version === data.version;
+  const fixed = Object.entries(fixes).filter(([i, v]) => {
+    const w = capWords[Number(i)];
+    return w && v.trim() !== w.w;
+  });
 
   const why = useMemo(() => {
     const m = new Map<number, keyof typeof WHY_LABEL>();
@@ -146,20 +161,78 @@ export function EditRoom({
     });
   };
 
+  const commit = (i: number, value: string) => {
+    setFixes((f) => ({ ...f, [i]: value }));
+    setEditing(null);
+    setSaved(false);
+  };
+
+  const saveFixes = () => {
+    if (!captions) return;
+    setError(null);
+    start(async () => {
+      const r = await safeAction(() =>
+        saveCaptions({
+          projectId,
+          version: captions.version,
+          edits: fixed.map(([i, text]) => ({ i0: Number(i), i1: Number(i), text })),
+        }),
+      );
+      if (!r.ok) return setError(r.error);
+      setFixes({});
+      setSaved(true);
+      router.refresh();
+    });
+  };
+
   return (
     <section className="mt-10" aria-labelledby="edit-h">
       <div className="flex flex-wrap items-baseline justify-between gap-2">
         <h2 id="edit-h" className="text-xl font-semibold leading-tight tracking-[-0.02em]">
           Edit
         </h2>
-        <p className="text-muted text-[13px] tabular-nums">
+        <div className="flex gap-1 text-[14px]" role="tablist">
+          {(
+            [
+              ["cut", "Cut words"],
+              ["fix", "Fix captions"],
+            ] as const
+          )
+            .filter(([id]) => id === "cut" || capWords.length > 0)
+            .map(([id, name]) => (
+              <button
+                key={id}
+                type="button"
+                role="tab"
+                aria-selected={tab === id}
+                onClick={() => {
+                  setTab(id);
+                  setEditing(null);
+                }}
+                className={cn(
+                  "h-9 rounded-[8px] px-4 font-medium transition-colors",
+                  tab === id ? "bg-[var(--ter)] text-[var(--iv)]" : "text-muted hover:bg-raised",
+                )}
+              >
+                {name}
+              </button>
+            ))}
+        </div>
+      </div>
+      {tab === "cut" ? (
+        <p className="text-muted mt-2 text-[13px] tabular-nums">
           {fmt(total)} take · cutting {removed.size} word{removed.size === 1 ? "" : "s"} (about{" "}
           {cutSec.toFixed(1)} s) · about {fmt(Math.max(0, total - cutSec))} left
         </p>
-      </div>
+      ) : (
+        <p className="text-muted mt-2 text-[13px]">
+          {capWords.length} words in the captions · {fixed.length} fixed
+        </p>
+      )}
       <p className="text-muted mt-1 text-[14px]">
-        Click a word to cut it, click again to keep it. Shift-click cuts or restores everything in
-        between. Every edit starts from your original take, so nothing is lost.
+        {tab === "cut"
+          ? "Click a word to cut it, click again to keep it. Shift-click cuts or restores everything in between. Every edit starts from your original take, so nothing is lost."
+          : "Tap a word to retype it: a misheard name, a spelling, Hinglish the way you write it. Type several words to replace one. The timing stays; only the captions change."}
       </p>
 
       <div className="mt-4 grid gap-4 md:grid-cols-[200px_1fr]">
@@ -179,6 +252,52 @@ export function EditRoom({
           </label>
         </div>
 
+        {tab === "fix" ? (
+          <div className="bg-surface rounded-[8px] p-4">
+            <p className="max-h-[420px] overflow-y-auto pr-2 leading-9" lang={data.language}>
+              {capWords.map((w, i) => {
+                const v = fixes[i] ?? w.w;
+                const changed = v.trim() !== w.w;
+                if (editing === i)
+                  return (
+                    <input
+                      key={i}
+                      autoFocus
+                      defaultValue={v}
+                      aria-label={`Fix the word ${w.w}`}
+                      className="input mr-[0.3em] inline-block h-8 w-auto min-w-24 px-2 py-0 align-middle"
+                      size={Math.max(4, v.length + 2)}
+                      onKeyDown={(e) => {
+                        if (e.key === "Enter") commit(i, e.currentTarget.value);
+                        if (e.key === "Escape") setEditing(null);
+                      }}
+                      onBlur={(e) => commit(i, e.currentTarget.value)}
+                    />
+                  );
+                return (
+                  <button
+                    key={i}
+                    type="button"
+                    disabled={busy || pending}
+                    onClick={() => {
+                      setEditing(i);
+                      if (sameClock) seek(i);
+                    }}
+                    title={changed ? `was: ${w.w}` : fmt(w.t)}
+                    className={cn(
+                      "mr-[0.3em] inline rounded-[3px] px-[1px] text-left transition-colors hover:bg-raised",
+                      changed && "bg-[var(--ter)]/15 font-medium text-[var(--ter)]",
+                      sameClock && i === current && "bg-accent/25",
+                      !v.trim() && "text-muted line-through",
+                    )}
+                  >
+                    {v.trim() || w.w}
+                  </button>
+                );
+              })}
+            </p>
+          </div>
+        ) : (
         <div className="bg-surface rounded-[8px] p-4">
           <div className="flex flex-wrap items-center gap-2 text-[13px]">
             {suggestedCount > 0 ? (
@@ -253,8 +372,31 @@ export function EditRoom({
             })}
           </p>
         </div>
+        )}
       </div>
 
+      {tab === "fix" ? (
+        <div className="mt-4 flex flex-wrap items-center gap-4">
+          <button
+            type="button"
+            className="button"
+            disabled={fixed.length === 0 || pending || busy}
+            onClick={saveFixes}
+          >
+            {pending ? "Saving…" : `Save captions${fixed.length ? ` (${fixed.length})` : ""}`}
+          </button>
+          {fixed.length > 0 && !pending && (
+            <button type="button" className="text-muted text-[14px] underline" onClick={() => setFixes({})}>
+              Undo fixes
+            </button>
+          )}
+          {busy && <span className="text-muted text-[13px]">A render is running; save when it ends.</span>}
+          {saved && !busy && (
+            <span className="text-muted text-[13px]">Saved. The reel is being rendered with your captions.</span>
+          )}
+          {error && <span className="text-[13px] text-[#ff8a66]">{error}</span>}
+        </div>
+      ) : (
       <div className="mt-4 flex flex-wrap items-center gap-4">
         <button
           type="button"
@@ -276,10 +418,11 @@ export function EditRoom({
         )}
         {error && <span className="text-[13px] text-[#ff8a66]">{error}</span>}
       </div>
+      )}
       <p className="text-muted mt-2 text-[13px]">
-        Rendering the edit designs the reel again on the cut take (a couple of minutes). Re-edits of
-        this reel are not charged again. Every reel is levelled to −14 LUFS, the loudness Reels,
-        Shorts, TikTok and YouTube play at.
+        {tab === "cut"
+          ? "Rendering the edit designs the reel again on the cut take (a couple of minutes). Re-edits of this reel are not charged again. Every reel is levelled to −14 LUFS, the loudness Reels, Shorts, TikTok and YouTube play at."
+          : "Saving renders the reel again with the same design and your captions (a couple of minutes, free). A new cut is transcribed again, so fix captions after cutting."}
       </p>
     </section>
   );

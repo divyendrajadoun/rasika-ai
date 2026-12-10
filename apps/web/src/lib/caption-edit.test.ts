@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { applyCaptionEdits, captionLines, type Word } from "./caption-edit";
+import { applyCaptionEdits, type Word } from "./caption-edit";
 
 const words: Word[] = [
   { w: "AI", t: 0, end: 0.3 },
@@ -10,15 +10,7 @@ const words: Word[] = [
   { w: "seekho", t: 2.4, end: 3.0 },
 ];
 
-describe("caption lines", () => {
-  it("breaks at sentence ends, pauses and the line size", () => {
-    expect(captionLines(words).map((l) => [l.i0, l.i1, l.text])).toEqual([
-      [0, 3, "AI is an ocean."],
-      [4, 5, "Pehle seekho"],
-    ]);
-    expect(captionLines(words, 2).map((l) => l.text)).toEqual(["AI is", "an ocean.", "Pehle seekho"]);
-  });
-
+describe("caption fixes", () => {
   it("keeps each word's timing when the count is the same", () => {
     const out = applyCaptionEdits(words, [{ i0: 4, i1: 5, text: "Pahle sikho" }]);
     expect(out[4]).toEqual({ w: "Pahle", t: 2.0, end: 2.4, p: 0.9 });
