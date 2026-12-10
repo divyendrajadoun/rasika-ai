@@ -8,7 +8,7 @@ import { s3 } from "@/lib/storage/s3";
  * project's storage. At most AI_MAX per reel; every image is paid for from the Higgsfield account.
  * The worker (imagegen.py) makes the same images automatically for the key moments.
  */
-export const AI_MAX = 10;
+export const AI_MAX = 20;
 const API = "https://api.higgsfield.ai";
 const MODEL = "higgsfield-ai/soul/v2/standard";
 
@@ -64,7 +64,7 @@ export async function suggestPrompts(
     },
     body: JSON.stringify({
       model: process.env.ANTHROPIC_FAST_MODEL || "claude-haiku-5-5",
-      max_tokens: 4000,
+      max_tokens: 8000,
       // a quick draft: thinking would triple the time (14 s vs 6 s) and run past serverless limits
       thinking: { type: "disabled" },
       system:

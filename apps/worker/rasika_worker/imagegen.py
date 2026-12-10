@@ -3,7 +3,7 @@
 `pick_moments` asks Claude for up to N moments in the transcript that want a picture, each with the
 exact word it lands on, a short label and an image prompt written from the script (never inventing
 people's likenesses or brands). `Higgsfield.generate` draws one vertical image per prompt.
-At most 10 AI images per reel (the product's limit; each image is paid for from the Higgsfield account).
+At most 20 AI images per reel (the product's limit; each image is paid for from the Higgsfield account).
 """
 
 from __future__ import annotations
@@ -17,7 +17,7 @@ from typing import Any
 
 from rasika_worker.reference import parse_json
 
-MAX_PER_REEL = 10
+MAX_PER_REEL = 20
 API = "https://api.higgsfield.ai"
 MODEL_PATH = "higgsfield-ai/soul/v2/standard"
 VIDEO_PATH = "kling-video/v2.6/pro/image-to-video"
@@ -146,7 +146,7 @@ def pick_moments(
     )
     resp = client.messages.create(
         model=model,
-        max_tokens=4000,
+        max_tokens=8000,
         system=MOMENTS_SYSTEM.replace("{n}", str(n)),
         messages=[
             {

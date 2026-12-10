@@ -46,7 +46,7 @@ export const WizardSubmission = z.object({
     language: z.enum(["auto", "en", "hi", "hinglish"]).default("auto"),
     broll: z.boolean().default(false),
     aiImages: z.boolean().default(false),
-    aiImageCount: z.number().int().min(1).max(10).default(4),
+    aiImageCount: z.number().int().min(1).max(20).default(4),
     aiImageStyle: z.string().max(120).default(""),
     /** turn the drawn pictures into AI videos too (one credit each, within MAX_ANIMATED) */
     aiImageAnimate: z.boolean().default(false),
@@ -106,7 +106,7 @@ export const ScriptSubmission = z.object({
     sfxIntensity: z.number().min(0).max(1).default(0.6),
     music: z.boolean().default(false),
     aiImages: z.boolean().default(false),
-    aiImageCount: z.number().int().min(1).max(10).default(4),
+    aiImageCount: z.number().int().min(1).max(20).default(4),
     aiImageStyle: z.string().max(120).default(""),
     /** turn the drawn pictures into AI videos too (one credit each, within MAX_ANIMATED) */
     aiImageAnimate: z.boolean().default(false),
@@ -312,7 +312,7 @@ export const PresenterSubmission = z.object({
     music: z.boolean().default(false),
     broll: z.boolean().default(false),
     aiImages: z.boolean().default(false),
-    aiImageCount: z.number().int().min(1).max(10).default(4),
+    aiImageCount: z.number().int().min(1).max(20).default(4),
     aiImageStyle: z.string().max(120).default(""),
     /** turn the drawn pictures into AI videos too (one credit each, within MAX_ANIMATED) */
     aiImageAnimate: z.boolean().default(false),

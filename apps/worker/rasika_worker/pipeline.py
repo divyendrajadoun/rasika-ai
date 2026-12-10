@@ -1590,7 +1590,7 @@ class Pipeline:
         opts: dict[str, Any],
         timings: dict[str, float],
     ) -> None:
-        """Up to 10 AI images for the key moments of what is said (Higgsfield); never blocks the edit."""
+        """Up to 20 AI images for the key moments of what is said (Higgsfield); never blocks the edit."""
         from concurrent.futures import ThreadPoolExecutor
 
         from rasika_worker import imagegen

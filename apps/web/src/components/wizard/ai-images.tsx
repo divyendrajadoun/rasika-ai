@@ -20,7 +20,7 @@ export const defaultAiImages: AiImageSettings = {
   aiImageStyle: "",
   aiImageAnimate: false,
 };
-const AI_MAX = 10;
+const AI_MAX = 20;
 
 /** one-tap picture styles (written into the style field, which the user can still edit) */
 const LOOKS: ReadonlyArray<readonly [string, string]> = [
