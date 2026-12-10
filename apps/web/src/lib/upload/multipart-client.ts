@@ -98,6 +98,12 @@ export async function openSession(
   return { session, remaining: session.plan, complete: false };
 }
 
+/** storage refused the part for good (too large, bad request): retrying will not help */
+class RefusedError extends Error {}
+
+/** a part that has made no progress for this long is dropped and retried (phones stall silently) */
+const STALL_MS = 45_000;
+
 function putPart(
   url: string,
   blob: Blob,
@@ -106,14 +112,38 @@ function putPart(
 ): Promise<void> {
   return new Promise((resolve, reject) => {
     const xhr = new XMLHttpRequest();
+    let stall = setTimeout(() => xhr.abort(), STALL_MS);
+    const settle = () => clearTimeout(stall);
     xhr.open("PUT", url);
-    xhr.upload.onprogress = (e) => onProgress(e.loaded);
-    xhr.onload = () =>
-      xhr.status >= 200 && xhr.status < 300
-        ? resolve()
-        : reject(new Error(`Part upload failed (${xhr.status})`));
-    xhr.onerror = () => reject(new Error("Network error"));
-    xhr.onabort = () => reject(new DOMException("Aborted", "AbortError"));
+    xhr.upload.onprogress = (e) => {
+      clearTimeout(stall);
+      stall = setTimeout(() => xhr.abort(), STALL_MS);
+      onProgress(e.loaded);
+    };
+    xhr.onload = () => {
+      settle();
+      if (xhr.status >= 200 && xhr.status < 300) return resolve();
+      // 403: the signature expired (signed again on retry); 5xx: storage hiccup
+      if (xhr.status === 403 || xhr.status === 408 || xhr.status === 429 || xhr.status >= 500)
+        return reject(new Error(`Part upload failed (${xhr.status})`));
+      reject(
+        new RefusedError(
+          xhr.status === 413 || /EntityTooLarge|too large|exceeded/i.test(xhr.responseText)
+            ? "Storage refused this video: it is larger than storage allows. Try a shorter or smaller clip."
+            : `Storage refused the upload (${xhr.status})`,
+        ),
+      );
+    };
+    xhr.onerror = () => {
+      settle();
+      reject(new Error("Network error"));
+    };
+    xhr.onabort = () => {
+      settle();
+      // our own stall timer aborted it: a network problem, retried like one
+      if (!signal.aborted) return reject(new Error("Upload stalled"));
+      reject(new DOMException("Aborted", "AbortError"));
+    };
     signal.addEventListener("abort", () => xhr.abort(), { once: true });
     xhr.send(blob);
   });
@@ -201,7 +231,7 @@ export async function uploadParts(
           break;
         } catch (err) {
           inFlight.delete(part.partNumber);
-          if ((err as DOMException).name === "AbortError") throw err;
+          if ((err as DOMException).name === "AbortError" || err instanceof RefusedError) throw err;
           attempt++;
           if (attempt > 6) throw err;
           urlCache.delete(part.partNumber); // presign again in case it expired
