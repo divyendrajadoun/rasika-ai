@@ -66,6 +66,7 @@ import {
   PresenterSubmission,
   ScriptSubmission,
   WizardSubmission,
+  animatedCost,
   creditCost,
   estimateSpokenSeconds,
 } from "@/lib/wizard-schema";
@@ -114,7 +115,7 @@ export async function createEdit(input: unknown): Promise<ActionResult> {
       error: `Your ${plan.name} plan allows reels up to ${plan.maxSeconds} s. This one is ${Math.round(w.durationSec)} s.`,
     };
   }
-  const cost = creditCost(w.durationSec);
+  const cost = creditCost(w.durationSec) + animatedCost(w.photos);
   if (user.credits < cost)
     return { ok: false, error: `This edit needs ${cost} credit(s); you have ${user.credits}.` };
 
@@ -138,7 +139,7 @@ export async function createEdit(input: unknown): Promise<ActionResult> {
     for (const [i, ph] of w.photos.entries()) {
       await tx
         .update(schema.assets)
-        .set({ meta: mergeMeta({ label: ph.label, sayWhen: ph.sayWhen, crop: ph.crop, order: i }) })
+        .set({ meta: mergeMeta({ label: ph.label, sayWhen: ph.sayWhen, crop: ph.crop, order: i, animate: ph.animate }) })
         .where(and(eq(schema.assets.id, ph.assetId), eq(schema.assets.projectId, w.projectId)));
     }
     const [job] = await tx
@@ -212,7 +213,7 @@ export async function createClipsEdit(input: unknown): Promise<ActionResult> {
   const plan = plans.find((p) => p.id === user.plan) ?? plans[0]!;
   // charged on the joined take, which may be no longer than the plan allows
   const durationSec = Math.min(rawSec, plan.maxSeconds);
-  const cost = creditCost(Math.max(1, durationSec));
+  const cost = creditCost(Math.max(1, durationSec)) + animatedCost(w.photos);
   if (user.credits < cost)
     return { ok: false, error: `This edit needs ${cost} credit(s); you have ${user.credits}.` };
   const dropped = clips.filter((c) => !picked.includes(c.id));
@@ -248,7 +249,7 @@ export async function createClipsEdit(input: unknown): Promise<ActionResult> {
     for (const [i, ph] of w.photos.entries()) {
       await tx
         .update(schema.assets)
-        .set({ meta: mergeMeta({ label: ph.label, sayWhen: ph.sayWhen, crop: ph.crop, order: i }) })
+        .set({ meta: mergeMeta({ label: ph.label, sayWhen: ph.sayWhen, crop: ph.crop, order: i, animate: ph.animate }) })
         .where(and(eq(schema.assets.id, ph.assetId), eq(schema.assets.projectId, w.projectId)));
     }
     const [job] = await tx
@@ -324,7 +325,7 @@ export async function createScriptEdit(input: unknown): Promise<ActionResult> {
       error: `Spoken, this script runs about ${Math.round(est)} s; your ${plan.name} plan allows ${plan.maxSeconds} s.`,
     };
   }
-  const cost = creditCost(Math.max(1, est));
+  const cost = creditCost(Math.max(1, est)) + animatedCost(w.photos);
   if (user.credits < cost)
     return { ok: false, error: `This edit needs ${cost} credit(s); you have ${user.credits}.` };
 
@@ -352,7 +353,7 @@ export async function createScriptEdit(input: unknown): Promise<ActionResult> {
     for (const [i, ph] of w.photos.entries()) {
       await tx
         .update(schema.assets)
-        .set({ meta: mergeMeta({ label: ph.label, sayWhen: ph.sayWhen, crop: ph.crop, order: i }) })
+        .set({ meta: mergeMeta({ label: ph.label, sayWhen: ph.sayWhen, crop: ph.crop, order: i, animate: ph.animate }) })
         .where(and(eq(schema.assets.id, ph.assetId), eq(schema.assets.projectId, w.projectId)));
     }
     const [job] = await tx
@@ -503,7 +504,7 @@ export async function createBriefEdit(input: unknown): Promise<ActionResult> {
     for (const [i, ph] of w.photos.entries()) {
       await tx
         .update(schema.assets)
-        .set({ meta: mergeMeta({ label: ph.label, sayWhen: ph.sayWhen, crop: ph.crop, order: i }) })
+        .set({ meta: mergeMeta({ label: ph.label, sayWhen: ph.sayWhen, crop: ph.crop, order: i, animate: ph.animate }) })
         .where(and(eq(schema.assets.id, ph.assetId), eq(schema.assets.projectId, w.projectId)));
     }
     const [job] = await tx
@@ -569,7 +570,7 @@ export async function createPresenterEdit(input: unknown): Promise<ActionResult>
       error: `Spoken, this script runs about ${Math.round(est)} s; your ${plan.name} plan allows ${plan.maxSeconds} s.`,
     };
   }
-  const cost = creditCost(Math.max(1, est));
+  const cost = creditCost(Math.max(1, est)) + animatedCost(w.photos);
   if (user.credits < cost)
     return { ok: false, error: `This edit needs ${cost} credit(s); you have ${user.credits}.` };
 
@@ -596,7 +597,7 @@ export async function createPresenterEdit(input: unknown): Promise<ActionResult>
     for (const [i, ph] of w.photos.entries()) {
       await tx
         .update(schema.assets)
-        .set({ meta: mergeMeta({ label: ph.label, sayWhen: ph.sayWhen, crop: ph.crop, order: i }) })
+        .set({ meta: mergeMeta({ label: ph.label, sayWhen: ph.sayWhen, crop: ph.crop, order: i, animate: ph.animate }) })
         .where(and(eq(schema.assets.id, ph.assetId), eq(schema.assets.projectId, w.projectId)));
     }
     const [job] = await tx

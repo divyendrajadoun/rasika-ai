@@ -192,7 +192,8 @@ function card(
   pos = "50% 50%",
 ): Item {
   const el = div("card", { left: px(x), top: px(y), width: px(w), height: px(h) });
-  el.innerHTML = imgTag(src, pos) + (label ? `<div class="lb">${esc(label)}</div>` : "");
+  el.innerHTML =
+    `<div class="ph">${imgTag(src, pos)}</div>` + (label ? `<div class="lb">${esc(label)}</div>` : "");
   ctx.fx.appendChild(el);
   return { el, t0, t1, kind: "card", r };
 }
@@ -863,6 +864,12 @@ export function updateItem(it: Item, t: number, m: Motion = DEFAULT_MOTION): voi
         // the house exit: cards fling out sideways, spinning
         set(el, { ...tr, x: ex * (r > 0 ? 900 : -900), r: (tr.r ?? 0) + ex * r * 3, blur: ex * 6 });
       } else set(el, withExit(el, tr, ex, m.exit));
+      // the photo inside keeps moving while it holds: a slow push-in with a little drift
+      const img = el.querySelector<HTMLElement>("img");
+      if (img) {
+        const k = prog(a, 0, t1 - t0);
+        img.style.transform = `scale(${1.02 + 0.1 * k}) translateX(${(r >= 0 ? -1.5 : 1.5) * k}%)`;
+      }
       break;
     }
     case "bleed": {

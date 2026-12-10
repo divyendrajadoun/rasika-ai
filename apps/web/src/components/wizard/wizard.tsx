@@ -36,7 +36,7 @@ import { StepUpload, type UploadResult } from "@/components/wizard/step-upload";
 import { defaultPresetId } from "@/config/presets";
 import { estimateSpokenSeconds } from "@/config/voices";
 import { UNLIMITED_CREDITS } from "@/config/pricing";
-import { creditCost } from "@/lib/wizard-schema";
+import { animatedCost, creditCost } from "@/lib/wizard-schema";
 import { cn } from "@/lib/utils";
 
 type StepId =
@@ -237,7 +237,7 @@ export function Wizard({
           ? // the joined take is what is charged; it can be no longer than the plan allows
             Math.min(clipsSeconds(draft.clips), maxSeconds) || null
           : (draft.upload?.durationSec ?? null);
-  const cost = duration ? creditCost(Math.max(1, duration)) : 1;
+  const cost = (duration ? creditCost(Math.max(1, duration)) : 1) + animatedCost(draft.photos);
   const tooLong = duration !== null && duration > maxSeconds;
   const canNext = useMemo(() => {
     if (stepId === "source") return draft.mode !== "presenter" || presenterEnabled;
@@ -382,6 +382,7 @@ export function Wizard({
         label: p.label,
         sayWhen: p.sayWhen,
         crop: p.crop,
+        animate: p.animate ?? "move",
       })),
       options: { sfxIntensity: draft.style.sfxIntensity },
       brand: draft.brand,
@@ -418,6 +419,7 @@ export function Wizard({
         label: p.label,
         sayWhen: p.sayWhen,
         crop: p.crop,
+        animate: p.animate ?? "move",
       })),
       stylePreset: draft.style.preset,
       styleText: draft.style.text,
@@ -471,6 +473,7 @@ export function Wizard({
         label: p.label,
         sayWhen: p.sayWhen,
         crop: p.crop,
+        animate: p.animate ?? "move",
       })),
       stylePreset: draft.style.preset,
       styleText: draft.style.text,
@@ -534,6 +537,7 @@ export function Wizard({
         label: p.label,
         sayWhen: p.sayWhen,
         crop: p.crop,
+        animate: p.animate ?? "move",
       })),
       stylePreset: draft.style.preset,
       styleText: draft.style.text,
@@ -588,6 +592,7 @@ export function Wizard({
         label: p.label,
         sayWhen: p.sayWhen,
         crop: p.crop,
+        animate: p.animate ?? "move",
       })),
       stylePreset: draft.style.preset,
       styleText: draft.style.text,

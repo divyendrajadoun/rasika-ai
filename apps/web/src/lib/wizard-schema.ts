@@ -9,7 +9,17 @@ export const WizardPhoto = z.object({
   label: z.string().max(60).default(""),
   sayWhen: z.string().max(120).default(""),
   crop: z.object({ x: z.number(), y: z.number(), w: z.number(), h: z.number() }).optional(),
+  /** "move": a free slow push-in; "ai": an AI video of the photo (Higgsfield), one credit each */
+  animate: z.enum(["move", "ai"]).default("move"),
 });
+
+/** photos brought to life with AI, at most this many per reel (each is paid for) */
+export const MAX_ANIMATED = 4;
+
+/** what the AI-animated photos add to a reel's cost: one credit each */
+export function animatedCost(photos: ReadonlyArray<{ animate?: string }>): number {
+  return Math.min(MAX_ANIMATED, photos.filter((p) => p.animate === "ai").length);
+}
 
 export const WizardSubmission = z.object({
   projectId: z.string().uuid(),

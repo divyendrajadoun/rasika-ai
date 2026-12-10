@@ -20,6 +20,32 @@ from rasika_worker.reference import parse_json
 MAX_PER_REEL = 6
 API = "https://api.higgsfield.ai"
 MODEL_PATH = "higgsfield-ai/soul/v2/standard"
+VIDEO_PATH = "kling-video/v2.6/pro/image-to-video"
+# photos the user asked to bring to life with AI (each clip is paid for: one credit to the user)
+MAX_ANIMATED = 4
+ANIMATE_PROMPT = (
+    "Bring this photo to life with subtle, natural motion and a slow cinematic camera push-in. "
+    "Keep every person, object and detail exactly as in the photo; no new text, no logos."
+)
+
+
+def photo_window(t0: float, t1: float, duration: float, clip: float = 5.0) -> tuple[float, float]:
+    """Where an animated photo plays: its card's moment, held 2.5–5 s, inside the video and never
+    in the first 1.5 s (the B-roll rules)."""
+    start = max(1.5, t0)
+    end = min(start + clip - 0.2, max(t1, start + 2.5), duration - 0.3)
+    return round(start, 3), round(end, 3)
+
+
+def photo_cards(plan: dict[str, Any]) -> dict[str, dict[str, Any]]:
+    """The first element that shows each photo (a card, a split card or a full-bleed plate)."""
+    out: dict[str, dict[str, Any]] = {}
+    for el in plan.get("elements") or []:
+        ids = [el.get("imageId")] + [c.get("imageId") for c in el.get("cards") or []]
+        for i in ids:
+            if i and i not in out and el.get("type") in ("imageCard", "splitCards", "bleedPlate"):
+                out[str(i)] = el
+    return out
 
 
 class Higgsfield:
@@ -62,6 +88,37 @@ class Higgsfield:
                 return dest
             if status in ("failed", "error", "canceled", "nsfw"):
                 raise RuntimeError(f"Higgsfield could not draw it ({status})")
+        raise RuntimeError("Higgsfield took too long")
+
+    def animate(self, image_url: str, prompt: str, dest: Path, timeout_s: float = 600) -> Path:
+        """A 5 s vertical clip of a still (Kling 2.6 image-to-video, no sound): the photo moves."""
+        r = self._call(
+            "POST",
+            f"{API}/{VIDEO_PATH}",
+            {
+                "prompt": prompt[:1500],
+                "image_url": image_url,
+                "duration": 5,
+                "aspect_ratio": "9:16",
+                "sound": "off",
+            },
+        )
+        url = str(r.get("status_url") or "")
+        if not url:
+            raise RuntimeError(f"Higgsfield did not queue the clip: {str(r)[:200]}")
+        t0 = time.time()
+        while time.time() - t0 < timeout_s:
+            time.sleep(5)
+            s = self._call("GET", url)
+            status = s.get("status")
+            video = s.get("video") or {}
+            video = video if isinstance(video, dict) else {}
+            if status == "completed" and video.get("url"):
+                with urllib.request.urlopen(str(video["url"]), timeout=180) as resp:
+                    dest.write_bytes(resp.read())
+                return dest
+            if status in ("failed", "error", "canceled", "nsfw"):
+                raise RuntimeError(f"Higgsfield could not animate it ({status})")
         raise RuntimeError("Higgsfield took too long")
 
 

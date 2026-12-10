@@ -223,6 +223,7 @@ export function engineCss(o: EngineCssOptions): string {
 .rk .dv{font-family:"${dev}";font-weight:400}
 .rk .card{position:absolute;background:var(--iv);padding:14px 14px 74px;box-shadow:0 30px 70px rgba(30,0,5,.45);border-radius:6px}
 .rk .card img,.rk .card svg{display:block;width:100%;height:100%;object-fit:cover}
+.rk .card .ph{width:100%;height:100%;overflow:hidden}
 .rk .card .lb{position:absolute;left:0;right:0;bottom:14px;font:${posterWeight} 42px/1 "${poster}";color:var(--mar);text-align:center;text-transform:uppercase;letter-spacing:.02em}
 .rk .bleed{position:absolute;inset:0;overflow:hidden}
 .rk .bleed .k{position:absolute;inset:0}
@@ -305,14 +306,14 @@ export function familyCss(
 .rk.fam-kinetic .se{font-style:normal;font-weight:500;letter-spacing:-.01em}
 .rk.fam-kinetic .in{letter-spacing:.08em}
 .rk.fam-kinetic .card{border-radius:26px;padding:0;background:transparent;box-shadow:0 40px 90px rgba(0,0,0,.5)}
-.rk.fam-kinetic .card img,.rk.fam-kinetic .card svg{border-radius:26px}
+.rk.fam-kinetic .card img,.rk.fam-kinetic .card svg,.rk.fam-kinetic .card .ph{border-radius:26px}
 .rk.fam-kinetic .card .lb{bottom:-60px;color:var(--iv);font-size:34px;text-transform:none;letter-spacing:0}
 .rk.fam-kinetic .lock{border:1px solid rgba(255,255,255,.28);border-radius:28px;background:rgba(255,255,255,.07)}
 .rk.fam-kinetic .lock .t,.rk.fam-kinetic .lock .s{color:var(--iv);opacity:.7}
 .rk.fam-kinetic .stamp{border-width:4px;border-radius:999px;background:transparent;color:var(--iv);border-color:var(--iv);font-size:72px;padding:18px 48px}`,
     launch: `
 .rk.fam-launch .card{border-radius:22px;padding:0;background:transparent;box-shadow:0 40px 90px rgba(0,0,0,.45)}
-.rk.fam-launch .card img,.rk.fam-launch .card svg{border-radius:22px}
+.rk.fam-launch .card img,.rk.fam-launch .card svg,.rk.fam-launch .card .ph{border-radius:22px}
 .rk.fam-launch .card .lb{bottom:-58px;color:var(--iv);font-size:32px;text-transform:none;letter-spacing:0;font-family:"${f.ui}";font-weight:600}
 .rk.fam-launch .lock{border:1px solid var(--goldd);border-radius:24px;background:rgba(255,255,255,.06)}
 .rk.fam-launch .lock .t,.rk.fam-launch .lock .s{color:var(--gold)}

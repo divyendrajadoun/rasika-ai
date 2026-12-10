@@ -6,6 +6,7 @@ import { CropDialog, type CropRect } from "@/components/wizard/crop-dialog";
 import { readImageSize } from "@/lib/media/probe-client";
 import { uploadSmall } from "@/lib/upload/multipart-client";
 import { ACCEPTED_IMAGE } from "@/lib/upload/plan";
+import { MAX_ANIMATED } from "@/lib/wizard-schema";
 import { AiImages, type AiImageSettings } from "@/components/wizard/ai-images";
 
 export interface PhotoItem {
@@ -17,6 +18,8 @@ export interface PhotoItem {
   crop?: CropRect;
   width?: number;
   height?: number;
+  /** "move": a free slow push-in (default); "ai": an AI video of the photo, one credit */
+  animate?: "move" | "ai";
 }
 
 export function StepPhotos({
@@ -102,7 +105,7 @@ export function StepPhotos({
       ) : (
         <p className="text-muted">
           Optional. Add up to 20 photos. Tell us which word each one belongs to — “show this when I
-          say <em>balcony</em>”.
+          say <em>balcony</em>”. Every photo moves gently for free; pick AI video to bring one to life.
         </p>
       )}
 
@@ -165,6 +168,43 @@ export function StepPhotos({
                   onChange={(e) => update(p.assetId, { sayWhen: e.target.value })}
                   aria-label={`Show photo ${i + 1} when I say`}
                 />
+                {purpose === "photos" && aiEnabled && (
+                  <div
+                    role="radiogroup"
+                    aria-label={`Motion for photo ${i + 1}`}
+                    className="flex gap-1 text-[13px]"
+                  >
+                    {(
+                      [
+                        ["move", "Free motion"],
+                        ["ai", "AI video · +1 credit"],
+                      ] as const
+                    ).map(([id, name]) => {
+                      const on = (p.animate ?? "move") === id;
+                      const full =
+                        id === "ai" &&
+                        !on &&
+                        value.filter((x) => x.animate === "ai").length >= MAX_ANIMATED;
+                      return (
+                        <button
+                          key={id}
+                          type="button"
+                          role="radio"
+                          aria-checked={on}
+                          disabled={full}
+                          title={full ? `Up to ${MAX_ANIMATED} AI videos per reel` : undefined}
+                          onClick={() => update(p.assetId, { animate: id })}
+                          className={
+                            "h-8 flex-1 rounded-[6px] px-2 font-medium transition-colors disabled:opacity-40 " +
+                            (on ? "bg-[var(--ter)] text-[var(--iv)]" : "text-muted hover:bg-raised")
+                          }
+                        >
+                          {name}
+                        </button>
+                      );
+                    })}
+                  </div>
+                )}
                 <div className="flex gap-2">
                   <button
                     type="button"

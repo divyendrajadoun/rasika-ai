@@ -46,6 +46,14 @@ class Storage:
         log.info("uploaded", key=key, bytes=size)
         return size
 
+    def presign(self, key: str, seconds: int = 3600) -> str:
+        """A short-lived GET URL (for a service that fetches the file itself)."""
+        return str(
+            self._client.generate_presigned_url(
+                "get_object", Params={"Bucket": self.bucket, "Key": key}, ExpiresIn=seconds
+            )
+        )
+
     def delete(self, key: str) -> None:
         self._client.delete_object(Bucket=self.bucket, Key=key)
 

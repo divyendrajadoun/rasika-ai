@@ -2382,6 +2382,10 @@ class Pipeline:
                 [i["id"] for i in images],
                 timings,
             )
+        if res.ok:
+            res.plan = self._animated_photos(
+                job, pub, work, res.plan, words, duration, [i["id"] for i in images], timings
+            )
         # stock B-roll: resolve each `broll` query to a Pexels clip now, so the plan records its source
         if (project.get("style_options") or {}).get("broll"):
             t0 = time.time()
@@ -2626,6 +2630,128 @@ class Pipeline:
                 {"skipped": str(exc)[:500], **usage},
             )
             return plan
+
+    def _animated_photos(
+        self,
+        job: JobMessage,
+        pub: Publisher,
+        work: Path,
+        plan: dict[str, Any],
+        words: list[dict[str, Any]],
+        duration: float,
+        image_ids: list[str],
+        timings: dict[str, float],
+    ) -> dict[str, Any]:
+        """Photos the user asked to bring to life with AI: each becomes a 5 s Higgsfield clip
+        (Kling image-to-video) that plays full frame where the plan shows that photo, in place of
+        its card. A photo the plan does not show alone, or a clip that fails, stays a still card."""
+        from concurrent.futures import ThreadPoolExecutor
+
+        from rasika_worker import imagegen
+
+        wanted = [
+            a
+            for a in self.repo.assets(job.project_id, "image")
+            if (a.get("meta") or {}).get("animate") == "ai"
+        ][: imagegen.MAX_ANIMATED]
+        if not wanted:
+            return plan
+        if not (self.s.higgsfield_api_key and self.s.higgsfield_api_secret):
+            log.warning("animated_photos_skipped", reason="no Higgsfield key")
+            return plan
+        t0 = time.time()
+        cards = imagegen.photo_cards(plan)
+        todo = [
+            a
+            for a in wanted
+            if str(a["id"]) in cards and cards[str(a["id"])].get("type") != "splitCards"
+        ]
+        dropped = [str(a["id"]) for a in wanted if a not in todo]
+        hf = imagegen.Higgsfield(self.s.higgsfield_api_key, self.s.higgsfield_api_secret)
+        out_dir = work / "animated_photos"
+        out_dir.mkdir(exist_ok=True)
+        pub.update(
+            JobStatus.PLANNING,
+            90,
+            f"Bringing {len(todo)} photo{'s' if len(todo) != 1 else ''} to life with AI…",
+            **timings,
+        )
+
+        def make(a: dict[str, Any]) -> Path | None:
+            try:
+                return hf.animate(
+                    self.storage.presign(a["storage_key"]),
+                    imagegen.ANIMATE_PROMPT,
+                    out_dir / f"{a['id']}.mp4",
+                )
+            except Exception as exc:
+                log.warning("animated_photo_failed", asset=str(a["id"]), error=str(exc))
+                return None
+
+        with ThreadPoolExecutor(max_workers=4) as pool:
+            clips = list(pool.map(make, todo))
+        prefix = project_prefix(job.user_id, job.project_id)
+        merged = json.loads(json.dumps(plan))
+        made = 0
+        for a, clip in zip(todo, clips, strict=True):
+            if clip is None:
+                dropped.append(str(a["id"]))
+                continue
+            card = cards[str(a["id"])]
+            length = media.probe(self.s.ffprobe_bin, clip).duration_sec
+            start, end = imagegen.photo_window(
+                float(card["t0"]), float(card["t1"]), duration, length
+            )
+            aid = self.upload_asset(
+                job,
+                "motion_clip",
+                clip,
+                f"{prefix}/motion/photo_{a['id']}.mp4",
+                {"kind": "animated_photo", "imageId": str(a["id"])},
+                replace=False,
+            )
+            merged["elements"] = [
+                e for e in merged.get("elements") or [] if e.get("id") != card.get("id")
+            ]
+            merged["elements"].append(
+                {
+                    "id": f"photo{made + 1}",
+                    "type": "broll",
+                    "t0": start,
+                    "t1": end,
+                    "query": "animated photo",
+                    "source": {
+                        "provider": "asset",
+                        "assetId": aid,
+                        "url": "",
+                        "author": "",
+                        "duration": round(length, 3),
+                    },
+                }
+            )
+            made += 1
+        timings["animated_photos"] = float(made)
+        timings["animated_photos_sec"] = round(time.time() - t0, 2)
+        self.repo.audit(
+            job.user_id,
+            "animated_photos",
+            "project",
+            job.project_id,
+            {"made": made, "dropped": dropped},
+        )
+        if not made:
+            return plan
+        merged["elements"].sort(key=lambda e: float(e.get("t0", 0)))
+        validator = ChromiumValidator(self.s)
+        try:
+            r = validator(merged, words, image_ids)
+        finally:
+            validator.close()
+        errors = [i for i in r.get("issues") or [] if i.get("level") == "error"]
+        if errors:
+            log.warning("animated_photos_rejected", errors=[e["message"] for e in errors[:3]])
+            return plan
+        return dict(r["plan"])
 
     def _engine_cutin(
         self,
