@@ -150,8 +150,10 @@ def choose(
     title: str = "",
     frame: Path | None = None,
     broll_ok: bool = True,
+    wishes: str = "",
 ) -> tuple[dict[str, Any], dict[str, int]]:
-    """The editor's choices for this take (checked: see clean())."""
+    """The editor's choices for this take (checked: see clean()); `wishes` is what the user wrote
+    for the style, followed wherever it can be."""
     system = PICK_SYSTEM.replace("__MOTION__", motion_menu())
     if not broll_ok:
         system = system.replace(
@@ -174,7 +176,13 @@ def choose(
             "type": "text",
             "text": (
                 ("A frame of the take is above.\n\n" if content else "")
-                + f"## Title\n\n{title or '(none)'}\n\n## Length\n\n{duration:.1f} s\n\n"
+                + f"## Title\n\n{title or '(none)'}\n\n"
+                + (
+                    f"## What the user asked for (follow it where you can)\n\n{wishes[:600]}\n\n"
+                    if wishes.strip()
+                    else ""
+                )
+                + f"## Length\n\n{duration:.1f} s\n\n"
                 f"## Transcript (start times in seconds)\n\n{_timed(words)}\n\n"
                 f"## House styles\n\n{preset_menu(presets)}"
             ),

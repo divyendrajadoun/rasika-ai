@@ -153,3 +153,12 @@ def test_engine_cutin_timing_is_the_speakers_words_from_zero(tmp_path: Path) -> 
     proj = whatif.new_project(whatif.ENGINES["stick"], tmp_path / "stick")
     whatif.write_timing(whatif.ENGINES["stick"], proj, tm, 4.0)
     assert "const WORDS = [];" in (proj / "words.js").read_text(encoding="utf-8")
+
+
+def test_choose_reads_what_the_user_wrote() -> None:
+    client = FakeClient({"preset": "dark-ios"})
+    autopick.choose(client, "m", WORDS, 60.0, PRESETS, "t", wishes="yellow captions, calm")
+    assert "yellow captions, calm" in client.asked[0]["messages"][0]["content"][-1]["text"]
+    quiet = FakeClient({"preset": "dark-ios"})
+    autopick.choose(quiet, "m", WORDS, 60.0, PRESETS, "t")
+    assert "What the user asked for" not in quiet.asked[0]["messages"][0]["content"][-1]["text"]

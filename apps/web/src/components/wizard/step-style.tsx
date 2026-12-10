@@ -145,17 +145,22 @@ export function StepStyle({
       </div>
       )}
 
-      {!auto && (
       <div>
         <label htmlFor="style-text" className="label">
-          {fromReference ? "Anything to note about the reference? (optional)" : "Describe your style (optional)"}
+          {auto
+            ? "Anything Rasika should know? (optional)"
+            : fromReference
+              ? "Anything to note about the reference? (optional)"
+              : "Describe your style (optional)"}
         </label>
         <textarea
           id="style-text"
           className="input min-h-24"
           maxLength={300}
           placeholder={
-            fromReference
+            auto
+              ? "e.g. keep it calm and premium, yellow captions, no stick figures"
+              : fromReference
               ? "e.g. copy the yellow captions and the fast cuts; ignore the logo in the corner"
               : "e.g. clean clinic white with navy accents, fewer effects, bigger captions"
           }
@@ -163,12 +168,13 @@ export function StepStyle({
           onChange={(e) => set({ text: e.target.value })}
         />
         <p className="text-muted-foreground mt-1 text-[13px]">
-          {fromReference
-            ? "The style director reads this alongside the reference. It never changes your words."
+          {auto
+            ? "Rasika follows this while it picks the style and the effects. It never changes your words."
+            : fromReference
+              ? "The style director reads this alongside the reference. It never changes your words."
             : "We map this to safe design tokens (palette, fonts, pace). It never changes your words."}
         </p>
       </div>
-      )}
 
       <div className="grid gap-5 sm:grid-cols-2">
         <label className="bg-surface flex items-center justify-between rounded-[8px] p-4">

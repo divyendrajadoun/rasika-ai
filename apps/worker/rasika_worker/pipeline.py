@@ -2463,6 +2463,7 @@ class Pipeline:
                 str(project.get("title") or ""),
                 frame,
                 broll_ok=bool(self.s.pexels_api_key),
+                wishes=str(project.get("style_text") or ""),
             )
         except Exception as exc:
             log.warning("autopick_failed", error=str(exc))
