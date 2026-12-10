@@ -93,7 +93,7 @@ export const TextureKind = z.enum([
 ]);
 export type TextureKind = z.infer<typeof TextureKind>;
 
-export const CaseStyle = z.enum(["auto", "upper", "sentence"]);
+export const CaseStyle = z.enum(["auto", "upper", "sentence", "lower"]);
 export type CaseStyle = z.infer<typeof CaseStyle>;
 
 export const Framing = z.enum(["any", "full", "framed"]);

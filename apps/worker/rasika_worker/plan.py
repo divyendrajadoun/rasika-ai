@@ -75,6 +75,7 @@ class CaseStyle(StrEnum):
     auto = "auto"
     upper = "upper"
     sentence = "sentence"
+    lower = "lower"
 
 
 class Enter(StrEnum):

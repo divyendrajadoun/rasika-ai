@@ -18,6 +18,7 @@ from pathlib import Path
 from typing import Any
 
 import structlog
+from pydantic import ValidationError
 
 from rasika_worker import media
 from rasika_worker.plan import StyleTokens
@@ -215,7 +216,7 @@ Enumerations: family editorial|kinetic|whiteboard|chalk|hype|launch|collage|bloc
 rise|pop|slam|slide|fade|draw|blur|letters|mask|type; exit lift|dive|cut|wipe|fade; easing
 spring|snap|smooth|soft|steps; camera glide|cut|whip|still|push; sfxKit pop|click|marker|chalk|
 hype|cinematic|none; texture none|paper|board|grid|dots|vignette|gradient|halftone|scan|lines|grain;
-captionStyle one-word|phrase|karaoke|box|clean|off. `id` must stay as given."""
+captionStyle one-word|phrase|karaoke|box|clean|off; caseStyle auto|upper|sentence|lower. `id` must stay as given."""
 
 
 def propose_style(
@@ -262,11 +263,34 @@ def propose_style(
     }
     tokens = merge_by_fidelity(preset, parse_json(text), fidelity)
     tokens["id"] = base["id"]
-    valid = StyleTokens.model_validate(tokens).model_dump(mode="json", by_alias=True)
+    valid = validate_tokens(tokens, preset)
     valid["fonts"]["devanagari"] = preset.get("fonts", {}).get(
         "devanagari", valid["fonts"]["devanagari"]
     )
     return valid, usage
+
+
+def validate_tokens(tokens: dict[str, Any], preset: dict[str, Any]) -> dict[str, Any]:
+    """The matched style, validated; a field the model got wrong (a value outside its enumeration)
+    falls back to the preset's, so one bad value never fails the whole edit."""
+    for _ in range(5):
+        try:
+            return StyleTokens.model_validate(tokens).model_dump(mode="json", by_alias=True)
+        except ValidationError as err:
+            for e in err.errors():
+                path = [p for p in e["loc"] if isinstance(p, str)][:2]
+                if not path:
+                    raise
+                parent, fallback = tokens, preset
+                for p in path[:-1]:
+                    parent = parent.setdefault(p, {})
+                    fallback = (fallback or {}).get(p) or {}
+                if path[-1] in (fallback or {}):
+                    parent[path[-1]] = fallback[path[-1]]
+                else:
+                    parent.pop(path[-1], None)
+            log.warning("reference_style_fixed", errors=len(err.errors()))
+    return StyleTokens.model_validate(tokens).model_dump(mode="json", by_alias=True)
 
 
 def parse_json(text: str) -> dict[str, Any]:

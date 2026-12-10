@@ -253,7 +253,8 @@
               "enum": [
                 "auto",
                 "upper",
-                "sentence"
+                "sentence",
+                "lower"
               ]
             },
             "enter": {

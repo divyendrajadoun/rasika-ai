@@ -487,7 +487,7 @@ class Planner:
                 log.info("planner_dropped_banned", n=len(plan["elements"]) - len(kept))
             plan["elements"] = kept
         case = str(motion.get("caseStyle") or "auto")
-        sentence = case == "sentence" or (
+        sentence = case in ("sentence", "lower") or (
             case == "auto" and motion.get("family") in MIXED_CASE_FAMILIES
         )
         if sentence and isinstance(plan.get("elements"), list):
@@ -944,7 +944,11 @@ def motion_brief(style: dict[str, Any], motion: dict[str, Any]) -> str:
             else (
                 "\n\nThis style shouts: poster lines are UPPERCASE, 1–4 words."
                 if motion.get("caseStyle") == "upper"
-                else ""
+                else (
+                    "\n\nThis style sets poster type all in lowercase: write lines as calm sentences."
+                    if motion.get("caseStyle") == "lower"
+                    else ""
+                )
             )
         )
     )

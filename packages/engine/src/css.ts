@@ -161,6 +161,8 @@ export function engineCss(o: EngineCssOptions): string {
       ? "none"
       : m.caseStyle === "upper"
         ? "uppercase"
+        : m.caseStyle === "lower"
+          ? "lowercase"
         : ["kinetic", "launch", "whiteboard", "chalk", "blocks"].includes(m.family)
           ? "none"
           : "uppercase";

@@ -2,6 +2,10 @@
 
 from __future__ import annotations
 
+import json
+from pathlib import Path
+
+from rasika_worker import reference
 from rasika_worker.reference import merge_by_fidelity, parse_cuts, parse_json, shot_stats
 
 SHOWINFO = """
@@ -268,3 +272,18 @@ def test_validator_measures_with_the_styles_own_fonts() -> None:
         v.close()
     assert sizes["mikku-royal"] >= 150  # Anton's real width, not a fallback face
     assert sizes["showreel-kinetic"] < sizes["mikku-royal"] * 0.75  # Archivo Black is much wider
+
+
+def test_a_bad_enum_falls_back_to_the_preset() -> None:
+    preset = json.loads(
+        (Path(__file__).parents[3] / "packages/schema/presets/dark-ios.json").read_text("utf-8")
+    )
+    bad = json.loads(json.dumps(preset))
+    bad["motion"]["caseStyle"] = "shouty"
+    bad["motion"]["family"] = "nonsense"
+    out = reference.validate_tokens(bad, preset)
+    assert out["motion"]["caseStyle"] == preset["motion"]["caseStyle"]
+    assert out["motion"]["family"] == preset["motion"]["family"]
+    lower = json.loads(json.dumps(preset))
+    lower["motion"]["caseStyle"] = "lower"
+    assert reference.validate_tokens(lower, preset)["motion"]["caseStyle"] == "lower"
