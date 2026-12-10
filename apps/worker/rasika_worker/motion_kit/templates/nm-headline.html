@@ -1,0 +1,94 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8">
+<style>
+@font-face{font-family:'Inter';font-weight:500;src:url(fonts/inter-500-normal.woff2) format('woff2')}
+@font-face{font-family:'Inter Tight';font-weight:800;src:url(fonts/inter-tight-latin-800-normal.woff2) format('woff2')}
+@font-face{font-family:'JetBrains Mono';font-weight:500;src:url(fonts/jetbrains-mono-latin-500-normal.woff2) format('woff2')}
+*{margin:0;padding:0;box-sizing:border-box}
+:root{--silver:#f4f4f6;--amber:#e8b768}
+html,body{width:1080px;height:1920px;overflow:hidden;background:#000}
+#root{position:relative;width:1080px;height:1920px;overflow:hidden;color:var(--silver);font-family:'Inter Tight',system-ui,Arial,sans-serif;
+  background:radial-gradient(ellipse 85% 50% at 50% 50%,#141416 0%,#08080a 62%,#000 100%)}
+.plane{position:absolute;pointer-events:none}
+#atmosphere{left:90px;top:520px;width:900px;height:880px;opacity:.85;
+  background:radial-gradient(ellipse at 50% 50%,rgba(232,183,104,.15) 0%,rgba(92,123,128,.07) 34%,rgba(4,8,10,0) 70%)}
+#orbit{left:150px;top:470px;width:780px;height:980px;border:1px solid rgba(244,244,246,.10);border-radius:50%}
+#orbit::after{content:"";position:absolute;inset:60px 50px;border:1px solid rgba(232,183,104,.14);border-radius:50%}
+#guide{left:60px;top:959px;width:960px;height:1px;transform-origin:center;
+  background:linear-gradient(90deg,transparent,rgba(244,244,246,.14) 16%,rgba(232,183,104,.34) 50%,rgba(244,244,246,.14) 84%,transparent)}
+#headline{position:absolute;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:10px}
+.mask{overflow:hidden;padding:18px 4px 24px}
+.word{display:block;font-weight:800;line-height:.9;letter-spacing:-.05em;white-space:nowrap;
+  background:linear-gradient(180deg,#fff 0%,#dedee2 44%,#999aa2 100%);-webkit-background-clip:text;background-clip:text;color:transparent}
+.pillwrap{position:relative;padding:30px 0}
+#shadow{position:absolute;left:12%;right:12%;bottom:8px;height:34px;border-radius:50%;background:rgba(0,0,0,.5);filter:blur(18px)}
+#pill{position:relative;padding:40px 70px 46px;overflow:hidden;border-radius:999px;
+  background:linear-gradient(180deg,rgba(42,42,47,.98) 0%,rgba(17,17,20,.99) 58%,rgba(7,7,9,.99) 100%);border:1px solid rgba(255,255,255,.18);
+  box-shadow:inset 0 2px rgba(255,255,255,.2),inset 0 -1px rgba(232,183,104,.16),0 0 60px rgba(232,183,104,.14),0 24px 48px rgba(0,0,0,.34)}
+#pill .word{position:relative;z-index:2;text-align:center}
+#sheen{position:absolute;z-index:3;top:-20%;left:-40%;width:26%;height:140%;opacity:0;
+  background:linear-gradient(105deg,transparent,rgba(255,255,255,.72),rgba(232,183,104,.28),transparent)}
+.mono{font:500 26px/1 'JetBrains Mono',Consolas,monospace;letter-spacing:.19em;color:rgba(244,244,246,.5);white-space:nowrap}
+#index{display:flex;align-items:center;gap:16px;margin-bottom:40px}
+#index i{width:30px;height:2px;background:var(--amber);box-shadow:0 0 16px rgba(232,183,104,.48)}
+#micro{margin-top:40px;color:rgba(244,244,246,.42)}
+</style></head>
+<body>
+<div id="root" data-composition-id="main" data-start="0" data-duration="__DURATION__" data-fps="30" data-width="1080" data-height="1920">
+  <div class="plane" id="atmosphere"></div>
+  <div class="plane" id="orbit"></div>
+  <div class="plane" id="guide"></div>
+  <section id="headline">
+    <div class="mono" id="index"><i></i><span id="indexT"></span></div>
+    <div class="mask"><span class="word" id="w1"></span></div>
+    <div class="pillwrap">
+      <div id="shadow"></div>
+      <div id="pill"><span class="word" id="w2"></span><span id="sheen"></span></div>
+    </div>
+    <div class="mask"><span class="word" id="w3"></span></div>
+    <p class="mono" id="micro"></p>
+  </section>
+</div>
+<script src="vendor/gsap.min.js"></script>
+<script>
+(function () {
+const SPEC = __SPEC__;
+const gsap = window.gsap;
+const tl = gsap.timeline({ paused: true, defaults: { ease: 'power4.out' } });
+const $ = (id) => document.getElementById(id);
+const [top, mid, bottom] = SPEC.words;
+gsap.set('#sheen', { skewX: -16 });
+// each word as big as fits: the outer words across the frame, the middle one inside the pill
+const fit = (el, text, width, max) => {
+  el.textContent = text;
+  el.style.fontSize = Math.min(max, width / Math.max(1, text.length * 0.6)).toFixed(0) + 'px';
+};
+fit($('w1'), top, 900, 210);
+fit($('w2'), mid, 740, 160);
+fit($('w3'), bottom, 900, 210);
+if (!top) $('w1').parentNode.style.display = 'none';
+if (!bottom) $('w3').parentNode.style.display = 'none';
+$('indexT').textContent = SPEC.index || '';
+if (!SPEC.index) $('index').style.visibility = 'hidden';
+$('micro').textContent = SPEC.micro || '';
+tl.from('#atmosphere', { opacity: 0, scale: 0.72, duration: 0.72, ease: 'power3.out' }, 0)
+  .from('#orbit', { opacity: 0, scale: 0.9, rotation: -9, duration: 0.82, ease: 'power3.inOut' }, 0.04)
+  .from('#guide', { scaleX: 0, duration: 0.68, ease: 'power3.inOut' }, 0.08)
+  .from('#index', { opacity: 0, y: 10, duration: 0.4, ease: 'power2.out' }, 0.16)
+  .from('#w1', { y: 120, opacity: 0, duration: 0.72 }, 0.2)
+  .from('#w3', { y: -120, opacity: 0, duration: 0.72 }, 0.29)
+  .fromTo('#pill', { scaleX: 0.93, scaleY: 1.06, y: 12, opacity: 0 }, { scaleX: 1.06, scaleY: 0.96, y: -4, opacity: 1, duration: 0.43, ease: 'power3.out' }, 0.45)
+  .to('#pill', { scaleX: 1, scaleY: 1, y: 0, duration: 0.34, ease: 'back.out(1.55)' }, 0.88)
+  .from('#shadow', { opacity: 0, scaleX: 0.55, duration: 0.62, ease: 'power3.out' }, 0.48)
+  .from('#micro', { opacity: 0, y: 9, duration: 0.42, ease: 'power2.out' }, 0.76)
+  // the sheen crosses the pill: from 40% before it to 118% along, in its own widths (26% each)
+  .to('#sheen', { opacity: 0.82, xPercent: 608, duration: 0.76, ease: 'power3.inOut' }, 1.22)
+  .to('#sheen', { opacity: 0, duration: 0.18, ease: 'sine.out' }, 1.98)
+  .to('#orbit', { rotation: -4.7, x: -9, duration: 1.8, ease: 'sine.inOut' }, 1.35)
+  .to('#atmosphere', { x: 11, scale: 0.9, duration: 1.8, ease: 'sine.inOut' }, 1.35);
+tl.set({}, {}, __DURATION__);
+window.__timelines = window.__timelines || {};
+window.__timelines["main"] = tl;
+})();
+</script>
+</body></html>

@@ -1,0 +1,78 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8">
+<style>
+@font-face{font-family:'Inter';font-weight:500;src:url(fonts/inter-500-normal.woff2) format('woff2')}
+@font-face{font-family:'Inter';font-weight:600;src:url(fonts/inter-600-normal.woff2) format('woff2')}
+*{margin:0;padding:0;box-sizing:border-box}
+html,body{width:1080px;height:1920px;overflow:hidden;background:#000}
+#root{position:relative;width:1080px;height:1920px;overflow:hidden;font-family:'Inter',system-ui,Arial,sans-serif;
+  background:radial-gradient(ellipse 85% 50% at 50% 42%,#18181c 0%,#0a0a0c 62%,#000 100%)}
+#chat{position:absolute;left:64px;right:64px;top:600px;display:flex;flex-direction:column}
+/* the user's message: a grey bubble on the right */
+#user{align-self:flex-end;max-width:84%;background:#303030;color:#ececec;font-size:46px;font-weight:500;line-height:1.34;
+  padding:32px 42px;border-radius:34px;box-shadow:0 16px 40px rgba(0,0,0,.4)}
+/* the assistant: no bubble, an avatar and flowing text */
+#ai{display:flex;gap:28px;margin-top:70px;opacity:0}
+.avatar{flex:0 0 auto;width:72px;height:72px;border-radius:50%;background:#0d0d0d;border:1px solid rgba(255,255,255,.18);
+  display:flex;align-items:center;justify-content:center}
+.avatar svg{width:42px;height:42px}
+.col{flex:1;padding-top:6px}
+#answer{display:none;color:#f4f4f4;font-size:52px;font-weight:500;line-height:1.38;letter-spacing:-.005em}
+#cursor{display:inline-block;width:5px;height:.92em;margin-left:6px;background:#f4f4f4;vertical-align:text-bottom;transform:translateY(5px)}
+#actions{margin-top:38px;display:flex;gap:44px;opacity:0}
+#actions svg{width:44px;height:44px;stroke:rgba(190,190,196,.6);fill:none;stroke-width:1.7;stroke-linecap:round;stroke-linejoin:round}
+#typing{display:inline-flex;gap:16px;padding:30px 38px;border-radius:32px;background:#262626;align-items:center}
+#typing span{width:18px;height:18px;border-radius:50%;background:rgba(225,225,228,.85)}
+</style></head>
+<body>
+<div id="root" data-composition-id="main" data-start="0" data-duration="__DURATION__" data-fps="30" data-width="1080" data-height="1920">
+  <div id="chat">
+    <div id="user"></div>
+    <div id="ai">
+      <div class="avatar"><svg viewBox="0 0 24 24" fill="none"><path d="M12 3l2 5.5L19.5 10 14 12l-2 5.5L10 12 4.5 10 10 8.5 12 3z" fill="#fff"/></svg></div>
+      <div class="col">
+        <div id="typing"><span></span><span></span><span></span></div>
+        <div id="answer"><span id="aiText"></span><span id="cursor"></span></div>
+        <div id="actions">
+          <svg viewBox="0 0 24 24"><rect x="9" y="9" width="12" height="12" rx="2.5"/><path d="M5 15V5a2 2 0 0 1 2-2h10"/></svg>
+          <svg viewBox="0 0 24 24"><path d="M7 11v9H4v-9zM7 11l4.5-8c1.5 0 2.4 1 2.1 2.4L13 9h5.6c1.3 0 2.2 1.2 1.8 2.5l-2 6.5c-.3 1.2-1.4 2-2.6 2H7"/></svg>
+          <svg viewBox="0 0 24 24"><path d="M17 13V4h3v9zM17 13l-4.5 8c-1.5 0-2.4-1-2.1-2.4L11 15H5.4c-1.3 0-2.2-1.2-1.8-2.5l2-6.5c.3-1.2 1.4-2 2.6-2H17"/></svg>
+          <svg viewBox="0 0 24 24"><path d="M3 12a9 9 0 0 1 15-6.7L21 8M21 3v5h-5"/><path d="M21 12a9 9 0 0 1-15 6.7L3 16M3 21v-5h5"/></svg>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+<script src="vendor/gsap.min.js"></script>
+<script>
+(function () {
+const SPEC = __SPEC__;
+const gsap = window.gsap;
+const tl = gsap.timeline({ paused: true });
+const ANSWER = SPEC.answer;
+const aiText = document.getElementById('aiText');
+document.getElementById('user').textContent = SPEC.question;
+// the same formula as motion.py: typing takes longer for a longer answer
+const TYPE = Math.min(3.0, Math.max(1.0, ANSWER.length * 0.04));
+const A = 2.75;
+tl.to('#cursor', { opacity: 0, duration: 0.5, repeat: 5, yoyo: true, ease: 'steps(1)' }, 1.05);
+// 1. the question pops in
+tl.from('#user', { y: 46, opacity: 0, scale: 0.96, duration: 0.55, ease: 'back.out(1.4)', transformOrigin: 'right center' }, 0.3);
+// 2. the assistant row and its typing dots
+tl.to('#ai', { opacity: 1, duration: 0.25 }, 1.0);
+tl.from('#typing', { scale: 0.7, opacity: 0, duration: 0.3, ease: 'back.out(2)', transformOrigin: 'left center' }, 1.1);
+tl.to('#typing span', { y: -13, duration: 0.4, stagger: 0.13, repeat: 3, yoyo: true, ease: 'sine.inOut' }, 1.25);
+// 3. the dots give way to the answer, typed out
+tl.set('#typing', { display: 'none' }, A - 0.05);
+tl.set('#answer', { display: 'block' }, A - 0.05);
+tl.to({ n: 0 }, { n: ANSWER.length, duration: TYPE, ease: 'none',
+  onUpdate() { aiText.textContent = ANSWER.slice(0, Math.round(this.targets()[0].n)); } }, A);
+// 4. the cursor goes, the actions come
+tl.to('#cursor', { opacity: 0, duration: 0.2 }, A + TYPE + 0.1);
+tl.to('#actions', { opacity: 1, duration: 0.4 }, A + TYPE + 0.2);
+tl.set({}, {}, __DURATION__);
+window.__timelines = window.__timelines || {};
+window.__timelines["main"] = tl;
+})();
+</script>
+</body></html>

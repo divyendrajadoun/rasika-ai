@@ -107,6 +107,21 @@ export const ScriptSubmission = z.object({
 export type ScriptSubmission = z.infer<typeof ScriptSubmission>;
 
 /** "Create my film" for a film made from a brief (config/briefs.ts): the worker writes and designs it. */
+/** quick motion animations: one line from the user, turned into a template's spec by the worker */
+const MOTION_QUICK = [
+  "graph",
+  "maproute",
+  "breakdown",
+  "minimal",
+  "chat",
+  "prompt",
+  "compare",
+  "ranking",
+  "notify",
+  "steps",
+  "headline",
+];
+
 export const BriefSubmission = z
   .object({
     projectId: z.string().uuid(),
@@ -137,6 +152,13 @@ export const BriefSubmission = z
       "maproute",
       "breakdown",
       "minimal",
+      "chat",
+      "prompt",
+      "compare",
+      "ranking",
+      "notify",
+      "steps",
+      "headline",
     ]),
     /** toon explainer: the cartoon host, the stage and the word viewers comment */
     host: z.enum(["arjun", "meera", "kabir", "zoe"]).default("arjun"),
@@ -216,7 +238,7 @@ export const BriefSubmission = z
       need((v.topic ?? "").length >= 6, "topic", "Say what the film is about.");
     if (["whatif3d", "stickfig"].includes(v.kind))
       need((v.topic ?? "").length >= 6, "topic", "Ask the question the animation answers.");
-    if (["graph", "maproute", "breakdown", "minimal"].includes(v.kind))
+    if (MOTION_QUICK.includes(v.kind))
       need((v.topic ?? "").length >= 3, "topic", "Say what the animation should show.");
     if (v.kind === "versus") need(Boolean(v.a && v.b), "a", "Name both contenders.");
     if (v.kind === "machine") need(Boolean(v.line), "line", "Write the line that types out.");

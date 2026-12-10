@@ -11,6 +11,17 @@ Motion animations with no footage: the quick skills of claude-animation-skills (
   check_spec()      the skill's own rules (its build.py), worded for the user
   build_project()   template + spec + fonts + GSAP (+ three.js) → a HyperFrames project folder
 
+UI motion graphics, from Null Motion's templates (MIT, (c) 2026 blixvip and Null Motion
+contributors; motion_kit/templates/LICENSE-nullmotion), laid out again for 1080x1920:
+
+  chat       an AI chat: the question pops in, typing dots, the answer types itself out
+  prompt     a prompt bar: a heading, the prompt types itself, the send button is pressed
+  compare    before and after: two bars grow on a glass card, a caption pill rises
+  ranking    a ranked list: rows slide in with a rank, a letter tile and a score
+  notify     a lock screen: the clock, then notifications drop in one by one
+  steps      numbered step cards rise one after another
+  headline   three stacked words, the middle one in a glossy pill with a sheen
+
 The templates are the skills' own (motion_kit/templates); each reads `const SPEC = __SPEC__` and
 draws every frame as a function of timeline time, so `hyper.render` renders them as is.
 """
@@ -53,6 +64,15 @@ def _minimal_payoff(spec: dict[str, Any]) -> float:
     n = int(spec["steps"])
     step = min(0.5, max(0.3, 1.6 / (n - 1)))
     return 0.42 + step * (n - 2) + 0.58
+
+
+def _typed(text: str, per: float, lo: float, hi: float) -> float:
+    """how long a template types this text for; the template uses the same formula"""
+    return min(hi, max(lo, len(text) * per))
+
+
+#: notification icons the notify template draws
+NOTIFY_ICONS = ("mail", "message", "bell", "cart", "money", "heart", "calendar")
 
 
 QUICK: dict[str, Quick] = {
@@ -165,6 +185,112 @@ top an orbit draws around it and the second line swaps in.
 - light: true for black lines on white, only if the user asks.
 The picture is a dot climbing steps, so it suits steady progress (habits, compounding, patience).""",
     ),
+    # ── UI motion graphics (Null Motion's templates) ──
+    "chat": Quick(
+        "nm-chat.html",
+        False,
+        {"question": "", "answer": ""},
+        lambda s: 2.75 + _typed(s["answer"], 0.04, 1.0, 3.0) + 0.7,
+        """An AI chat on a dark screen: the user's question pops in as a grey bubble, typing dots bounce, then
+the assistant's answer types itself out with a cursor and the copy and like icons fade in.
+{"question": "Should I quit my job to make reels?", "answer": "Not yet. Post daily for 90 days first."}
+- question: what the user asks, up to 90 characters, in their words.
+- answer: the reply, up to 120 characters: short, plain and punchy, one or two sentences. Write it if
+  the user only gives the question (keep it true and sensible; no made-up numbers).
+- Never name or imitate a real AI product; the chat is generic.
+If there is no question, return {"error": "<one sentence asking what is asked in the chat>"}.""",
+    ),
+    "prompt": Quick(
+        "nm-prompt.html",
+        False,
+        {"heading": "", "text": ""},
+        lambda s: 1.0 + _typed(s["text"], 0.05, 1.0, 2.6) + 1.0,
+        """A prompt bar: a big heading fades in, the prompt types itself into a rounded input bar and the
+round send button is pressed.
+{"heading": "What should we build?", "text": "A landing page for my bakery"}
+- text: the prompt that types out, up to 80 characters, in the user's words.
+- heading: an optional line above the bar, up to 30 characters ("" for none).
+If there is no prompt, return {"error": "<one sentence asking what gets typed>"}.""",
+    ),
+    "compare": Quick(
+        "nm-compare.html",
+        False,
+        {
+            "a_label": "Before",
+            "a_value": "",
+            "a": None,
+            "b_label": "After",
+            "b_value": "",
+            "b": None,
+            "caption": "",
+        },
+        lambda s: 2.6,
+        """Before and after: on a dark glass card a dim bar and a bright silver bar grow, each with its value
+on top and its label under it, then a caption pill rises below.
+{"a_label": "Editing by hand", "a_value": "4 hrs", "a": 240, "b_label": "With Rasika", "b_value": "10 min",
+ "b": 10, "caption": "24x faster"}
+- a is the before (the dim bar), b the after (the bright bar). a and b are numbers in the same unit
+  that set the bar heights; a_value and b_value are how they are shown (up to 8 characters).
+- labels up to 16 characters; caption up to 24 characters, or "" for none.
+- Use the user's numbers only. NEVER invent them: if either is missing, return
+  {"error": "<one sentence asking for both numbers>"}.""",
+    ),
+    "ranking": Quick(
+        "nm-ranking.html",
+        False,
+        {"title": "", "rows": []},
+        lambda s: 1.45 + 0.16 * (len(s["rows"]) - 1) + 0.6,
+        """A ranked list: a title, then 3 to 6 dark rows slide in one after another, each with its rank, a tile
+with the name's first letter, the name and a score.
+{"title": "Best AI video tools", "rows": [["Veo 3.1", "98"], ["Kling", "94"], ["Sora", "88"]]}
+- rows: 3 to 6, best first, each ["Name", "score"]. Names up to 22 characters; score up to 8
+  characters ("98", "4.9★", "$20") or "" when the user gives none. Never invent scores.
+- title: up to 30 characters, or "".
+If fewer than three things are named, return {"error": "<one sentence asking for the list>"}.""",
+    ),
+    "notify": Quick(
+        "nm-notify.html",
+        False,
+        {"icon": "bell", "clock": "9:41", "date": "", "items": []},
+        lambda s: 1.2 + 0.7 * (len(s["items"]) - 1) + 1.0,
+        """A phone lock screen: the date and a big clock, then 1 to 4 notifications drop in one by one, each
+with an app icon, a title, a line of text and a time.
+{"icon": "money", "clock": "9:41", "date": "Monday 8 December",
+ "items": [["Payment received", "₹4,999 from a new client", "now"], ["Payment received", "₹12,000 from Acme", "2m ago"]]}
+- items: 1 to 4, newest first, each ["Title", "text", "time"]. Title up to 28 characters, text up to
+  48, time up to 8 ("now", "2m ago").
+- icon: one of mail, message, bell, cart, money, heart, calendar (what the notifications are about).
+- clock: "H:MM"; date: a weekday and a date, up to 26 characters, or "".
+- Never use a real person's name or phone number unless the user gave it.
+If it is unclear what the notifications say, return {"error": "<one sentence asking>"}.""",
+    ),
+    "steps": Quick(
+        "nm-steps.html",
+        False,
+        {"title": "", "steps": []},
+        lambda s: 1.65 + 0.45 * (len(s["steps"]) - 1) + 1.0,
+        """Step cards: a title, then 2 to 4 glass cards rise one after another, each numbered 01, 02… with a
+short title, a one-line note and a progress bar that sweeps in.
+{"title": "How to start", "steps": [["Record", "One clean take on your phone."],
+ ["Refine", "Cut the dead air and bad takes."], ["Release", "Post it everywhere."]]}
+- steps: 2 to 4 in order, each ["Title", "note"]. Titles up to 18 characters, notes up to 46 ("" for
+  none). Keep the user's steps; tighten the wording only.
+- title: up to 30 characters, or "".
+If there are no steps, return {"error": "<one sentence asking for the steps>"}.""",
+    ),
+    "headline": Quick(
+        "nm-headline.html",
+        False,
+        {"words": ["", "", ""], "index": "", "micro": ""},
+        lambda s: 3.2,
+        """A kinetic headline: three big stacked words; the middle one sits in a glossy dark pill that squashes
+in and gets a sheen, inside thin orbit rings with a warm glow. A small mono label above, another below.
+{"words": ["YOU", "LAUNCH", "WANT"], "index": "01 / EMPHASIS", "micro": "CLARITY / STRUCTURE / IMPACT"}
+- words: exactly 3, each one word up to 10 characters, in capitals; the middle one is the emphasis.
+  Make a short phrase from the user's line ("" hides the first or last word).
+- index: a small label above, up to 22 characters, in capitals, or "".
+- micro: a small line below, up to 34 characters, in capitals, or "".""",
+    ),
 }
 
 SPEC_SYSTEM = """You turn one line from a user into the JSON spec of an animation template. Return ONE JSON
@@ -276,6 +402,68 @@ def check_spec(kind: str, raw: dict[str, Any]) -> dict[str, Any]:
         steps = int(_num(spec["steps"]) or 5)
         spec["steps"] = max(3, min(7, steps))
         spec["light"] = bool(spec["light"])
+    elif kind == "chat":
+        spec["question"], spec["answer"] = _text(spec["question"], 90), _text(spec["answer"], 120)
+        if not spec["question"] or not spec["answer"]:
+            raise SpecError("Say what is asked in the chat.")
+    elif kind == "prompt":
+        spec["heading"], spec["text"] = _text(spec["heading"], 30), _text(spec["text"], 80)
+        if not spec["text"]:
+            raise SpecError("Say what gets typed into the prompt bar.")
+    elif kind == "compare":
+        a, b = _num(spec["a"]), _num(spec["b"])
+        if a is None or b is None or a < 0 or b < 0 or max(a, b) <= 0:
+            raise SpecError("A comparison needs both numbers, the before and the after.")
+        spec["a"], spec["b"] = a, b
+        for k in ("a", "b"):
+            spec[f"{k}_label"] = _text(spec[f"{k}_label"], 16)
+            spec[f"{k}_value"] = _text(spec[f"{k}_value"], 8) or f"{spec[k]:g}"
+        spec["caption"] = _text(spec["caption"], 24)
+    elif kind == "ranking":
+        rows = [
+            [_text(r[0], 22), _text(r[1] if len(r) > 1 else "", 8)]
+            for r in spec["rows"] or []
+            if isinstance(r, list) and r and _text(r[0], 22)
+        ]
+        if len(rows) < 3:
+            raise SpecError("A ranking needs at least three things to rank.")
+        spec["rows"], spec["title"] = rows[:6], _text(spec["title"], 30)
+    elif kind == "notify":
+        items = [
+            [
+                _text(x[0], 28),
+                _text(x[1] if len(x) > 1 else "", 48),
+                _text(x[2] if len(x) > 2 else "", 8),
+            ]
+            for x in spec["items"] or []
+            if isinstance(x, list) and x and _text(x[0], 28)
+        ]
+        if not items:
+            raise SpecError("Say what the notifications say.")
+        spec["items"] = items[:4]
+        if spec["icon"] not in NOTIFY_ICONS:
+            spec["icon"] = q.defaults["icon"]
+        spec["clock"] = _text(spec["clock"], 5) or q.defaults["clock"]
+        spec["date"] = _text(spec["date"], 26)
+    elif kind == "steps":
+        steps = [
+            [_text(x[0], 18), _text(x[1] if len(x) > 1 else "", 46)]
+            for x in spec["steps"] or []
+            if isinstance(x, list) and x and _text(x[0], 18)
+        ]
+        if not 2 <= len(steps) <= 4:
+            raise SpecError("Step cards take two to four steps.")
+        spec["steps"], spec["title"] = steps, _text(spec["title"], 30)
+    elif kind == "headline":
+        words = [_text(w, 10).upper() for w in (spec["words"] or [])]
+        words = (words + ["", "", ""])[:3]
+        if not words[1]:
+            raise SpecError("A headline needs the word to emphasise.")
+        spec["words"] = words
+        spec["index"], spec["micro"] = (
+            _text(spec["index"], 22).upper(),
+            _text(spec["micro"], 34).upper(),
+        )
     return spec
 
 

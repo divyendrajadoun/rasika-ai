@@ -117,6 +117,13 @@ export function briefReady(b: BriefState): boolean {
     case "maproute":
     case "breakdown":
     case "minimal":
+    case "chat":
+    case "prompt":
+    case "compare":
+    case "ranking":
+    case "notify":
+    case "steps":
+    case "headline":
       return b.topic.trim().length >= 3;
     case "versus":
       return Boolean(b.a.trim() && b.b.trim());

@@ -28,7 +28,14 @@ export type BriefKindId =
   | "graph"
   | "maproute"
   | "breakdown"
-  | "minimal";
+  | "minimal"
+  | "chat"
+  | "prompt"
+  | "compare"
+  | "ranking"
+  | "notify"
+  | "steps"
+  | "headline";
 
 /** 3D and motion animations (apps/worker/rasika_worker/motion.py and whatif.py) */
 export const MOTION_KIND_IDS: BriefKindId[] = [
@@ -38,13 +45,20 @@ export const MOTION_KIND_IDS: BriefKindId[] = [
   "maproute",
   "breakdown",
   "minimal",
+  "chat",
+  "prompt",
+  "compare",
+  "ranking",
+  "notify",
+  "steps",
+  "headline",
 ];
 
 /**
  * The sections the kinds are shown in (wizard + dashboard), by what the person wants to make, in
  * plain words: the section says what you give, the card says what you get.
  */
-export type BriefGroup = "topic" | "motion" | "website" | "post" | "animate" | "fun";
+export type BriefGroup = "topic" | "motion" | "ui" | "website" | "post" | "animate" | "fun";
 export const BRIEF_GROUPS: { id: BriefGroup; title: string; give: string; blurb: string }[] = [
   {
     id: "topic",
@@ -58,6 +72,13 @@ export const BRIEF_GROUPS: { id: BriefGroup; title: string; give: string; blurb:
     give: "A question, a number or a trip",
     blurb:
       "No footage at all. A 3D cartoon what-if, a stick-figure explainer, or a quick animated graph, map route, exploded view or line art.",
+  },
+  {
+    id: "ui",
+    title: "UI motion graphics",
+    give: "A line with your words",
+    blurb:
+      "Sleek dark app-style animations: an AI chat, a prompt bar, before and after bars, a ranked list, phone notifications, step cards or a kinetic headline.",
   },
   {
     id: "website",
@@ -379,6 +400,153 @@ export const BRIEF_KINDS: BriefKind[] = [
     narrate: false,
     maxSeconds: 6,
     example: { topic: "Every step feels small until you look back" },
+  },
+  {
+    id: "chat",
+    group: "ui",
+    title: "AI chat",
+    blurb: "A question pops in, typing dots bounce, and the answer types itself out.",
+    youGive: "The question, and the answer if you have one.",
+    youGet:
+      "A 5–7 s dark animation of a chat: your question as a grey bubble, typing dots, then the reply typed out with a cursor. If you only give the question we write a short, sensible answer.",
+    fields: [
+      {
+        id: "topic",
+        label: "The chat",
+        placeholder: "Q: Should I quit my job to make reels? A: Not yet. Post daily for 90 days first.",
+        help: "The question, and the answer if you want to choose it.",
+      },
+    ],
+    preset: "dark-ios",
+    narrate: false,
+    maxSeconds: 9,
+    example: { topic: "Q: Should I quit my job to make reels? A: Not yet. Post daily for 90 days first." },
+  },
+  {
+    id: "prompt",
+    group: "ui",
+    title: "Prompt bar",
+    blurb: "Your prompt types itself into a sleek input bar and the send button is pressed.",
+    youGive: "What gets typed, and a heading if you want one.",
+    youGet:
+      "A 4–5 s dark animation: a heading fades in, your prompt types into a rounded bar and the round send button is pressed.",
+    fields: [
+      {
+        id: "topic",
+        label: "The prompt",
+        placeholder: "Heading: What should we build? Prompt: a landing page for my bakery",
+        help: "What types out, up to 80 characters. Add a heading above it if you like.",
+      },
+    ],
+    preset: "dark-ios",
+    narrate: false,
+    maxSeconds: 9,
+    example: { topic: "Heading: What should we build? Prompt: a landing page for my bakery" },
+  },
+  {
+    id: "compare",
+    group: "ui",
+    title: "Before and after bars",
+    blurb: "A dim bar and a bright bar grow on a glass card, then a caption pill rises.",
+    youGive: "Both numbers, what each one is, and a caption.",
+    youGet:
+      "A 4 s dark animation: two bars grow to your numbers with their values and labels, then a caption pill. We never invent numbers.",
+    fields: [
+      {
+        id: "topic",
+        label: "The two numbers",
+        placeholder: "Editing by hand 4 hrs vs with Rasika 10 min, caption 24x faster",
+        help: "Before and after, each with its number. Add a caption if you want one.",
+      },
+    ],
+    preset: "dark-ios",
+    narrate: false,
+    maxSeconds: 9,
+    example: { topic: "Editing by hand 4 hrs vs with Rasika 10 min, caption 24x faster" },
+  },
+  {
+    id: "ranking",
+    group: "ui",
+    title: "Ranked list",
+    blurb: "Rows slide in one by one: the rank, a letter tile, the name and a score.",
+    youGive: "Three to six things, best first, with scores if you have them.",
+    youGet:
+      "A 4 s dark animation of a ranked list with your title. Scores only appear if you give them.",
+    fields: [
+      {
+        id: "topic",
+        label: "The list",
+        placeholder: "Best AI video tools: Veo 3.1 98, Kling 94, Sora 88, Runway 85",
+        help: "A title, then three to six names, best first.",
+      },
+    ],
+    preset: "dark-ios",
+    narrate: false,
+    maxSeconds: 9,
+    example: { topic: "Best AI video tools: Veo 3.1 98, Kling 94, Sora 88, Runway 85" },
+  },
+  {
+    id: "notify",
+    group: "ui",
+    title: "Phone notifications",
+    blurb: "A lock screen with a big clock, then your notifications drop in one by one.",
+    youGive: "What the notifications say.",
+    youGet:
+      "A 4–5 s dark animation of a phone lock screen: the date and time, then one to four notifications with an app icon, a title, a line and a time.",
+    fields: [
+      {
+        id: "topic",
+        label: "The notifications",
+        placeholder: "Three payment notifications: ₹4,999, ₹12,000 and ₹2,500 from new clients",
+        help: "What they are about and what they say. One to four.",
+      },
+    ],
+    preset: "dark-ios",
+    narrate: false,
+    maxSeconds: 9,
+    example: { topic: "Three payment notifications: ₹4,999, ₹12,000 and ₹2,500 from new clients" },
+  },
+  {
+    id: "steps",
+    group: "ui",
+    title: "Step cards",
+    blurb: "Numbered glass cards rise one after another, each with a title and a note.",
+    youGive: "Two to four steps, in order.",
+    youGet:
+      "A 4–5 s dark animation: your steps as numbered cards (01, 02, 03) with a title, a short note and a progress bar sweeping in.",
+    fields: [
+      {
+        id: "topic",
+        label: "The steps",
+        placeholder: "How to start: record one clean take, cut the dead air, post it everywhere",
+        help: "A title and two to four steps.",
+      },
+    ],
+    preset: "dark-ios",
+    narrate: false,
+    maxSeconds: 9,
+    example: { topic: "How to start: record one clean take, cut the dead air, post it everywhere" },
+  },
+  {
+    id: "headline",
+    group: "ui",
+    title: "Kinetic headline",
+    blurb: "Three big stacked words, the middle one in a glossy pill with a sheen.",
+    youGive: "A short phrase; say which word to stress.",
+    youGet:
+      "A 4–5 s dark animation: three big silver words in capitals, the key one in a glossy pill with a moving sheen, inside thin orbit rings with a warm glow.",
+    fields: [
+      {
+        id: "topic",
+        label: "Your phrase",
+        placeholder: "You launch what you want, stress launch",
+        help: "Three words work best. Say which one to stress.",
+      },
+    ],
+    preset: "dark-ios",
+    narrate: false,
+    maxSeconds: 9,
+    example: { topic: "You launch what you want, stress launch" },
   },
   {
     id: "toon",

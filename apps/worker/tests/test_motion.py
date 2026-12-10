@@ -156,3 +156,55 @@ def test_install_shots_holds_the_last_shot(tmp_path: Path) -> None:
 def test_cues_on_every_cut_but_the_first() -> None:
     cues = whatif.cues({}, [[0, 2], [2, 5], [5, 9]], "cinematic")
     assert [c["t"] for c in cues] == [1.92, 4.92]
+
+
+# ── UI motion graphics (Null Motion's templates) ──
+
+UI_EXAMPLES = {
+    "chat": {"question": "Quit my job?", "answer": "Not yet."},
+    "prompt": {"text": "A landing page for my bakery"},
+    "compare": {"a_label": "By hand", "a": 240, "b_label": "Rasika", "b_value": "10 min", "b": 10},
+    "ranking": {"rows": [["Veo", "98"], ["Kling"], ["Sora", "88"]]},
+    "notify": {"icon": "rocket", "items": [["Paid", "₹4,999", "now"]]},
+    "steps": {"steps": [["Record", "One take."], ["Post"]]},
+    "headline": {"words": ["you", "launch", "want"], "micro": "clarity"},
+}
+
+
+@pytest.mark.parametrize("kind", sorted(UI_EXAMPLES))
+def test_ui_templates_fill_and_build(kind: str, tmp_path: Path) -> None:
+    spec = motion.check_spec(kind, UI_EXAMPLES[kind])
+    gsap = tmp_path / "gsap.min.js"
+    gsap.write_text("/* gsap */", encoding="utf-8")
+    dur = motion.build_project(kind, spec, tmp_path / "p", gsap, None)
+    html = (tmp_path / "p" / "index.html").read_text(encoding="utf-8")
+    assert "__SPEC__" not in html and f"{dur:.3f}" in html
+    assert 3 < dur < 10
+
+
+def test_ui_specs_are_cleaned() -> None:
+    assert motion.check_spec("compare", UI_EXAMPLES["compare"])["a_value"] == "240"
+    assert motion.check_spec("ranking", UI_EXAMPLES["ranking"])["rows"][1] == ["Kling", ""]
+    assert motion.check_spec("notify", UI_EXAMPLES["notify"])["icon"] == "bell"
+    head = motion.check_spec("headline", UI_EXAMPLES["headline"])
+    assert head["words"] == ["YOU", "LAUNCH", "WANT"] and head["micro"] == "CLARITY"
+    long = motion.check_spec("chat", {"question": "q", "answer": "x" * 300})
+    short = motion.check_spec("chat", UI_EXAMPLES["chat"])
+    assert motion.duration("chat", long) > motion.duration("chat", short)
+
+
+@pytest.mark.parametrize(
+    ("kind", "raw"),
+    [
+        ("chat", {"question": "only a question"}),
+        ("prompt", {"heading": "no text"}),
+        ("compare", {"a": 5}),
+        ("ranking", {"rows": [["a"], ["b"]]}),
+        ("notify", {"items": []}),
+        ("steps", {"steps": [["one"]]}),
+        ("headline", {"words": ["a", "", "b"]}),
+    ],
+)
+def test_ui_specs_refuse_what_they_cant_draw(kind: str, raw: dict[str, object]) -> None:
+    with pytest.raises(motion.SpecError):
+        motion.check_spec(kind, raw)

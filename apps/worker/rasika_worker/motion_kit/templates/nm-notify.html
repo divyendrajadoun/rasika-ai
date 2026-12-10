@@ -1,0 +1,71 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8">
+<style>
+@font-face{font-family:'Inter';font-weight:500;src:url(fonts/inter-500-normal.woff2) format('woff2')}
+@font-face{font-family:'Inter';font-weight:600;src:url(fonts/inter-600-normal.woff2) format('woff2')}
+@font-face{font-family:'Inter Tight';font-weight:700;src:url(fonts/inter-tight-latin-700-normal.woff2) format('woff2')}
+*{margin:0;padding:0;box-sizing:border-box}
+html,body{width:1080px;height:1920px;overflow:hidden;background:#000}
+#root{position:relative;width:1080px;height:1920px;overflow:hidden;font-family:'Inter',system-ui,Arial,sans-serif;
+  background:radial-gradient(ellipse 85% 50% at 50% 30%,#1c1c21 0%,#0a0a0c 62%,#000 100%)}
+/* a lock screen: the date and the clock, then the notifications drop in under them */
+#date{position:absolute;left:0;right:0;top:250px;text-align:center;font-size:40px;font-weight:500;color:rgba(230,230,236,.75)}
+#clock{position:absolute;left:0;right:0;top:300px;text-align:center;font:700 230px/1 'Inter Tight';letter-spacing:-.04em;
+  background:linear-gradient(180deg,#fff 0%,#d8d8dc 55%,#9a9aa0 100%);-webkit-background-clip:text;background-clip:text;color:transparent}
+#stack{position:absolute;left:50px;right:50px;top:680px;display:flex;flex-direction:column;gap:24px}
+.toast{display:flex;align-items:center;gap:28px;padding:32px 34px;border-radius:38px;
+  background:linear-gradient(180deg,rgba(44,44,48,.94),rgba(24,24,27,.94));border:1px solid rgba(255,255,255,.08);
+  box-shadow:0 30px 60px rgba(0,0,0,.5),inset 0 1px 0 rgba(255,255,255,.08)}
+.ico{width:88px;height:88px;border-radius:22px;background:#fff;display:flex;align-items:center;justify-content:center;flex:0 0 auto}
+.ico svg{width:52px;height:52px;fill:none;stroke-width:1.7;stroke-linecap:round;stroke-linejoin:round}
+.body{flex:1;min-width:0}
+.title{font-size:38px;font-weight:600;color:#f2f2f4;letter-spacing:-.01em;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.sub{margin-top:8px;font-size:32px;font-weight:500;line-height:1.3;color:rgba(200,200,206,.72)}
+.time{align-self:flex-start;margin-top:6px;font-size:28px;color:rgba(170,170,178,.6);white-space:nowrap}
+</style></head>
+<body>
+<div id="root" data-composition-id="main" data-start="0" data-duration="__DURATION__" data-fps="30" data-width="1080" data-height="1920">
+  <div id="date"></div>
+  <div id="clock"></div>
+  <div id="stack"></div>
+</div>
+<script src="vendor/gsap.min.js"></script>
+<script>
+(function () {
+const SPEC = __SPEC__;
+const gsap = window.gsap;
+const tl = gsap.timeline({ paused: true });
+const ICONS = {
+  mail: ['#d33', '<path d="M3 6h18v12H3z"/><path d="M3 7l9 6 9-6"/>'],
+  message: ['#2fb84f', '<path d="M4 5h16v11H9l-5 4z"/>'],
+  bell: ['#e8a317', '<path d="M6 16V11a6 6 0 0 1 12 0v5l2 2H4z"/><path d="M10 20a2 2 0 0 0 4 0"/>'],
+  cart: ['#2f7cf6', '<path d="M3 4h3l2.5 11h10L21 8H7"/><circle cx="10" cy="19" r="1.4"/><circle cx="17" cy="19" r="1.4"/>'],
+  money: ['#1f9d55', '<rect x="3" y="6" width="18" height="12" rx="2"/><circle cx="12" cy="12" r="3"/>'],
+  heart: ['#e0245e', '<path d="M12 20s-7-4.4-7-10a4 4 0 0 1 7-2.6A4 4 0 0 1 19 10c0 5.6-7 10-7 10z"/>'],
+  calendar: ['#d33', '<rect x="4" y="5" width="16" height="15" rx="2"/><path d="M4 10h16M9 3v4M15 3v4"/>'],
+};
+const [color, glyph] = ICONS[SPEC.icon] || ICONS.bell;
+document.getElementById('date').textContent = SPEC.date || '';
+document.getElementById('clock').textContent = SPEC.clock || '';
+const stack = document.getElementById('stack');
+SPEC.items.forEach(([title, body, time]) => {
+  const t = document.createElement('div');
+  t.className = 'toast';
+  t.innerHTML = `<div class="ico"><svg viewBox="0 0 24 24" stroke="${color}">${glyph}</svg></div>` +
+    '<div class="body"><div class="title"></div><div class="sub"></div></div><div class="time"></div>';
+  t.querySelector('.title').textContent = title;
+  t.querySelector('.sub').textContent = body;
+  t.querySelector('.time').textContent = time;
+  stack.appendChild(t);
+});
+tl.from('#clock', { y: -40, opacity: 0, duration: 0.8, ease: 'power4.out' }, 0);
+tl.from('#date', { y: -20, opacity: 0, duration: 0.6, ease: 'power4.out' }, 0.1);
+gsap.utils.toArray('.toast').forEach((t, i) => {
+  tl.from(t, { y: -90, opacity: 0, scale: 0.95, duration: 0.7, ease: 'back.out(1.4)' }, 0.5 + i * 0.7);
+});
+tl.set({}, {}, __DURATION__);
+window.__timelines = window.__timelines || {};
+window.__timelines["main"] = tl;
+})();
+</script>
+</body></html>

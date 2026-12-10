@@ -1,0 +1,60 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8">
+<style>
+@font-face{font-family:'Inter';font-weight:600;src:url(fonts/inter-600-normal.woff2) format('woff2')}
+@font-face{font-family:'Inter';font-weight:700;src:url(fonts/inter-700-normal.woff2) format('woff2')}
+*{margin:0;padding:0;box-sizing:border-box}
+html,body{width:1080px;height:1920px;overflow:hidden;background:#000}
+#root{position:relative;width:1080px;height:1920px;overflow:hidden;font-family:'Inter',system-ui,Arial,sans-serif;
+  background:radial-gradient(ellipse 85% 50% at 50% 48%,#18181c 0%,#0a0a0c 62%,#000 100%)}
+#list{position:absolute;left:70px;right:70px;top:50%;transform:translateY(-50%);display:flex;flex-direction:column;gap:30px}
+#title{margin-bottom:34px;font-size:72px;font-weight:700;letter-spacing:-.035em;line-height:1.05;
+  background:linear-gradient(180deg,#fff 0%,#d4d4d8 50%,#8e8e94 100%);-webkit-background-clip:text;background-clip:text;color:transparent}
+.row{display:flex;align-items:center;gap:32px;padding:28px 38px;border-radius:30px;
+  background:linear-gradient(180deg,#1b1b1f 0%,#131316 100%);border:1px solid rgba(255,255,255,.07);
+  box-shadow:inset 0 1px 0 rgba(255,255,255,.10),0 22px 50px rgba(0,0,0,.5)}
+.rank{width:52px;flex:none;text-align:center;font-size:44px;font-weight:700;letter-spacing:-.02em;
+  background:linear-gradient(180deg,#fff 0%,#b9b9bd 100%);-webkit-background-clip:text;background-clip:text;color:transparent}
+/* a rounded tile with the name's first letter */
+.icon{width:104px;height:104px;flex:none;border-radius:28px;display:flex;align-items:center;justify-content:center;
+  font-size:50px;font-weight:700;color:#e6e6ea;background:linear-gradient(160deg,#232327 0%,#0d0d0f 100%);
+  border:1px solid rgba(255,255,255,.10);box-shadow:inset 0 1px 0 rgba(255,255,255,.14),0 14px 30px rgba(0,0,0,.55)}
+.row:first-of-type .icon{box-shadow:inset 0 1px 0 rgba(255,255,255,.14),0 0 60px rgba(210,210,220,.28),0 14px 30px rgba(0,0,0,.55)}
+.name{flex:1;min-width:0;font-size:46px;font-weight:600;letter-spacing:-.02em;color:#ececee;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.score{font-size:40px;font-weight:600;letter-spacing:-.01em;white-space:nowrap;
+  background:linear-gradient(180deg,#f2f2f2 0%,#9a9a9e 100%);-webkit-background-clip:text;background-clip:text;color:transparent}
+</style></head>
+<body>
+<div id="root" data-composition-id="main" data-start="0" data-duration="__DURATION__" data-fps="30" data-width="1080" data-height="1920">
+  <div id="list"><div id="title"></div></div>
+</div>
+<script src="vendor/gsap.min.js"></script>
+<script>
+(function () {
+const SPEC = __SPEC__;
+const gsap = window.gsap;
+const tl = gsap.timeline({ paused: true, defaults: { ease: 'power4.out' } });
+const list = document.getElementById('list');
+const title = document.getElementById('title');
+title.textContent = SPEC.title || '';
+if (!SPEC.title) title.style.display = 'none';
+SPEC.rows.forEach(([name, score], i) => {
+  const row = document.createElement('div');
+  row.className = 'row';
+  for (const [cls, text] of [['rank', String(i + 1)], ['icon', (name.trim()[0] || '').toUpperCase()], ['name', name], ['score', score || '']]) {
+    const el = document.createElement('div');
+    el.className = cls; el.textContent = text; row.appendChild(el);
+  }
+  list.appendChild(row);
+});
+if (SPEC.title) tl.from('#title', { y: -30, opacity: 0, duration: 0.7 }, 0);
+gsap.utils.toArray('.row').forEach((r, i) => {
+  tl.from(r, { x: -80, opacity: 0, duration: 0.7 }, 0.25 + i * 0.16);
+  tl.from(r.querySelector('.score'), { opacity: 0, x: 16, duration: 0.5 }, 0.55 + i * 0.16);
+});
+tl.set({}, {}, __DURATION__);
+window.__timelines = window.__timelines || {};
+window.__timelines["main"] = tl;
+})();
+</script>
+</body></html>

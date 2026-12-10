@@ -41,7 +41,20 @@ MAX_DURATION_DEFAULT = 180.0
 #: 3D and motion animations, by brief kind: the what-if explainers (whatif.py engines) and the
 #: quick ones (motion.py templates)
 WHATIF_KINDS = {"whatif3d": "whatif3d", "stickfig": "stick"}
-QUICK_KINDS = ("graph", "maproute", "breakdown", "minimal")
+#: (graph to minimal from claude-animation-skills, chat to headline from Null Motion)
+QUICK_KINDS = (
+    "graph",
+    "maproute",
+    "breakdown",
+    "minimal",
+    "chat",
+    "prompt",
+    "compare",
+    "ranking",
+    "notify",
+    "steps",
+    "headline",
+)
 MOTION_KINDS = (*WHATIF_KINDS, *QUICK_KINDS)
 
 

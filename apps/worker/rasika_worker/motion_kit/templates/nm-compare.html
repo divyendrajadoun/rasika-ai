@@ -1,0 +1,77 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8">
+<style>
+@font-face{font-family:'Inter';font-weight:500;src:url(fonts/inter-500-normal.woff2) format('woff2')}
+@font-face{font-family:'Inter';font-weight:700;src:url(fonts/inter-700-normal.woff2) format('woff2')}
+*{margin:0;padding:0;box-sizing:border-box}
+html,body{width:1080px;height:1920px;overflow:hidden;background:#000}
+#root{position:relative;width:1080px;height:1920px;overflow:hidden;font-family:'Inter',system-ui,Arial,sans-serif;
+  background:radial-gradient(ellipse 85% 50% at 50% 45%,#18181c 0%,#0a0a0c 62%,#000 100%)}
+/* the obsidian glass card the bars stand on */
+#card{position:absolute;left:80px;top:360px;width:920px;height:1060px;border-radius:44px;overflow:hidden;
+  background:linear-gradient(180deg,#1b1b1f 0%,#121214 50%,#0a0a0b 100%);border:1px solid rgba(255,255,255,.08);
+  box-shadow:inset 0 2px 1px rgba(255,255,255,.16),inset 0 -3px 8px rgba(0,0,0,.8),0 40px 90px rgba(0,0,0,.55)}
+#bars{position:absolute;left:0;right:0;bottom:150px;display:flex;align-items:flex-end;justify-content:center;gap:150px}
+.wrap{display:flex;flex-direction:column;align-items:center;gap:22px;width:250px}
+.bar{width:220px;border-radius:18px 18px 6px 6px;transform-origin:bottom}
+/* the short, dim "before" bar and the bright silver "after" bar with a soft bloom */
+#barA{background:linear-gradient(180deg,#3a3a40 0%,#232327 100%);box-shadow:inset 0 1px 0 rgba(255,255,255,.18),0 18px 40px rgba(0,0,0,.5)}
+#barB{background:linear-gradient(180deg,#f2f2f2 0%,#c2c2c6 48%,#8c8c90 100%);
+  box-shadow:inset 0 1px 0 rgba(255,255,255,.5),0 0 80px rgba(220,220,228,.30),0 18px 40px rgba(0,0,0,.5)}
+.val{font-size:64px;font-weight:700;letter-spacing:-.02em;white-space:nowrap;
+  background:linear-gradient(180deg,#fff 0%,#cfcfcf 50%,#9a9a9a 100%);-webkit-background-clip:text;background-clip:text;color:transparent}
+#valA{color:#6c6c74;-webkit-text-fill-color:#6c6c74}
+.lab{position:absolute;bottom:62px;width:250px;text-align:center;font-size:36px;font-weight:500;color:rgba(200,200,206,.7);white-space:nowrap}
+/* the glossy obsidian caption pill */
+#cap{position:absolute;left:0;right:0;margin:0 auto;width:fit-content;top:1500px;padding:26px 60px;border-radius:999px;white-space:nowrap;
+  background:linear-gradient(180deg,#2b2b2e 0%,#161618 46%,#0a0a0b 100%);border:1px solid rgba(255,255,255,.10);
+  box-shadow:inset 0 2px 1px rgba(255,255,255,.22),inset 0 -3px 6px rgba(0,0,0,.85),0 24px 50px rgba(0,0,0,.55)}
+#cap span{font-size:56px;font-weight:700;letter-spacing:-.01em;
+  background:linear-gradient(180deg,#fff 0%,#cfcfcf 45%,#9a9a9a 100%);-webkit-background-clip:text;background-clip:text;color:transparent}
+</style></head>
+<body>
+<div id="root" data-composition-id="main" data-start="0" data-duration="__DURATION__" data-fps="30" data-width="1080" data-height="1920">
+  <div id="card">
+    <div id="bars">
+      <div class="wrap"><div class="val" id="valA"></div><div class="bar" id="barA"></div></div>
+      <div class="wrap"><div class="val" id="valB"></div><div class="bar" id="barB"></div></div>
+    </div>
+    <div class="lab" id="labA" style="left:135px"></div>
+    <div class="lab" id="labB" style="right:135px"></div>
+  </div>
+  <div id="cap"><span id="capT"></span></div>
+</div>
+<script src="vendor/gsap.min.js"></script>
+<script>
+(function () {
+const SPEC = __SPEC__;
+const gsap = window.gsap;
+const tl = gsap.timeline({ paused: true, defaults: { ease: 'power4.out' } });
+const $ = (id) => document.getElementById(id);
+$('valA').textContent = SPEC.a_value; $('valB').textContent = SPEC.b_value;
+$('labA').textContent = SPEC.a_label; $('labB').textContent = SPEC.b_label;
+$('capT').textContent = SPEC.caption || '';
+if (!SPEC.caption) $('cap').style.display = 'none';
+// bar heights follow the two numbers; the smaller never drops below a sliver so it stays visible
+const MAX = 740, MIN = 36, big = Math.max(SPEC.a, SPEC.b);
+$('barA').style.height = Math.max(MIN, MAX * SPEC.a / big).toFixed(0) + 'px';
+$('barB').style.height = Math.max(MIN, MAX * SPEC.b / big).toFixed(0) + 'px';
+// long values shrink to fit over their bar
+for (const id of ['valA', 'valB']) {
+  const n = $(id).textContent.length;
+  $(id).style.fontSize = Math.min(64, 250 / Math.max(1, n * 0.6)).toFixed(0) + 'px';
+}
+tl.from('#card', { y: 60, opacity: 0, scale: 0.97, duration: 0.8 }, 0);
+tl.from('#barA', { scaleY: 0, duration: 0.7 }, 0.45);
+tl.from('#valA', { y: 14, opacity: 0, duration: 0.5 }, 0.7);
+tl.from('#labA', { opacity: 0, duration: 0.5 }, 0.5);
+tl.from('#barB', { scaleY: 0, duration: 0.95 }, 0.62);
+tl.from('#valB', { y: 14, opacity: 0, duration: 0.5 }, 1.1);
+tl.from('#labB', { opacity: 0, duration: 0.5 }, 0.7);
+if (SPEC.caption) tl.from('#cap', { y: 30, opacity: 0, duration: 0.7, ease: 'expo.out' }, 1.25);
+tl.set({}, {}, __DURATION__);
+window.__timelines = window.__timelines || {};
+window.__timelines["main"] = tl;
+})();
+</script>
+</body></html>
