@@ -59,6 +59,8 @@ export const ASSET_KINDS = [
   "research_clip",
   /** the finished reel's contact sheet from the worker's QA check (output_1080 meta.qa.sheetKey) */
   "qa_sheet",
+  /** an AI-chosen edit: a motion-graphics cut-in rendered from the speaker's words (autopick.py) */
+  "motion_clip",
 ] as const;
 export type AssetKind = (typeof ASSET_KINDS)[number];
 
@@ -164,6 +166,23 @@ export interface StyleOptions {
   /** reference matching: the style the worker wrote from the reference (StyleTokens) */
   referenceStyle?: Record<string, unknown>;
   referenceReport?: Record<string, unknown>;
+  /** "Let Rasika choose": the worker reads the take and picks the style and skills (autopick.py) */
+  autoEdit?: boolean;
+  /** what it chose and why (or `skipped` when the choice could not be made) */
+  autoPicked?: AutoPicked;
+}
+export interface AutoPicked {
+  preset?: string | null;
+  cleanCut?: boolean;
+  hookFirst?: boolean;
+  broll?: boolean;
+  animated?: boolean;
+  animatedCount?: number;
+  motionCutins?: string[];
+  music?: boolean;
+  sfxIntensity?: number;
+  why?: Record<string, string>;
+  skipped?: string;
 }
 export interface BrandInfo {
   name?: string;

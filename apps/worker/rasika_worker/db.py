@@ -268,6 +268,7 @@ class Repo:
             "status": "status",
             "title": "title",
             "style_options": "style_options",
+            "style_preset": "style_preset",
         }
         casts = {"thumbnail_asset_id": "::uuid", "style_options": "::jsonb"}
         sets: list[str] = []

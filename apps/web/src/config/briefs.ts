@@ -413,14 +413,17 @@ export const BRIEF_KINDS: BriefKind[] = [
       {
         id: "topic",
         label: "The chat",
-        placeholder: "Q: Should I quit my job to make reels? A: Not yet. Post daily for 90 days first.",
+        placeholder:
+          "Q: Should I quit my job to make reels? A: Not yet. Post daily for 90 days first.",
         help: "The question, and the answer if you want to choose it.",
       },
     ],
     preset: "dark-ios",
     narrate: false,
     maxSeconds: 9,
-    example: { topic: "Q: Should I quit my job to make reels? A: Not yet. Post daily for 90 days first." },
+    example: {
+      topic: "Q: Should I quit my job to make reels? A: Not yet. Post daily for 90 days first.",
+    },
   },
   {
     id: "prompt",

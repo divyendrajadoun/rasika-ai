@@ -1555,6 +1555,8 @@ class Pipeline:
 
         self._remember_transcript(job, version, words)
         opts = dict(project.get("style_options") or {})
+        if opts.get("autoEdit") and not opts.get("autoPicked") and words:
+            opts = self._auto_pick(job, pub, project, words, timings)
         if (
             (opts.get("cleanCut") or opts.get("hookFirst"))
             and words
@@ -2367,6 +2369,19 @@ class Pipeline:
                 [i["id"] for i in images],
                 timings,
             )
+        picked = dict(options.get("autoPicked") or {})
+        if res.ok and picked.get("motionCutins"):
+            res.plan = self._motion_cutins(
+                job,
+                pub,
+                work,
+                res.plan,
+                words,
+                duration,
+                picked,
+                [i["id"] for i in images],
+                timings,
+            )
         # stock B-roll: resolve each `broll` query to a Pexels clip now, so the plan records its source
         if (project.get("style_options") or {}).get("broll"):
             t0 = time.time()
@@ -2398,6 +2413,204 @@ class Pipeline:
             pub.update(
                 JobStatus.AWAITING_PLAN_REVIEW, 100, "Your edit is ready to preview", **timings
             )
+
+    def _all_presets(self) -> list[dict[str, Any]]:
+        """Every house style (packages/schema/presets), for the editor to choose from."""
+        for d in [
+            (_REPO_ROOT / "packages" / "schema" / "presets") if _REPO_ROOT else None,
+            Path("/app/presets"),
+        ]:
+            if d and d.is_dir():
+                return [json.loads(f.read_text(encoding="utf-8")) for f in sorted(d.glob("*.json"))]
+        return []
+
+    def _auto_pick(
+        self,
+        job: JobMessage,
+        pub: Publisher,
+        project: dict[str, Any],
+        words: list[dict[str, Any]],
+        timings: dict[str, float],
+    ) -> dict[str, Any]:
+        """ "Let the AI choose": the editor reads the take and picks the style and the skills
+        (autopick.py); they are saved on the project as the user's own picks would be. If the call
+        fails, the edit goes ahead as the user set it up and the audit says why."""
+        from rasika_worker import autopick
+
+        opts = dict(project.get("style_options") or {})
+        pub.update(JobStatus.PLANNING, 0, "Choosing the best styles for your video…", **timings)
+        t0 = time.time()
+        frame: Path | None = None
+        keyframes = self.repo.assets(job.project_id, "keyframe")
+        if keyframes:
+            frame = self.work(job.project_id) / "autopick_frame.jpg"
+            if not frame.exists():
+                try:
+                    self.storage.download(keyframes[len(keyframes) // 2]["storage_key"], frame)
+                except Exception as exc:  # a frame helps; it is not needed
+                    log.warning("autopick_frame_failed", error=str(exc))
+                    frame = None
+        duration = float(
+            project.get("duration_sec") or (words[-1].get("end") or words[-1]["t"]) + 1.0
+        )
+        try:
+            picked, usage = autopick.choose(
+                self.anthropic(),
+                self.s.anthropic_planner_model,
+                words,
+                duration,
+                self._all_presets(),
+                str(project.get("title") or ""),
+                frame,
+                broll_ok=bool(self.s.pexels_api_key),
+            )
+        except Exception as exc:
+            log.warning("autopick_failed", error=str(exc))
+            opts["autoPicked"] = {"skipped": str(exc)[:300]}
+            self.repo.update_project(job.project_id, style_options=opts)
+            self.repo.audit(
+                job.user_id, "auto_pick", "project", job.project_id, {"skipped": str(exc)[:500]}
+            )
+            return opts
+        opts = autopick.apply(opts, picked)
+        fields: dict[str, Any] = {"style_options": opts}
+        if picked["preset"]:
+            fields["style_preset"] = picked["preset"]
+        self.repo.update_project(job.project_id, **fields)
+        timings["autopick_sec"] = round(time.time() - t0, 2)
+        self.repo.audit(
+            job.user_id, "auto_pick", "project", job.project_id, {"picked": picked, **usage}
+        )
+        log.info("auto_picked", **{k: v for k, v in picked.items() if k != "why"})
+        return opts
+
+    def _motion_cutins(
+        self,
+        job: JobMessage,
+        pub: Publisher,
+        work: Path,
+        plan: dict[str, Any],
+        words: list[dict[str, Any]],
+        duration: float,
+        picked: dict[str, Any],
+        image_ids: list[str],
+        timings: dict[str, float],
+    ) -> dict[str, Any]:
+        """The motion cut-ins the editor chose (autopick.py): placed on their lines of the final
+        take, each drawn from its template (motion.py) and cut in over the speaker as a B-roll of
+        the project's own clip. One that will not draw is left out; if the merged plan does not
+        pass the checks, the edit goes ahead without them."""
+        import shlex
+        import shutil
+
+        from rasika_worker import autopick, hyper, motion
+        from rasika_worker import brief as film_brief
+
+        client = self.anthropic()
+        t0 = time.time()
+        usage = {"input_tokens": 0, "output_tokens": 0}
+
+        def add(u: dict[str, int]) -> None:
+            for k in usage:
+                usage[k] += int(u.get(k, 0))
+
+        busy = [
+            (float(e["t0"]), float(e["t1"]))
+            for e in plan.get("elements") or []
+            if e.get("type") in ("broll", "codeScene")
+        ]
+        kinds = list(picked["motionCutins"])
+        try:
+            pub.update(JobStatus.PLANNING, 75, "Placing the motion graphics…", **timings)
+            asked, u = autopick.cutins(
+                client, self.s.anthropic_planner_model, words, duration, kinds
+            )
+            add(u)
+            cuts = autopick.place(asked, kinds, duration, busy)
+            prefix = project_prefix(job.user_id, job.project_id)
+            els: list[dict[str, Any]] = []
+            dropped: list[dict[str, Any]] = []
+            for i, cut in enumerate(cuts):
+                name = str(film_brief.KINDS[cut["kind"]]["title"]).lower()
+                pub.update(
+                    JobStatus.PLANNING,
+                    78 + int(10 * i / max(1, len(cuts))),
+                    f"Drawing the {name}…",
+                    **timings,
+                )
+                proj = work / "motion_cutins" / f"c{i + 1}"
+                clip = work / "motion_cutins" / f"c{i + 1}.mp4"
+                try:
+                    spec, u = motion.spec_from_line(
+                        client, self.s.anthropic_fast_model, cut["kind"], cut["line"]
+                    )
+                    add(u)
+                    length = motion.build_project(
+                        cut["kind"], spec, proj, self.s.hyperframes_gsap, self.s.motion_three_dir
+                    )
+                    hyper.render(
+                        proj,
+                        clip,
+                        shlex.split(self.s.hyperframes_cli),
+                        browser=self.s.hyperframes_browser,
+                    )
+                except (RuntimeError, subprocess.TimeoutExpired, motion.SpecError) as exc:
+                    dropped.append({"kind": cut["kind"], "why": str(exc)[:200]})
+                    continue
+                finally:
+                    shutil.rmtree(proj, ignore_errors=True)
+                # the cut-in runs as long as its animation needs, when the speaker is free then
+                others = busy + [(float(e["t0"]), float(e["t1"])) for e in els]
+                want = min(autopick.CUTIN_MAX, length - 0.4, duration - 0.5 - cut["at"])
+                if want > cut["sec"] and not any(
+                    cut["at"] < b + autopick.GAP and a < cut["at"] + want + autopick.GAP
+                    for a, b in others
+                ):
+                    cut = {**cut, "sec": round(want, 3)}
+                aid = self.upload_asset(
+                    job,
+                    "motion_clip",
+                    clip,
+                    f"{prefix}/motion/cutin_{int(time.time())}_{i + 1}.mp4",
+                    {"kind": cut["kind"], "spec": spec, "line": cut["line"]},
+                    replace=False,
+                )
+                els.append(autopick.element(i, cut, aid, length))
+            if not els:
+                raise ValueError("no motion cut-in could be placed and drawn")
+            merged = json.loads(json.dumps(plan))
+            merged["elements"] = sorted(
+                [*(merged.get("elements") or []), *els], key=lambda e: float(e.get("t0", 0))
+            )
+            validator = ChromiumValidator(self.s)
+            try:
+                r = validator(merged, words, image_ids)
+            finally:
+                validator.close()
+            errors = [i for i in r.get("issues") or [] if i.get("level") == "error"]
+            if errors:
+                raise ValueError("; ".join(e["message"] for e in errors[:3]))
+            timings["motion_cutins"] = float(len(els))
+            timings["motion_cutins_sec"] = round(time.time() - t0, 2)
+            self.repo.audit(
+                job.user_id,
+                "motion_cutins",
+                "project",
+                job.project_id,
+                {"cutins": [e["t0"] for e in els], "dropped": dropped, **usage},
+            )
+            return dict(r["plan"])
+        except Exception as exc:
+            log.warning("motion cut-ins skipped", error=str(exc))
+            timings["motion_cutins"] = 0.0
+            self.repo.audit(
+                job.user_id,
+                "motion_cutins",
+                "project",
+                job.project_id,
+                {"skipped": str(exc)[:500], **usage},
+            )
+            return plan
 
     def _animated_scenes(
         self,

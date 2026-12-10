@@ -4,6 +4,7 @@ import { notFound } from "next/navigation";
 import { deleteProject, duplicateProject } from "@/app/dashboard/actions";
 import { fmtDuration } from "@/components/dashboard/project-card";
 import { ProgressView } from "@/components/dashboard/progress-view";
+import { AutoPickNote } from "@/components/dashboard/auto-pick-note";
 import { ClipsPanel } from "@/components/dashboard/clips-panel";
 import { ShotReview } from "@/components/dashboard/shot-review";
 import { plans } from "@/config/pricing";
@@ -91,6 +92,8 @@ export default async function ProjectPage({ params }: { params: Promise<{ id: st
             }}
           />
         )}
+
+        {project.styleOptions.autoPicked && <AutoPickNote picked={project.styleOptions.autoPicked} />}
 
         {joined?.meta.arrangement && shotReview && (
           <ShotReview

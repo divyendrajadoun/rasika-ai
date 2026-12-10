@@ -23,6 +23,8 @@ export interface StyleState {
   animatedCount?: number;
   /** the look of those scenes, e.g. "paper cut-out, warm" (empty: the style's own colours) */
   animatedLook?: string;
+  /** let the AI choose: the worker reads the take and picks the style and every skill (autopick.py) */
+  auto?: boolean;
 }
 
 export function StepStyle({
@@ -43,9 +45,34 @@ export function StepStyle({
 }) {
   const set = (patch: Partial<StyleState>) => onChange({ ...value, ...patch });
   const filter = useStyleFilter(presetCards);
+  const auto = Boolean(value.auto) && recorded && !fromReference;
   return (
     <div className="space-y-8">
-      {fromReference ? (
+      {recorded && !fromReference && (
+        <label
+          className={cn(
+            "bg-surface flex cursor-pointer items-start justify-between gap-4 rounded-[8px] border p-5",
+            auto && "ring-2 ring-text",
+          )}
+        >
+          <span>
+            <span className="block font-semibold">Let Rasika choose (recommended if unsure)</span>
+            <span className="text-muted-foreground mt-1 block text-[14px]">
+              The AI watches your video and picks what makes it best: the style, the clean cut and
+              hook, stock B-roll, animated scenes, motion graphics (graphs, lists, chats, before and
+              after…), music and sound. You see why on the project page, and can change anything
+              after.
+            </span>
+          </span>
+          <input
+            type="checkbox"
+            className="mt-1 size-5 accent-[var(--ter)]"
+            checked={auto}
+            onChange={(e) => set({ auto: e.target.checked })}
+          />
+        </label>
+      )}
+      {auto ? null : fromReference ? (
         <div className="bg-surface rounded-[8px] p-5">
           <p className="font-medium">The look comes from your reference reel</p>
           <p className="text-muted mt-1 text-[14px]">
@@ -118,6 +145,7 @@ export function StepStyle({
       </div>
       )}
 
+      {!auto && (
       <div>
         <label htmlFor="style-text" className="label">
           {fromReference ? "Anything to note about the reference? (optional)" : "Describe your style (optional)"}
@@ -140,6 +168,7 @@ export function StepStyle({
             : "We map this to safe design tokens (palette, fonts, pace). It never changes your words."}
         </p>
       </div>
+      )}
 
       <div className="grid gap-5 sm:grid-cols-2">
         <label className="bg-surface flex items-center justify-between rounded-[8px] p-4">
@@ -156,6 +185,7 @@ export function StepStyle({
             onChange={(e) => set({ captions: e.target.checked })}
           />
         </label>
+        {!auto && (
         <label className="bg-surface flex items-center justify-between rounded-[8px] p-4">
           <span>
             <span className="block font-semibold">Music bed</span>
@@ -170,6 +200,8 @@ export function StepStyle({
             onChange={(e) => set({ music: e.target.checked })}
           />
         </label>
+        )}
+        {!auto && (
         <label className="bg-surface block rounded-[8px] p-4">
           <span className="flex items-center justify-between">
             <span className="font-semibold">Sound effects</span>
@@ -191,6 +223,8 @@ export function StepStyle({
             The sound kit comes from the style; this sets how loud it lands.
           </span>
         </label>
+        )}
+        {!auto && (
         <label
           className={cn(
             "bg-surface flex items-center justify-between rounded-[8px] p-4",
@@ -213,7 +247,8 @@ export function StepStyle({
             onChange={(e) => set({ broll: e.target.checked })}
           />
         </label>
-        {recorded && (
+        )}
+        {recorded && !auto && (
           <label className="bg-surface flex items-center justify-between rounded-[8px] p-4">
             <span>
               <span className="block font-semibold">Clean cut</span>
@@ -230,7 +265,7 @@ export function StepStyle({
             />
           </label>
         )}
-        {recorded && (
+        {recorded && !auto && (
           <label className="bg-surface flex items-center justify-between rounded-[8px] p-4">
             <span>
               <span className="block font-semibold">Hook first</span>
@@ -246,6 +281,7 @@ export function StepStyle({
             />
           </label>
         )}
+        {!auto && (
         <div className="bg-surface space-y-3 rounded-[8px] p-4 md:col-span-2">
           <label className="flex items-center justify-between gap-4">
             <span>
@@ -287,6 +323,7 @@ export function StepStyle({
             />
           )}
         </div>
+        )}
         <label className="bg-surface block rounded-[8px] p-4">
           <span className="block font-semibold">Language</span>
           <select

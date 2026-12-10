@@ -38,6 +38,8 @@ export const WizardSubmission = z.object({
     animatedLook: z.string().max(160).default(""),
     cleanCut: z.boolean().default(false),
     hookFirst: z.boolean().default(false),
+    /** let the AI choose the style and the skills from the take (the worker's autopick.py) */
+    autoEdit: z.boolean().default(false),
   }),
   brand: z.object({
     name: z.string().max(60).default(""),

@@ -446,14 +446,14 @@ def check_spec(kind: str, raw: dict[str, Any]) -> dict[str, Any]:
         spec["clock"] = _text(spec["clock"], 5) or q.defaults["clock"]
         spec["date"] = _text(spec["date"], 26)
     elif kind == "steps":
-        steps = [
+        cards = [
             [_text(x[0], 18), _text(x[1] if len(x) > 1 else "", 46)]
             for x in spec["steps"] or []
             if isinstance(x, list) and x and _text(x[0], 18)
         ]
-        if not 2 <= len(steps) <= 4:
+        if not 2 <= len(cards) <= 4:
             raise SpecError("Step cards take two to four steps.")
-        spec["steps"], spec["title"] = steps, _text(spec["title"], 30)
+        spec["steps"], spec["title"] = cards, _text(spec["title"], 30)
     elif kind == "headline":
         words = [_text(w, 10).upper() for w in (spec["words"] or [])]
         words = (words + ["", "", ""])[:3]
