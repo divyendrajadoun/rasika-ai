@@ -504,7 +504,11 @@ class Planner:
             "language": inp.language,
         }
         plan["style"] = inp.style
-        plan.setdefault("subject", inp.subject)
+        # Keep measured geometry authoritative even if the planner echoes stale values.
+        proposed = plan.get("subject")
+        plan["subject"] = dict(inp.subject)
+        if isinstance(proposed, dict) and "prop" in proposed:
+            plan["subject"]["prop"] = proposed["prop"]
         plan.setdefault("captions", {"enabled": True, "y": 1400, "gold": [], "accent": []})
         plan["captions"]["enabled"] = bool(inp.options.get("captions", True))
         plan.setdefault("sfx", {"auto": True, "intensity": 0.8})

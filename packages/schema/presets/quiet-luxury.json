@@ -1,0 +1,47 @@
+{
+  "id": "quiet-luxury",
+  "name": "Quiet Luxury",
+  "tagline": "Minimal full-frame storytelling with restrained serif titles.",
+  "palette": {
+    "stage": "#0b0b0c",
+    "mar": "#111111",
+    "ter": "#e63946",
+    "gold": "#f1f1f1",
+    "goldd": "#333333",
+    "iv": "#f7f7f7",
+    "ink": "#000000"
+  },
+  "fonts": {
+    "poster": "Inter",
+    "accent": "Instrument Serif",
+    "ui": "Inter",
+    "devanagari": "Tiro Devanagari Hindi",
+    "caption": "Inter"
+  },
+  "grain": 0,
+  "pace": 0.3,
+  "captionStyle": "clean",
+  "captionSize": 64,
+  "captionAccent": "gold",
+  "endCardShape": "square",
+  "pattern": "none",
+  "preferredElements": [
+    "posterText",
+    "counter",
+    "equation",
+    "chapterCard"
+  ],
+  "motion": {
+    "family": "kinetic",
+    "enter": "fade",
+    "exit": "dive",
+    "easing": "soft",
+    "speed": 1.1,
+    "camera": "still",
+    "sfxKit": "none",
+    "texture": "vignette",
+    "direction": "Keep full-frame breathing room. One serif title at the start and a closing brand line. No counters, stickers or impacts. Leave pauses alone.",
+    "avoidElements": [],
+    "framing": "full"
+  }
+}

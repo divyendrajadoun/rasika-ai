@@ -1,0 +1,49 @@
+{
+  "id": "depth-type",
+  "name": "Depth Type",
+  "tagline": "Layered typography and punch-ins timed to key words.",
+  "palette": {
+    "stage": "#f4f1ea",
+    "mar": "#14110f",
+    "ter": "#e8503a",
+    "gold": "#f2a93b",
+    "goldd": "#2f6df0",
+    "iv": "#14110f",
+    "ink": "#14110f"
+  },
+  "fonts": {
+    "poster": "Anton",
+    "accent": "Playfair Display",
+    "ui": "Inter",
+    "devanagari": "Mukta",
+    "caption": "Archivo Black"
+  },
+  "grain": 0.06,
+  "pace": 0.85,
+  "captionStyle": "one-word",
+  "captionSize": 78,
+  "captionAccent": "ter",
+  "endCardShape": "square",
+  "pattern": "none",
+  "preferredElements": [
+    "posterText",
+    "counter",
+    "stamp",
+    "chips",
+    "strikeLine",
+    "patternCard"
+  ],
+  "motion": {
+    "family": "beat",
+    "enter": "letters",
+    "exit": "cut",
+    "easing": "snap",
+    "speed": 0.75,
+    "camera": "whip",
+    "sfxKit": "pop",
+    "texture": "gradient",
+    "direction": "Alternate framed and full shots. Set a large word on the stage above a framed speaker and zoom into the speaker on the reply. Keep the face clear. Use no photo cards.",
+    "avoidElements": [],
+    "framing": "any"
+  }
+}

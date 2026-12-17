@@ -1,5 +1,6 @@
 "use client";
 
+import { saveKit, forgetKit, type Kit } from "@/app/dashboard/kits";
 import { useRouter } from "next/navigation";
 import { safeAction } from "@/lib/safe-action";
 import { useEffect, useMemo, useState, useTransition } from "react";
@@ -114,6 +115,7 @@ interface Draft {
 const draftKey = (projectId: string) => `rasika:wizard:${projectId}`;
 
 export function Wizard({
+  initialKits = [],
   initialStyle,
   initialIndustry,
   initialSource,
@@ -129,6 +131,7 @@ export function Wizard({
   voices = [],
   looks = [],
 }: {
+  initialKits?: Kit[];
   initialStyle?: string;
   /** From the landing page's industry picker — seeds the free-text style wish. */
   initialIndustry?: string;
@@ -151,6 +154,19 @@ export function Wizard({
   looks?: HeyGenLook[];
 }) {
   const router = useRouter();
+  const [kits, setKits] = useState(initialKits);
+  const [kitNote, setKitNote] = useState("");
+  const [file, setFile] = useState<File | null>(null);
+  const [previewSrc, setPreviewSrc] = useState<string>();
+  useEffect(() => {
+    if (!file) {
+      setPreviewSrc(undefined);
+      return;
+    }
+    const url = URL.createObjectURL(file);
+    setPreviewSrc(url);
+    return () => URL.revokeObjectURL(url);
+  }, [file]);
   const [pending, startTransition] = useTransition();
   const [error, setError] = useState<string | null>(null);
   // the owner's confirmation is the line under "Create my edit" (clicking it confirms)
@@ -237,7 +253,9 @@ export function Wizard({
           ? // the joined take is what is charged; it can be no longer than the plan allows
             Math.min(clipsSeconds(draft.clips), maxSeconds) || null
           : (draft.upload?.durationSec ?? null);
-  const cost = (duration ? creditCost(Math.max(1, duration)) : 1) + animatedCost(draft.photos, aiImagesEnabled ? (draft.ai ?? defaultAiImages) : undefined);
+  const cost =
+    (duration ? creditCost(Math.max(1, duration)) : 1) +
+    animatedCost(draft.photos, aiImagesEnabled ? (draft.ai ?? defaultAiImages) : undefined);
   const tooLong = duration !== null && duration > maxSeconds;
   const canNext = useMemo(() => {
     if (stepId === "source") return draft.mode !== "presenter" || presenterEnabled;
@@ -765,6 +783,7 @@ export function Wizard({
           <div className="space-y-8">
             <StepUpload
               value={draft.upload}
+              onFile={setFile}
               maxSeconds={maxSeconds}
               planName={planName}
               onChange={(u) =>
@@ -817,8 +836,111 @@ export function Wizard({
             onChange={(photos) => setDraft((d) => ({ ...d, photos }))}
           />
         )}
+        {(stepId === "style" || stepId === "brand") &&
+          draft.mode !== "brief" &&
+          draft.mode !== "reference" && (
+            <div className="mb-5 space-y-2">
+              {kits.length > 0 && (
+                <details>
+                  <summary className="cursor-pointer font-semibold">
+                    Saved brand kits ({kits.length})
+                  </summary>
+                  {kits.map((k) => (
+                    <div
+                      key={k.id}
+                      className="border-border mt-2 flex flex-wrap items-center gap-3 rounded-lg border p-3"
+                    >
+                      <span className="mr-auto">
+                        {k.name || k.handle || "Personal"} / {k.preset}
+                      </span>
+                      <button
+                        type="button"
+                        className="underline"
+                        onClick={() => {
+                          setDraft((d) => ({
+                            ...d,
+                            brand: {
+                              name: k.name,
+                              handle: k.handle,
+                              cta: k.cta,
+                              endLine: k.endLine,
+                            },
+                            style: {
+                              ...d.style,
+                              preset: k.preset,
+                              text: k.text,
+                              language: k.language,
+                              captions: k.captions,
+                              music: k.music,
+                              sfxIntensity: k.sfxIntensity,
+                              auto: false,
+                            },
+                          }));
+                          setKitNote("Applied " + k.preset + " and saved brand details.");
+                        }}
+                      >
+                        Apply
+                      </button>
+                      <button
+                        type="button"
+                        className="text-sm underline"
+                        disabled={pending}
+                        onClick={() => {
+                          if (
+                            !window.confirm("Remove this saved kit? Existing reels stay unchanged.")
+                          )
+                            return;
+                          startTransition(async () => {
+                            const r = await safeAction(() => forgetKit(k.id));
+                            if (r.ok) {
+                              setKits((list) => list.filter((v) => v.id !== k.id));
+                              setKitNote("Kit removed.");
+                            } else setKitNote(r.error);
+                          });
+                        }}
+                      >
+                        Remove
+                      </button>
+                    </div>
+                  ))}
+                </details>
+              )}
+              {stepId === "brand" && !draft.style.auto && draft.mode !== "messy" && (
+                <button
+                  type="button"
+                  className="button button-ghost"
+                  disabled={pending}
+                  onClick={() =>
+                    startTransition(async () => {
+                      const r = await safeAction(() => saveKit({ ...draft.brand, ...draft.style }));
+                      if (!r.ok) {
+                        setKitNote(r.error);
+                        return;
+                      }
+                      setKits((list) => [r.kit, ...list]);
+                      setKitNote(
+                        "Saved your brand, ending, preset, notes, language and sound settings.",
+                      );
+                    })
+                  }
+                >
+                  Save current settings as brand kit
+                </button>
+              )}
+              {kitNote && (
+                <p className="text-sm" role="status">
+                  {kitNote}
+                </p>
+              )}
+            </div>
+          )}
         {stepId === "style" && (
           <StepStyle
+            src={draft.mode === "take" ? previewSrc : undefined}
+            saved={kits[0]?.preset}
+            context={
+              draft.title + " " + (draft.mode === "script" ? draft.script.text.slice(0, 300) : "")
+            }
             value={draft.style}
             stockEnabled={stockEnabled}
             fromReference={draft.mode === "reference"}

@@ -1,0 +1,50 @@
+{
+  "id": "archive-story",
+  "name": "Archive Story",
+  "tagline": "Documentary storytelling with an archival strip and date labels.",
+  "palette": {
+    "stage": "#0b0a08",
+    "mar": "#17150f",
+    "ter": "#c9a35b",
+    "gold": "#c9a35b",
+    "goldd": "#b0412e",
+    "iv": "#ece4d3",
+    "ink": "#050403"
+  },
+  "fonts": {
+    "poster": "Playfair Display Roman",
+    "accent": "Playfair Display",
+    "ui": "IBM Plex Mono",
+    "devanagari": "Mukta",
+    "caption": "Fraunces"
+  },
+  "grain": 0.08,
+  "pace": 0.35,
+  "captionStyle": "clean",
+  "captionSize": 54,
+  "captionAccent": "ter",
+  "endCardShape": "rounded",
+  "pattern": "none",
+  "preferredElements": [
+    "posterText",
+    "counter",
+    "chapterCard",
+    "imageCard",
+    "stamp",
+    "lockCard"
+  ],
+  "motion": {
+    "family": "editorial",
+    "caseStyle": "sentence",
+    "enter": "blur",
+    "exit": "fade",
+    "easing": "soft",
+    "speed": 1.4,
+    "camera": "push",
+    "sfxKit": "cinematic",
+    "texture": "grain",
+    "direction": "Use filmStrip with supplied images in narrative order, show dates as static labels and place the speaker back on screen for each interpretation. No invented dates.",
+    "avoidElements": [],
+    "framing": "any"
+  }
+}

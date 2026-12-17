@@ -2,6 +2,7 @@ import type { Metadata } from "next";
 import Link from "next/link";
 import { Wizard } from "@/components/wizard/wizard";
 import { formatPrice, paidPacks, plans } from "@/config/pricing";
+import { myKits } from "../kits";
 import { requireUser } from "@/lib/auth";
 import { env } from "@/lib/env";
 import { heygenCatalogue } from "@/lib/heygen";
@@ -37,6 +38,7 @@ export default async function NewEditPage({
     );
   return (
     <Wizard
+      initialKits={await myKits()}
       initialStyle={style}
       initialIndustry={industry}
       initialSource={source}

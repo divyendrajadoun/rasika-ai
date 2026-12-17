@@ -13,6 +13,7 @@ from __future__ import annotations
 
 import base64
 import contextlib
+import hashlib
 import json
 import math
 import multiprocessing
@@ -60,6 +61,8 @@ class RenderSpec:
     broll: dict[str, tuple[Path, int]] = field(default_factory=dict)
     # the editor's "Studio sound": clean the voice before the mix
     studio_sound: bool = False
+    # Only project renders have a stable source and a project-scoped scratch directory.
+    cache_source: Path | None = None
 
     @property
     def duration(self) -> float:
@@ -266,6 +269,57 @@ def render_chunk(args: dict[str, Any]) -> dict[str, Any]:
     return {"dest": str(dest), "frames": end - start, "sec": round(time.time() - t0, 2)}
 
 
+def visual_key(spec: RenderSpec, settings: Settings) -> str | None:
+    """Hash shared visual inputs once. Audio is always remixed independently."""
+    if not spec.cache_source or any(e["type"] == "codeScene" for e in spec.plan["elements"]):
+        return None
+    shared = {k: v for k, v in spec.plan.items() if k not in ("elements", "sfx")}
+    digest = hashlib.sha256(
+        json.dumps(
+            [
+                shared,
+                spec.words,
+                spec.size,
+                spec.n_frames,
+                sorted(spec.images),
+                sorted((key, item[1]) for key, item in spec.broll.items()),
+                settings.ffmpeg_bin,
+            ],
+            sort_keys=True,
+        ).encode()
+    )
+    paths = [
+        spec.cache_source,
+        settings.engine_bundle,
+        settings.engine_harness_html,
+        Path(__file__),
+        Path(media.__file__),
+        *sorted(settings.fonts_dir.glob("*")),
+        *(spec.images[k] for k in sorted(spec.images)),
+    ]
+    for key in sorted(spec.broll):
+        folder, count = spec.broll[key]
+        paths.extend(folder / f"f{i:05d}.jpg" for i in range(1, count + 1))
+    for path in paths:
+        if path.is_dir():
+            continue
+        with path.open("rb") as f:
+            digest.update(hashlib.file_digest(f, "sha256").digest())
+    return digest.hexdigest()
+
+
+def segment_key(spec: RenderSpec, shared: str, start: int, end: int) -> str:
+    # Include neighbouring frames and entire caption groups whose placement depends on titles.
+    active = [
+        e
+        for e in spec.plan["elements"]
+        if e["t0"] <= end / spec.fps + 5 and e["t1"] >= start / spec.fps - 5
+    ]
+    return hashlib.sha256(
+        json.dumps([shared, start, end, active], sort_keys=True).encode()
+    ).hexdigest()
+
+
 def render(
     settings: Settings,
     work: Path,
@@ -313,12 +367,31 @@ def render(
     )
     t0 = time.time()
     results: list[dict[str, Any]] = []
+    shared = None
+    with contextlib.suppress(OSError):
+        shared = visual_key(spec, settings)
+    cache = work / ("cache_preview" if spec.preview else "cache_final")
+    missing = []
+    slots: list[tuple[Path, Path, str]] = []
+    for j, (a, b) in zip(jobs, chunks, strict=True):
+        dest = Path(str(j["dest"]))
+        if shared:
+            slot = cache / dest.name
+            key = segment_key(spec, shared, a, b)
+            with contextlib.suppress(OSError):
+                if slot.with_suffix(".key").read_text() == key and slot.stat().st_size:
+                    shutil.copyfile(slot, dest)
+                    Path(str(j["progress_file"])).write_text(str(b - a))
+                    continue
+            slots.append((dest, slot, key))
+        missing.append(j)
+    timings["chunks_reused"] = float(len(jobs) - len(missing))
     # spawn, never fork: a forked child inherits the parent's Playwright/asyncio state and its
     # stdio, which on Linux ends in "ValueError: flush of closed file" when the chunk exits
     with ProcessPoolExecutor(
         max_workers=len(jobs), mp_context=multiprocessing.get_context("spawn")
     ) as ex:
-        futs = [ex.submit(render_chunk, j) for j in jobs]
+        futs = [ex.submit(render_chunk, j) for j in missing]
         pending: set[Future[dict[str, Any]]] = set(futs)
         while pending:
             for f in list(pending):
@@ -337,6 +410,14 @@ def render(
             )
             if pending:
                 time.sleep(1.0)
+    # One slot per chunk and resolution. Publish the key only after a successful copy.
+    for dest, slot, key in slots:
+        with contextlib.suppress(OSError):
+            cache.mkdir(exist_ok=True)
+            marker = slot.with_suffix(".key")
+            marker.unlink(missing_ok=True)
+            shutil.copyfile(dest, slot)
+            marker.write_text(key)
     timings["render_sec"] = round(time.time() - t0, 2)
     fps_eff = spec.n_frames / max(0.001, timings["render_sec"])
     log.info("render_done", sec=timings["render_sec"], frames_per_sec=round(fps_eff, 1))

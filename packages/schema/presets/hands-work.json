@@ -1,0 +1,51 @@
+{
+  "id": "hands-work",
+  "name": "Hands at Work",
+  "tagline": "Food and craft. Match cuts follow the hands and the steps.",
+  "palette": {
+    "stage": "#000000",
+    "mar": "#F0EAE0",
+    "ter": "#CC785C",
+    "gold": "#CC785C",
+    "goldd": "#B85C3E",
+    "iv": "#FBF7F0",
+    "ink": "#3D2E24"
+  },
+  "fonts": {
+    "poster": "Oswald",
+    "accent": "Instrument Serif",
+    "ui": "Inter",
+    "devanagari": "Mukta",
+    "caption": "Oswald"
+  },
+  "grain": 0.0,
+  "pace": 0.6,
+  "captionStyle": "phrase",
+  "captionSize": 72,
+  "captionAccent": "ter",
+  "endCardShape": "rounded",
+  "pattern": "none",
+  "preferredElements": [
+    "posterText",
+    "chips",
+    "counter",
+    "imageCard",
+    "chapterCard",
+    "stamp",
+    "lockCard"
+  ],
+  "motion": {
+    "family": "editorial",
+    "caseStyle": "auto",
+    "enter": "fade",
+    "exit": "cut",
+    "easing": "spring",
+    "speed": 1.0,
+    "camera": "cut",
+    "sfxKit": "pop",
+    "texture": "none",
+    "direction": "Open with the finished object when supplied. Use small numbered chapterCard steps between full shots. Keep captions short and avoid covering the hands. Let process sound lead.",
+    "avoidElements": [],
+    "framing": "full"
+  }
+}

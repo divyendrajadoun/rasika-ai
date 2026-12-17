@@ -733,6 +733,8 @@ export type Captions = z.infer<typeof Captions>;
 
 export const Subject = z.object({
   faceBox: Rect,
+  faceSamples: z.array(z.object({ t: Sec, box: Rect })).optional(),
+  wallLuma: z.number().min(0).max(255).optional(),
   freeZone: Rect.describe("where poster type may go — the wall above the head"),
   prop: z.object({ label: z.string().max(40), point: Point }).optional(),
 });

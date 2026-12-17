@@ -33,9 +33,11 @@ export function StepUpload({
   maxSeconds,
   planName,
   onChange,
+  onFile,
   kind = "source_video",
   projectId,
 }: {
+  onFile?: (file:File|null)=>void;
   value: UploadResult | null;
   maxSeconds: number;
   planName: string;
@@ -80,6 +82,7 @@ export function StepUpload({
           kind,
         );
         sessionRef.current = session;
+        onFile?.(file);
         onChange({
           projectId: session.projectId,
           assetId: session.assetId,
@@ -129,7 +132,7 @@ export function StepUpload({
         setPhase("error");
       }
     },
-    [maxSeconds, onChange, planName, value?.projectId, projectId, kind, isRef],
+    [maxSeconds, onFile, onChange, planName, value?.projectId, projectId, kind, isRef],
   );
 
   const pick = (file: File | undefined) => {
@@ -150,6 +153,7 @@ export function StepUpload({
     fileRef.current = null;
     setProgress(null);
     setPhase("idle");
+    onFile?.(null);
     onChange(null);
   };
 

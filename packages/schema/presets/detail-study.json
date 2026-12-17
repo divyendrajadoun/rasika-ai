@@ -1,0 +1,49 @@
+{
+  "id": "detail-study",
+  "name": "Detail Study",
+  "tagline": "Jewellery and design. Start close on a detail, then reveal the whole piece.",
+  "palette": {
+    "stage": "#26191b",
+    "mar": "#1a1816",
+    "ter": "#c8a96a",
+    "gold": "#f3cc8b",
+    "goldd": "#a39b8e",
+    "iv": "#fff4db",
+    "ink": "#060504"
+  },
+  "fonts": {
+    "poster": "Playfair Display Roman",
+    "accent": "Playfair Display",
+    "ui": "Inter",
+    "devanagari": "Mukta",
+    "caption": "Inter"
+  },
+  "grain": 0.05,
+  "pace": 0.3,
+  "captionStyle": "clean",
+  "captionSize": 52,
+  "captionAccent": "ter",
+  "endCardShape": "rounded",
+  "pattern": "none",
+  "preferredElements": [
+    "posterText",
+    "counter",
+    "chapterCard",
+    "imageCard",
+    "lockCard"
+  ],
+  "motion": {
+    "family": "editorial",
+    "caseStyle": "sentence",
+    "enter": "mask",
+    "exit": "fade",
+    "easing": "soft",
+    "speed": 1.5,
+    "camera": "push",
+    "sfxKit": "cinematic",
+    "texture": "vignette",
+    "direction": "Open on a supplied product image as a bleedPlate, show one feature with a propPunchIn only if the position is known. Match cut to the speaker, leave quiet space, no count-up. Without images use an arch reveal and a fine serif detail label.",
+    "avoidElements": [],
+    "framing": "any"
+  }
+}

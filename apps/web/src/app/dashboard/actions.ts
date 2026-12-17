@@ -881,6 +881,12 @@ const MAX_FREE_REVISIONS = 10;
 const ReviseInput = z.object({
   projectId: z.string().uuid(),
   request: z.string().trim().min(3, "Say what to change").max(1000),
+  baseVersion: z.number().int().positive().optional(),
+  elementId: z.string().min(1).max(64).optional(),
+  operation: z.enum(["remove", "replace", "raise", "lower"]).optional(),
+  imageId: z.string().uuid().optional(),
+  restore: z.number().int().positive().optional(),
+  tone:z.enum(["Calm","Balanced","Punchy"]).optional(),
 });
 
 /** "Change it by typing": the worker revises the reel's edit plan from the request (revise.py)
@@ -898,17 +904,29 @@ export async function reviseReel(input: unknown): Promise<ActionResult> {
       .select({ version: schema.editPlans.version })
       .from(schema.editPlans)
       .where(eq(schema.editPlans.projectId, r.projectId))
+      .orderBy(desc(schema.editPlans.version))
       .limit(1),
     db
       .select({ n: sql<number>`count(*)::int` })
-      .from(schema.jobs)
-      .where(and(eq(schema.jobs.projectId, r.projectId), eq(schema.jobs.type, "revise"))),
+      .from(schema.auditLog)
+      .where(and(eq(schema.auditLog.entityId, r.projectId), eq(schema.auditLog.action, "project.revise"))),
   ]);
   if (!plan) return { ok: false, error: "This reel has no edit to change yet" };
+  if ((r.baseVersion && plan.version !== r.baseVersion) ||
+      ((r.elementId || r.restore) && !r.baseVersion))
+    return { ok: false, error: "Reload the project to edit its latest version." };
+  if ([r.elementId,r.tone,r.restore].filter(Boolean).length>1)
+    return {ok:false,error:"Choose one design change at a time."};
+  if (r.operation && !r.elementId) return { ok: false, error: "Select a graphic first." };
+  if (r.restore) {
+    const [prior] = await db.select({ id: schema.editPlans.id }).from(schema.editPlans)
+      .where(and(eq(schema.editPlans.projectId, r.projectId), eq(schema.editPlans.version, r.restore)));
+    if (!prior || r.restore >= plan.version) return {ok:false, error:"Choose an earlier version."};
+  }
   if (n >= MAX_FREE_REVISIONS)
     return {
       ok: false,
-      error: `Each reel includes ${MAX_FREE_REVISIONS} typed changes; start a new edit for more.`,
+      error: `Each reel includes ${MAX_FREE_REVISIONS} design changes. Start a new edit for more.`,
     };
   const [job] = await db
     .insert(schema.jobs)
@@ -936,7 +954,7 @@ export async function reviseReel(input: unknown): Promise<ActionResult> {
     project_id: r.projectId,
     user_id: user.id,
     type: "revise",
-    payload: { request: r.request },
+    payload: { ...r },
   });
   revalidatePath(`/dashboard/p/${r.projectId}`);
   return { ok: true, projectId: r.projectId };

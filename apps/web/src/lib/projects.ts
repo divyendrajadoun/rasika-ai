@@ -1,5 +1,5 @@
 import "server-only";
-import { and, desc, eq, inArray, isNull } from "drizzle-orm";
+import { and, desc, eq, inArray, isNull, sql } from "drizzle-orm";
 import { db, schema } from "@/db";
 import { presignGet } from "@/lib/storage/s3";
 
@@ -95,6 +95,21 @@ export async function getProject(userId: string, id: string) {
       .limit(1),
   ]);
   if (!project) return null;
+  const [versions, [changes]] = await Promise.all([
+    db
+      .select({
+        version: schema.editPlans.version,
+        createdAt: schema.editPlans.createdAt,
+        summary: sql<string | null>`${schema.editPlans.validatorReport}->>'summary'`,
+      })
+      .from(schema.editPlans)
+      .where(eq(schema.editPlans.projectId, id))
+      .orderBy(desc(schema.editPlans.version)),
+    db
+      .select({ n: sql<number>`count(*)::int` })
+      .from(schema.auditLog)
+      .where(and(eq(schema.auditLog.entityId, id), eq(schema.auditLog.action, "project.revise"))),
+  ]);
   const withUrls = await Promise.all(
     assets.map(async (a) => ({
       ...a,
@@ -103,6 +118,8 @@ export async function getProject(userId: string, id: string) {
   );
   return {
     project,
+    versions,
+    changesUsed: changes?.n ?? 0,
     assets: withUrls,
     job: job ?? null,
     transcript: transcript ?? null,
@@ -124,7 +141,8 @@ export async function getEditor(projectId: string, assets: ProjectAsset[]) {
   const original = takes.find((a) => !a.meta.cleanCut);
   if (!original) return null;
   const cut = takes.find((a) => a.meta.cleanCut);
-  let version = original.meta.transcriptVersion ?? (cut?.meta.userEdit ? cut.meta.transcriptOf : undefined);
+  let version =
+    original.meta.transcriptVersion ?? (cut?.meta.userEdit ? cut.meta.transcriptOf : undefined);
   if (!version) {
     // takes from before the editor: the newest transcript written before the cut existed
     const rows = await db
@@ -138,7 +156,9 @@ export async function getEditor(projectId: string, assets: ProjectAsset[]) {
   const [t] = await db
     .select({ words: schema.transcripts.words, language: schema.transcripts.language })
     .from(schema.transcripts)
-    .where(and(eq(schema.transcripts.projectId, projectId), eq(schema.transcripts.version, version)));
+    .where(
+      and(eq(schema.transcripts.projectId, projectId), eq(schema.transcripts.version, version)),
+    );
   if (!t || t.words.length === 0) return null;
   const removed = !cut
     ? []

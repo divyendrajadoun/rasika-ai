@@ -26,12 +26,18 @@ class Subject:
     # mean luminance (0-255) of the free zone across keyframes; None when unknown
     wall_luma: float | None = None
 
+    face_samples: list[dict[str, Any]] | None = None
+
     @property
     def wall_is_dark(self) -> bool:
         return self.wall_luma is not None and self.wall_luma < 125
 
     def as_plan_subject(self, prop_label: str | None = None) -> dict[str, Any]:
         out: dict[str, Any] = {"faceBox": self.face_box, "freeZone": self.free_zone}
+        if self.face_samples:
+            out["faceSamples"] = self.face_samples
+        if self.wall_luma is not None:
+            out["wallLuma"] = self.wall_luma
         if self.prop_point:
             out["prop"] = {"label": prop_label or "prop", "point": self.prop_point}
         return out
@@ -57,10 +63,13 @@ def detect_faces(image_path: Path) -> list[tuple[int, int, int, int]]:
     return [tuple(int(v) for v in f) for f in faces]  # type: ignore[misc]
 
 
-def subject_from_keyframes(keyframes: list[Path], frame_width: int | None = None) -> Subject:
+def subject_from_keyframes(
+    keyframes: list[Path], frame_width: int | None = None, *, duration: float | None = None
+) -> Subject:
     """Median face box across keyframes (largest face per frame), scaled to stage pixels."""
     boxes: list[tuple[float, float, float, float]] = []
-    for kf in keyframes:
+    samples: list[dict[str, Any]] = []
+    for index, kf in enumerate(keyframes):
         faces = detect_faces(kf)
         if not faces:
             continue
@@ -74,6 +83,14 @@ def subject_from_keyframes(keyframes: list[Path], frame_width: int | None = None
             iw = frame_width or STAGE_W
         k = STAGE_W / iw
         boxes.append((x * k, y * k, w * k, h * k))
+        if duration:
+            # media.extract_keyframes samples the midpoint of each equal interval.
+            samples.append(
+                {
+                    "t": round(duration * (index + 0.5) / len(keyframes), 3),
+                    "box": padded_face(boxes[-1]),
+                }
+            )
     if not boxes:
         log.info("face_not_found", keyframes=len(keyframes))
         fb: dict[str, int] = dict(DEFAULT_FACE)
@@ -81,18 +98,22 @@ def subject_from_keyframes(keyframes: list[Path], frame_width: int | None = None
         return Subject(fb, fz, 0, prop_point_for(fb), wall_luma(keyframes, fz))
     boxes.sort(key=lambda b: b[1])
     mid = boxes[len(boxes) // 2]
+    fb2 = padded_face(mid)
+    fz = free_zone_for(fb2)
+    luma = wall_luma(keyframes, fz)
+    log.info("face_found", detections=len(boxes), face=fb2, wall_luma=luma)
+    return Subject(fb2, fz, len(boxes), prop_point_for(fb2), luma, samples)
+
+
+def padded_face(box: tuple[float, float, float, float]) -> dict[str, int]:
     # Haar boxes hug the face; widen a little for hair and chin so text keeps clear of it.
-    bx, by, bw, bh = mid
-    fb2: dict[str, int] = {
+    bx, by, bw, bh = box
+    return {
         "x": int(max(0, bx - 0.12 * bw)),
         "y": int(max(0, by - 0.25 * bh)),
         "w": int(min(STAGE_W, bw * 1.24)),
         "h": int(min(STAGE_H, bh * 1.5)),
     }
-    fz = free_zone_for(fb2)
-    luma = wall_luma(keyframes, fz)
-    log.info("face_found", detections=len(boxes), face=fb2, wall_luma=luma)
-    return Subject(fb2, fz, len(boxes), prop_point_for(fb2), luma)
 
 
 def free_zone_for(face: dict[str, int]) -> dict[str, int]:

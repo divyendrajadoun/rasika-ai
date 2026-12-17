@@ -2069,6 +2069,24 @@ class Pipeline:
         row = self.repo.plan(job.project_id)
         if not row:
             raise PipelineError("This reel has no edit to change yet.")
+        if job.payload.get("baseVersion") and job.payload["baseVersion"] != row["version"]:
+            raise PipelineError("This edit changed. Reload the project and try again.")
+        restore = job.payload.get("restore")
+        if restore:
+            previous = self.repo.plan(job.project_id, int(str(restore)))
+            sources = self.repo.assets(job.project_id, "source_video")
+            if not previous or any(a["created_at"] > previous["created_at"] for a in sources):
+                raise PipelineError("This version belongs to a different cut.")
+            version = self.repo.insert_plan(
+                job.project_id,
+                previous["plan"],
+                created_by="user",
+                report={"summary": f"Restored design v{restore}"},
+            )
+            self.enqueue(job, JobType.RENDER_PREVIEW, {"plan_version": version, "then_final": True})
+            return
+        element_id = str(job.payload.get("elementId") or "")
+        operation = job.payload.get("operation")
         plan = dict(row["plan"])
         if not isinstance(plan.get("elements"), list) or not isinstance(plan.get("style"), dict):
             raise PipelineError("This kind of reel cannot be changed by typing yet.")
@@ -2077,7 +2095,10 @@ class Pipeline:
         presets = self._all_presets()
         by_id = {str(p["id"]): p for p in presets}
         image_ids = [str(a["id"]) for a in self.repo.assets(job.project_id, "image")]
-        client = self.anthropic()
+        tone = str(job.payload.get("tone") or "")
+        direct = bool(tone or (element_id and operation in ("remove", "replace", "raise", "lower")))
+        if element_id and not direct:
+            request = f"Edit ONLY element id {element_id}. Keep its id and timing. " + request
         usage = {"input_tokens": 0, "output_tokens": 0}
         issues: list[str] | None = None
         answer: dict[str, Any] = {}
@@ -2088,12 +2109,45 @@ class Pipeline:
                 20 + 30 * rnd,
                 "Making your change…" if rnd == 0 else "Fixing the change so it fits…",
             )
-            answer, u = revise.ask(
-                client, self.s.anthropic_planner_model, plan, words, presets, request, issues
-            )
-            for k in usage:
-                usage[k] += int(u.get(k, 0))
-            new = revise.apply(plan, answer, by_id)
+            if tone:
+                new = revise.motion_tone(plan, tone)
+                answer = {"summary": request}
+            elif direct:
+                target = next((e for e in plan["elements"] if e["id"] == element_id), None)
+                if not target:
+                    raise PipelineError("That graphic is no longer available.")
+                replacement = dict(target)
+                if operation == "replace":
+                    image_id = str(job.payload.get("imageId") or "")
+                    if image_id not in image_ids or target["type"] != "imageCard":
+                        raise PipelineError("Choose a project image for this card.")
+                    replacement["imageId"] = image_id
+                elif operation in ("raise", "lower"):
+                    if target["type"] not in ("posterText", "counter"):
+                        raise PipelineError("Choose a title or counter.")
+                    replacement["top"] = max(
+                        96, min(1460, target["top"] + (-80 if operation == "raise" else 80))
+                    )
+                new = {"elements": [replacement]}
+                answer = {"summary": request}
+            else:
+                answer, u = revise.ask(
+                    self.anthropic(),
+                    self.s.anthropic_planner_model,
+                    plan,
+                    words,
+                    presets,
+                    request,
+                    issues,
+                )
+                for k in usage:
+                    usage[k] += int(u.get(k, 0))
+                new = revise.apply(plan, answer, by_id)
+            if element_id:
+                try:
+                    new = revise.scoped_edit(plan, new, element_id, operation == "remove")
+                except ValueError as exc:
+                    raise PipelineError(str(exc)) from exc
             if new == plan:
                 why = str(answer.get("cannot") or "").strip()
                 raise PipelineError(
@@ -2114,6 +2168,11 @@ class Pipeline:
             errors = [i for i in r.get("issues") or [] if i.get("level") == "error"]
             if not errors:
                 checked = dict(r["plan"])
+                if element_id:
+                    checked = revise.scoped_edit(plan, checked, element_id, operation == "remove")
+                break
+            if direct:
+                issues = [str(e["message"]) for e in errors]
                 break
             issues = [str(e["message"]) for e in errors]
         if checked is None:
@@ -2354,7 +2413,8 @@ class Pipeline:
         if not keyframes:
             src, _ = self.source(job, work)
             keyframes = media.extract_keyframes(self.s.ffmpeg_bin, src, kf_dir, duration)
-        subject = subject_from_keyframes(keyframes)
+        keyframes.sort(key=lambda path: path.name)
+        subject = subject_from_keyframes(keyframes, duration=duration)
         timings: dict[str, float] = {
             "subject_sec": round(time.time() - t0, 2),
             "face_detections": float(subject.detections),
@@ -3379,6 +3439,7 @@ class Pipeline:
             preview=preview,
             music_bed=music,
             broll=broll,
+            cache_source=src,
             studio_sound=bool((project.get("style_options") or {}).get("studioSound")),
         )
 
@@ -3407,6 +3468,7 @@ class Pipeline:
                     "durationSec": spec.duration,
                     "planVersion": plan_row["version"],
                 },
+                replace=False,  # retain small previews for the version switcher
             )
             timings["upload_sec"] = round(time.time() - t0, 2)
             if job.payload.get("then_final"):

@@ -1,0 +1,50 @@
+{
+  "id": "proof-screen",
+  "name": "Proof on Screen",
+  "tagline": "Reviews and business. Highlight the exact detail in a screenshot.",
+  "palette": {
+    "stage": "#04060A",
+    "mar": "#0c1018",
+    "ter": "#7FD1FF",
+    "gold": "#7FD1FF",
+    "goldd": "#3b8fcf",
+    "iv": "#FFFFFF",
+    "ink": "#020306"
+  },
+  "fonts": {
+    "poster": "Space Grotesk",
+    "accent": "Instrument Serif",
+    "ui": "Inter",
+    "devanagari": "Mukta",
+    "caption": "Space Grotesk"
+  },
+  "grain": 0.0,
+  "pace": 0.45,
+  "captionStyle": "box",
+  "captionSize": 52,
+  "captionAccent": "ter",
+  "endCardShape": "rounded",
+  "pattern": "none",
+  "preferredElements": [
+    "posterText",
+    "counter",
+    "chapterCard",
+    "chips",
+    "lockCard",
+    "imageCard"
+  ],
+  "motion": {
+    "family": "launch",
+    "caseStyle": "sentence",
+    "enter": "mask",
+    "exit": "fade",
+    "easing": "smooth",
+    "speed": 1.2,
+    "camera": "still",
+    "sfxKit": "none",
+    "texture": "none",
+    "direction": "Show a claim, then a supplied screenshot in a straight imageCard or bleedPlate. Use a precise highlight only for visible evidence. Without evidence use a quote from the speaker. Pause on the detail.",
+    "avoidElements": [],
+    "framing": "any"
+  }
+}

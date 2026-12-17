@@ -18,7 +18,17 @@ const IDEAS = [
  * Change a finished reel by typing: the request goes to the worker, which revises the edit (style,
  * graphics, captions, sound, end card) and renders it again. The spoken words stay as they are.
  */
-export function ChangeByText({ projectId, busy }: { projectId: string; busy: boolean }) {
+export function ChangeByText({
+  projectId,
+  busy,
+  baseVersion,
+  elementId,
+}: {
+  projectId: string;
+  busy: boolean;
+  baseVersion?: number;
+  elementId?: string;
+}) {
   const [text, setText] = useState("");
   const [error, setError] = useState<string | null>(null);
   const [sent, setSent] = useState(false);
@@ -28,7 +38,9 @@ export function ChangeByText({ projectId, busy }: { projectId: string; busy: boo
   const send = () => {
     setError(null);
     start(async () => {
-      const r = await safeAction(() => reviseReel({ projectId, request: text }));
+      const r = await safeAction(() =>
+        reviseReel({ projectId, request: text, baseVersion, elementId }),
+      );
       if (!r.ok) return setError(r.error);
       setSent(true);
       setText("");
@@ -37,23 +49,31 @@ export function ChangeByText({ projectId, busy }: { projectId: string; busy: boo
   };
 
   return (
-    <section className="bg-surface mt-6 space-y-3 rounded-[8px] p-5" aria-labelledby="change-by-text">
+    <section
+      className="bg-surface mt-6 space-y-3 rounded-[8px] p-5"
+      aria-labelledby="change-by-text"
+    >
       <div className="flex items-start gap-3">
         <Wand2 className="text-accent mt-1 size-5 flex-none" aria-hidden />
         <div>
           <h3 id="change-by-text" className="font-semibold">
-            Change it by typing
+            {elementId ? "Edit selected graphic" : "Edit whole reel"}
           </h3>
           <p className="text-muted text-[14px]">
-            Tell Rasika what to change: the style, colours, captions, graphics, sounds or the end card.
-            Your spoken words stay as they are (cut those in the editor above). Free, up to 10 changes per reel.
+            {elementId
+              ? "Only this graphic changes. Its timing and the rest of the reel stay fixed."
+              : "Describe a new look, caption treatment, sound or ending. Edit spoken words in the transcript."}
           </p>
         </div>
       </div>
       <textarea
         className="input min-h-24"
         maxLength={1000}
-        placeholder="e.g. make the captions yellow, use the Mikku Royal style and remove the stick figure at 20 s"
+        placeholder={
+          elementId
+            ? "Describe the change to this graphic"
+            : "Try a quieter edit with larger captions"
+        }
         value={text}
         disabled={busy || pending}
         onChange={(e) => {
@@ -63,17 +83,20 @@ export function ChangeByText({ projectId, busy }: { projectId: string; busy: boo
         aria-label="What to change"
       />
       <div className="flex flex-wrap gap-2">
-        {IDEAS.map((idea) => (
-          <button
-            key={idea}
-            type="button"
-            disabled={busy || pending}
-            onClick={() => setText((t) => (t.trim() ? `${t.trim()}; ${idea.toLowerCase()}` : idea))}
-            className="border-border hover:bg-raised h-8 rounded-full border px-3 text-[13px] disabled:opacity-40"
-          >
-            {idea}
-          </button>
-        ))}
+        {!elementId &&
+          IDEAS.map((idea) => (
+            <button
+              key={idea}
+              type="button"
+              disabled={busy || pending}
+              onClick={() =>
+                setText((t) => (t.trim() ? `${t.trim()}; ${idea.toLowerCase()}` : idea))
+              }
+              className="border-border hover:bg-raised h-8 rounded-full border px-3 text-[13px] disabled:opacity-40"
+            >
+              {idea}
+            </button>
+          ))}
       </div>
       <div className="flex items-center gap-3">
         <button
@@ -84,9 +107,13 @@ export function ChangeByText({ projectId, busy }: { projectId: string; busy: boo
         >
           {pending ? "Sending…" : "Make this change"}
         </button>
-        {busy && <span className="text-muted text-[13px]">Wait for the current render to finish.</span>}
+        {busy && (
+          <span className="text-muted text-[13px]">Wait for the current render to finish.</span>
+        )}
         {sent && !busy && (
-          <span className="text-muted text-[13px]">Got it. The new version appears here when it is rendered.</span>
+          <span className="text-muted text-[13px]">
+            Got it. The new version appears here when it is rendered.
+          </span>
         )}
       </div>
       {error && (

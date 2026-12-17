@@ -15,7 +15,16 @@ export interface CaptionWindow {
 
 export type CaptionStyle = "one-word" | "phrase" | "karaoke" | "box" | "clean" | "off";
 
-const STRIP = /[.,?!]/g;
+// Keep decimal and grouping separators, including Indian numbering.
+const STRIP = /(?<!\p{N})[.,]|[.,](?!\p{N})|[?!\u0964\u0965]/gu;
+const UNIT =
+  /^(?:kg|g|mg|km|cm|mm|ml|litres?|meters?|minutes?|seconds?|hours?|years?|lakhs?|crores?|rupees?|percent|%|\u0938\u093e\u0932|\u0932\u093e\u0916)[.,?!\u0964]?$/iu;
+
+function canJoin(prev: TranscriptWord, next: TranscriptWord): boolean {
+  if (/[.?!\u0964\u0965]$/u.test(prev.w)) return false;
+  const gap = next.t - (prev.end ?? prev.t);
+  return gap < (prev.end == null ? MAX_HOLD : 0.45) && next.t - prev.t < MAX_HOLD;
+}
 export const MAX_HOLD = 0.85;
 
 /** The reference `CW` table: strip punctuation, hold until the next word or 0.85 s. */
@@ -32,32 +41,7 @@ export function captionWindows(
       return { txt: w.w.replace(STRIP, ""), t: w.t, end: Math.min(nx, w.t + MAX_HOLD) };
     });
   }
-  // phrase: up to 3 words that start within 1.2 s of each other
-  const out: CaptionWindow[] = [];
-  let i = 0;
-  while (i < words.length) {
-    const start = words[i]!;
-    let j = i;
-    while (
-      j + 1 < words.length &&
-      j - i < 2 &&
-      words[j + 1]!.t - start.t < 1.2 &&
-      !/[.?!]$/.test(words[j]!.w)
-    ) {
-      j++;
-    }
-    const nx = words[j + 1] ? words[j + 1]!.t : words[j]!.t + 0.8;
-    out.push({
-      txt: words
-        .slice(i, j + 1)
-        .map((w) => w.w.replace(STRIP, ""))
-        .join(" "),
-      t: start.t,
-      end: Math.min(nx, words[j]!.t + MAX_HOLD),
-    });
-    i = j + 1;
-  }
-  return out;
+  return groupWindows(words, 3, 1.2, true, false);
 }
 
 /**
@@ -69,6 +53,7 @@ function groupWindows(
   max: number,
   span: number,
   stripPunct: boolean,
+  highlight = true,
 ): CaptionWindow[] {
   const out: CaptionWindow[] = [];
   let i = 0;
@@ -79,9 +64,20 @@ function groupWindows(
       j + 1 < words.length &&
       j - i < max - 1 &&
       words[j + 1]!.t - start.t < span &&
-      !/[.?!]$/.test(words[j]!.w)
+      canJoin(words[j]!, words[j + 1]!)
     ) {
       j++;
+    }
+    // Break before a quantity instead of stranding its unit in the next caption.
+    const next = words[j + 1];
+    if (
+      j > i &&
+      next &&
+      /\p{N}$/u.test(words[j]!.w) &&
+      UNIT.test(next.w) &&
+      canJoin(words[j]!, next)
+    ) {
+      j--;
     }
     const nx = words[j + 1] ? words[j + 1]!.t : words[j]!.t + 0.8;
     const grp = words.slice(i, j + 1).map((w) => ({
@@ -92,7 +88,7 @@ function groupWindows(
       txt: grp.map((g) => g.txt).join(" "),
       t: start.t,
       end: Math.min(nx, words[j]!.t + (stripPunct ? MAX_HOLD : 1.6)),
-      words: grp,
+      ...(highlight ? { words: grp } : {}),
     });
     i = j + 1;
   }
@@ -102,6 +98,7 @@ function groupWindows(
 export const DEVANAGARI = /[ऀ-ॿ]/;
 
 export interface CaptionState {
+  window: CaptionWindow;
   txt: string;
   cls: "" | "g" | "r";
   hindi: boolean;
@@ -130,6 +127,7 @@ export function captionAt(
       : "";
   const p = prog(t, w.t - 0.03, w.t + 0.16, E.outBack);
   const state: CaptionState = {
+    window: w,
     txt: w.txt,
     cls,
     hindi: DEVANAGARI.test(w.txt),

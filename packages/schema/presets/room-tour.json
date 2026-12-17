@@ -1,0 +1,48 @@
+{
+  "id": "room-tour",
+  "name": "Room by Room",
+  "tagline": "Property tours. A persistent room index connects each stop.",
+  "palette": {
+    "stage": "#0f1f3d",
+    "mar": "#0f1f3d",
+    "ter": "#c9a227",
+    "gold": "#c9a227",
+    "goldd": "#7a5c10",
+    "iv": "#f2ede3",
+    "ink": "#070e1c"
+  },
+  "fonts": {
+    "poster": "Anton",
+    "accent": "Playfair Display",
+    "ui": "Inter",
+    "devanagari": "Tiro Devanagari Hindi",
+    "caption": "Inter"
+  },
+  "grain": 0.04,
+  "pace": 0.4,
+  "captionStyle": "box",
+  "captionSize": 70,
+  "captionAccent": "gold",
+  "endCardShape": "square",
+  "pattern": "arches",
+  "preferredElements": [
+    "posterText",
+    "chapterCard",
+    "counter",
+    "equation",
+    "strikeLine"
+  ],
+  "motion": {
+    "family": "launch",
+    "enter": "slide",
+    "exit": "dive",
+    "easing": "smooth",
+    "speed": 1.0,
+    "camera": "glide",
+    "sfxKit": "cinematic",
+    "texture": "none",
+    "direction": "Keep an ordered chips list of the named rooms. Advance the active room on each mention and cut to matching uploaded photos with a small presenter window. Only use a floor plan if supplied.",
+    "avoidElements": [],
+    "framing": "any"
+  }
+}

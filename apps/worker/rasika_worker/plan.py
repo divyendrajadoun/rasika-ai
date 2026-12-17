@@ -1050,6 +1050,11 @@ class StyleTokens(BaseModel):
     motion: Motion | None = Field({}, validate_default=True)
 
 
+class FaceSample(BaseModel):
+    t: float = Field(..., ge=0.0, le=600.0)
+    box: Rect
+
+
 class Prop(BaseModel):
     label: str = Field(..., max_length=40)
     point: Point
@@ -1057,6 +1062,8 @@ class Prop(BaseModel):
 
 class Subject(BaseModel):
     faceBox: Rect
+    faceSamples: list[FaceSample] | None = None
+    wallLuma: float | None = Field(None, ge=0.0, le=255.0)
     freeZone: Rect = Field(..., description="where poster type may go — the wall above the head")
     prop: Prop | None = None
 

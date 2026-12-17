@@ -265,7 +265,7 @@ def cmd_plan_local(a: argparse.Namespace, s: Settings) -> int:
     src = Path(a.video)
     info = media.probe(s.ffprobe_bin, src)
     keyframes = media.extract_keyframes(s.ffmpeg_bin, src, work / "keyframes", info.duration_sec)
-    subject = subject_from_keyframes(keyframes)
+    subject = subject_from_keyframes(keyframes, duration=info.duration_sec)
     images: list[dict[str, Any]] = []
     if a.images:
         for p in sorted(Path(a.images).glob("*")):

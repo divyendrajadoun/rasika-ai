@@ -48,6 +48,21 @@ def test_free_zone_and_prop_point_follow_the_face() -> None:
     assert 300 < pp["x"] < 780 and pp["y"] > face["y"] + face["h"]
 
 
+def test_face_samples_keep_original_time_when_a_detection_is_missing(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    from rasika_worker import face
+
+    frames = [pathlib.Path(f"k{i}.jpg") for i in range(3)]
+    detections = [[(100, 300, 100, 100)], [], [(120, 200, 100, 100)]]
+    monkeypatch.setattr(face, "detect_faces", lambda path: detections[frames.index(path)])
+    monkeypatch.setattr(face, "wall_luma", lambda *_: 185.5)
+    subject = subject_from_keyframes(frames, frame_width=540, duration=12).as_plan_subject()
+    assert subject["wallLuma"] == 185.5
+    assert [s["t"] for s in subject["faceSamples"]] == [2, 10]
+    assert [s["box"]["y"] for s in subject["faceSamples"]] == [550, 350]
+
+
 def test_subject_falls_back_without_keyframes() -> None:
     s = subject_from_keyframes([])
     assert s.detections == 0 and s.face_box["w"] > 0 and s.free_zone["h"] >= 260

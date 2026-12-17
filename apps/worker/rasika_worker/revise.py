@@ -21,7 +21,7 @@ Return ONE JSON object:
 {"preset": "<house style id>" or null,
  "style": {<only the style fields to change, nested as in the plan's style>} or null,
  "elements": [<the full new list of elements>] or null,
- "sfx": [<the full new list of sound effects>] or null,
+ "sfx": {"auto": true, "intensity": 0.6, "extra": []} or null,
  "endCard": {<the new end card>} or null,
  "videoModes": [<the full new list of video modes>] or null,
  "summary": "one short sentence, in the user's language, saying what you changed",
@@ -65,8 +65,10 @@ def apply(
         out["style"] = json.loads(json.dumps(presets[preset]))
     if isinstance(answer.get("style"), dict) and answer["style"]:
         out["style"] = merge_style(out.get("style") or {}, answer["style"])
+    if isinstance(answer.get("sfx"), dict) and isinstance(out.get("sfx"), dict):
+        out["sfx"] = {**out["sfx"], **answer["sfx"]}
     for k in ("sfx", "videoModes"):
-        if isinstance(answer.get(k), list) and k in out:
+        if isinstance(answer.get(k), list) and isinstance(out.get(k), list):
             out[k] = answer[k]
     if isinstance(answer.get("endCard"), dict) and "endCard" in out:
         out["endCard"] = answer["endCard"]
@@ -76,6 +78,39 @@ def apply(
             key=lambda e: float(e.get("t0", 0)),
         )
     return out
+
+
+def motion_tone(plan: dict[str, Any], tone: str) -> dict[str, Any]:
+    """Adjust camera and animation timing without moving the speech or changing the palette."""
+    settings = {
+        "Calm": ("still", "fade", "soft", 1.35, 0.25),
+        "Balanced": ("glide", "rise", "smooth", 1.0, 0.55),
+        "Punchy": ("push", "pop", "snap", 0.72, 0.85),
+    }
+    camera, enter, easing, speed, intensity = settings[tone]
+    motion = {"camera": camera, "enter": enter, "speed": speed, "easing": easing}
+    return {
+        **plan,
+        "style": merge_style(plan["style"], {"motion": motion}),
+        "sfx": {**plan["sfx"], "intensity": intensity},
+    }
+
+
+def scoped_edit(
+    plan: dict[str, Any], candidate: dict[str, Any], element_id: str, remove: bool = False
+) -> dict[str, Any]:
+    """Keep only the requested graphic. Its identity and time window are immutable."""
+    original = [e for e in plan["elements"] if e["id"] == element_id]
+    replacements = [e for e in candidate["elements"] if e.get("id") == element_id]
+    if len(original) != 1 or (not remove and len(replacements) != 1):
+        raise ValueError("Select the graphic again or explicitly remove it.")
+    result = []
+    for e in plan["elements"]:
+        if e["id"] != element_id:
+            result.append(e)
+        elif not remove:
+            result.append({**replacements[0], "t0": e["t0"], "t1": e["t1"]})
+    return {**plan, "elements": result}
 
 
 def ask(

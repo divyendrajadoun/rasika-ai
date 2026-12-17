@@ -864,9 +864,9 @@ export function updateItem(it: Item, t: number, m: Motion = DEFAULT_MOTION): voi
         // the house exit: cards fling out sideways, spinning
         set(el, { ...tr, x: ex * (r > 0 ? 900 : -900), r: (tr.r ?? 0) + ex * r * 3, blur: ex * 6 });
       } else set(el, withExit(el, tr, ex, m.exit));
-      // the photo inside keeps moving while it holds: a slow push-in with a little drift
+      // Editorial photos keep the authored crop so the subject stays in frame.
       const img = el.querySelector<HTMLElement>("img");
-      if (img) {
+      if (img && m.family !== "editorial") {
         const k = prog(a, 0, t1 - t0);
         img.style.transform = `scale(${1.02 + 0.1 * k}) translateX(${(r >= 0 ? -1.5 : 1.5) * k}%)`;
       }

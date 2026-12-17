@@ -1,0 +1,49 @@
+{
+  "id": "product-diary",
+  "name": "Product Diary",
+  "tagline": "Natural product demos with a quick first impression.",
+  "palette": {
+    "stage": "#101010",
+    "mar": "#121212",
+    "ter": "#ff3d3d",
+    "gold": "#ffd300",
+    "goldd": "#c79a00",
+    "iv": "#ffffff",
+    "ink": "#000000"
+  },
+  "fonts": {
+    "poster": "Montserrat",
+    "accent": "Instrument Serif",
+    "ui": "Inter",
+    "devanagari": "Tiro Devanagari Hindi",
+    "caption": "Montserrat"
+  },
+  "grain": 0.04,
+  "pace": 0.95,
+  "captionStyle": "karaoke",
+  "captionSize": 92,
+  "captionAccent": "gold",
+  "endCardShape": "rounded",
+  "pattern": "none",
+  "preferredElements": [
+    "posterText",
+    "propPunchIn",
+    "stamp",
+    "chips",
+    "imageCard",
+    "reveal"
+  ],
+  "motion": {
+    "family": "hype",
+    "enter": "pop",
+    "exit": "cut",
+    "easing": "snap",
+    "speed": 1.0,
+    "camera": "glide",
+    "sfxKit": "pop",
+    "texture": "none",
+    "direction": "Open full screen on the creator. Alternate a real product detail and a reaction. Use short left-aligned annotations and a single final verdict. No unsupported claims.",
+    "avoidElements": [],
+    "framing": "full"
+  }
+}

@@ -1,4 +1,14 @@
 import { StyleTokens } from "./style";
+import detailStudy from "../presets/detail-study.json";
+import twoScripts from "../presets/two-scripts.json";
+import roomTour from "../presets/room-tour.json";
+import buildAnswer from "../presets/build-answer.json";
+import proofScreen from "../presets/proof-screen.json";
+import handsWork from "../presets/hands-work.json";
+import archiveStory from "../presets/archive-story.json";
+import productDiary from "../presets/product-diary.json";
+import depthType from "../presets/depth-type.json";
+import quietLuxury from "../presets/quiet-luxury.json";
 import mikkuRoyal from "../presets/mikku-royal.json";
 import katanaPop from "../presets/katana-pop.json";
 import noirMinimal from "../presets/noir-minimal.json";
@@ -216,6 +226,17 @@ export const presets: readonly StyleTokens[] = [
   cleanCutMono,
   tierList,
   podcastGlow,
+  detailStudy,
+  twoScripts,
+  roomTour,
+  buildAnswer,
+  proofScreen,
+  handsWork,
+  archiveStory,
+  productDiary,
+  depthType,
+  quietLuxury,
+
 ].map((p) => StyleTokens.parse(p));
 
 export const defaultPreset: StyleTokens = presets[0] as StyleTokens;

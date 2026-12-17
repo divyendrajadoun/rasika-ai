@@ -24,6 +24,7 @@ import {
   type BuildCtx,
   type Item,
 } from "./elements";
+import { captionTop, faceBand, fitTitle } from "./readability";
 import { createGrain } from "./grain";
 import { buildSegments, modeAt, videoWrapperStyle, vstate, type Segment } from "./modes";
 import type { Colors } from "./patterns";
@@ -149,6 +150,8 @@ export function createEngine(root: HTMLElement, opts: EngineOptions): Engine {
   let items: Item[] = [];
   let cw: CaptionWindow[] = [];
   let C: Colors;
+  const pendingTitles = new Map<Item, Extract<Plan["elements"][number], { type: "posterText" | "counter" }>>();
+  let lastCaption: CaptionWindow | undefined;
 
   function build() {
     fx.replaceChildren();
@@ -181,6 +184,16 @@ export function createEngine(root: HTMLElement, opts: EngineOptions): Engine {
       plan.elements.filter((e) => e.type !== "broll"),
       ctx,
     );
+    pendingTitles.clear();
+    lastCaption = undefined;
+    // Preserve hand-placed titles in legacy plans without measured subject data.
+    if (plan.subject.faceSamples?.length || plan.subject.wallLuma != null) {
+      const byId = new Map(plan.elements.map(el => [el.id, el]));
+      for (const item of items) {
+        const el = item.elementId && byId.get(item.elementId);
+        if (el && (el.type === "posterText" || el.type === "counter")) pendingTitles.set(item, el);
+      }
+    }
     if (plan.endCard) {
       const arch = [...segs].reverse().find((s) => s.mode === "arch");
       const t0 = plan.endCard.t0 ?? arch?.t ?? Math.max(0, plan.meta.durationSec - 2.5);
@@ -296,7 +309,16 @@ export function createEngine(root: HTMLElement, opts: EngineOptions): Engine {
     // the dot pattern drifts; textures are static backdrops
     pattern.style.transform =
       motion.texture === "none" ? `translateY(${(-t * 14) % 60}px)` : "none";
-    for (const it of items) updateItem(it, t, motion);
+    for (const it of items) {
+      updateItem(it, t, motion);
+      if (t < it.t0 || t > it.t1) continue;
+      const title = pendingTitles.get(it);
+      if (title) {
+        const node = it.el.matches(".it") ? it.el : it.el.querySelector<HTMLElement>(".it");
+        if (node) fitTitle(node, title, plan, segs, motion.camera);
+        pendingTitles.delete(it);
+      }
+    }
     // captions
     const c = captionAt(cw, plan.captions, t);
     if (!c) {
@@ -321,6 +343,27 @@ export function createEngine(root: HTMLElement, opts: EngineOptions): Engine {
       if (capi.textContent !== c.txt) capi.textContent = c.txt;
       capi.className = `rk-capi${c.cls ? ` ${c.cls}` : ""}${c.hindi ? " hi" : ""}`;
       applyTransform(capi, { s: c.s, y: c.y, o: 1 });
+    }
+    if (c && lastCaption !== c.window) {
+      lastCaption = c.window;
+      // Keep tall groups clear of the headline. Measure once per cue, before transforms.
+      capi.style.fontSize = "";
+      const face = plan.meta.faceless
+        ? undefined
+        : faceBand(plan.subject, segs, motion.camera, c.window.t, c.window.end);
+      const hasTitle = plan.elements.some(
+        el => (el.type === "posterText" || el.type === "counter") &&
+          el.t0 < c.window.end && el.t1 > c.window.t,
+      );
+      const limit = face && hasTitle ? clamp(1620 - face.bottom - 24, 120, 300) : 300;
+      if (capi.offsetHeight > limit) {
+        const original = parseFloat(getComputedStyle(capi).fontSize);
+        for (const fraction of [0.85, 0.7, 0.55, 0.4]) {
+          capi.style.fontSize = Math.max(36, Math.floor(original * fraction)) + "px";
+          if (capi.offsetHeight <= limit) break;
+        }
+      }
+      cap.style.top = captionTop(plan.captions.y, capi.offsetHeight, face, hasTitle) + "px";
     }
     grain.draw(t, grainOn ? Math.round(plan.style.grain * 100) : 0);
   }

@@ -1,0 +1,51 @@
+{
+  "id": "build-answer",
+  "name": "Build the Answer",
+  "tagline": "Lessons. Reveal one labelled connection at a time.",
+  "palette": {
+    "stage": "#fbfbf8",
+    "mar": "#1f2328",
+    "ter": "#d6453b",
+    "gold": "#5b6fe0",
+    "goldd": "#2f9a58",
+    "iv": "#1f2328",
+    "ink": "#1f2328"
+  },
+  "fonts": {
+    "poster": "Caveat",
+    "accent": "Caveat",
+    "ui": "Kalam",
+    "devanagari": "Kalam",
+    "caption": "Kalam"
+  },
+  "grain": 0.08,
+  "pace": 0.5,
+  "captionStyle": "clean",
+  "captionSize": 56,
+  "captionAccent": "ter",
+  "endCardShape": "square",
+  "pattern": "none",
+  "preferredElements": [
+    "posterText",
+    "equation",
+    "strikeLine",
+    "counter",
+    "chips",
+    "imageCard",
+    "splitCards",
+    "chapterCard"
+  ],
+  "motion": {
+    "family": "whiteboard",
+    "enter": "draw",
+    "exit": "wipe",
+    "easing": "smooth",
+    "speed": 1.15,
+    "camera": "still",
+    "sfxKit": "marker",
+    "texture": "paper",
+    "direction": "Start with a question. Build one equation or a series of chips, preserving earlier steps. Finish with a still overview and no stamp. No invented facts.",
+    "avoidElements": [],
+    "framing": "any"
+  }
+}

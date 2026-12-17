@@ -143,6 +143,16 @@ const POSTER_WEIGHT: Record<string, string> = {
   "IBM Plex Mono": "500",
 };
 
+/** Choose the higher WCAG contrast against a solid preset colour. */
+export function contrastInk(hex: string): string {
+  const linear = (at: number) => {
+    const c = parseInt(hex.slice(at, at + 2), 16) / 255;
+    return c <= 0.04045 ? c / 12.92 : ((c + 0.055) / 1.055) ** 2.4;
+  };
+  const luma = 0.2126 * linear(1) + 0.7152 * linear(3) + 0.0722 * linear(5);
+  return luma > 0.179 ? "#000" : "#fff";
+}
+
 export function engineCss(o: EngineCssOptions): string {
   const p = o.palette;
   const cs = o.captionSize;
@@ -167,6 +177,7 @@ export function engineCss(o: EngineCssOptions): string {
           ? "none"
           : "uppercase";
   const posterTracking = poster === "Bebas Neue" ? ".03em" : poster === "Anton" ? ".01em" : "0";
+  const boxInk = contrastInk(p[o.captionAccent]);
   const capAccent = `var(--${o.captionAccent})`;
   const capWeight =
     capFont === "Inter" ||
@@ -184,7 +195,7 @@ export function engineCss(o: EngineCssOptions): string {
     o.captionStyle === "karaoke" || o.captionStyle === "box" ? "text-transform:uppercase;" : "";
 
   return `
-.rk{--mar:${p.mar};--ter:${p.ter};--gold:${p.gold};--goldd:${p.goldd};--iv:${p.iv};--stage:${p.stage};--ink:${p.ink};
+.rk{--box-ink:${boxInk};--mar:${p.mar};--ter:${p.ter};--gold:${p.gold};--goldd:${p.goldd};--iv:${p.iv};--stage:${p.stage};--ink:${p.ink};
   position:absolute;left:0;top:0;width:1080px;height:1920px;overflow:hidden;background:var(--stage);
   transform-origin:0 0;font-family:"${ui}",Inter,sans-serif;color:var(--iv);line-height:normal}
 .rk *{box-sizing:content-box}
@@ -230,18 +241,20 @@ export function engineCss(o: EngineCssOptions): string {
 .rk .bleed .k>img{width:100%;height:100%;object-fit:cover;display:block}
 .rk .shade{position:absolute;left:0;right:0;top:0;height:760px;background:linear-gradient(rgba(25,3,7,.82),rgba(25,3,7,0))}
 .rk .lbl{text-shadow:0 6px 30px rgba(0,0,0,.55)}
-.rk .rk-cap{position:absolute;z-index:3;left:0;width:1080px;text-align:center;white-space:nowrap}
-.rk .rk-capi{display:inline-block;font:${capWeight} ${cs}px/1.1 "${capFont}";color:#fff6e2;-webkit-text-stroke:${14 * k}px #2a060c;paint-order:stroke fill;
+.rk .rk-cap{position:absolute;z-index:3;left:0;width:1080px;text-align:center;white-space:normal}
+.rk .rk-capi{max-width:900px;overflow-wrap:anywhere;text-wrap:balance;vertical-align:top;display:inline-block;font:${capWeight} ${cs}px/1.1 "${capFont}";color:#fff6e2;-webkit-text-stroke:${14 * k}px #2a060c;paint-order:stroke fill;
   letter-spacing:-.01em;transform-origin:50% 60%;${capUpper}}
 .rk .rk-capi.g{font:${accentStyle} ${Math.round(108 * k)}px/1 "${accent}";color:var(--gold);-webkit-text-stroke:${12 * k}px #2a060c;letter-spacing:0}
 .rk .rk-capi.r{font:${posterWeight} ${Math.round(96 * k)}px/1 "${poster}";color:#ff8a66;-webkit-text-stroke:${12 * k}px #2a060c;text-transform:uppercase;letter-spacing:.01em}
 .rk .rk-capi.hi{font-family:Mukta}
 .rk .rk-capi.g.hi,.rk .rk-capi.r.hi{font-family:Mukta;font-style:normal}
 /* karaoke / box: the whole group is set, the spoken word is lit or boxed */
-.rk .rk-capi.grp{-webkit-text-stroke:${10 * k}px #15090b;letter-spacing:0;white-space:nowrap}
-.rk .rk-capi.grp .cw{display:inline-block;margin:0 .14em;opacity:.92}
+.rk .rk-capi.grp{-webkit-text-stroke:${10 * k}px #15090b;letter-spacing:0;line-height:1.24;white-space:normal}
+.rk .rk-capi.grp .cw{display:inline-block;box-sizing:border-box;max-width:98%;margin:0 .09em;opacity:.96}
+.rk .rk-capi.grp.box .cw{padding:.04em .16em}
+.rk .rk-capi.clean.hi,.rk .rk-capi.hi{font-family:Mukta;line-height:1.32}
 .rk .rk-capi.grp .cw.on{color:${capAccent};opacity:1;transform:scale(1.08)}
-.rk .rk-capi.grp.box .cw.on{color:#fff6e2;background:${capAccent};border-radius:.22em;padding:.04em .22em;-webkit-text-stroke:0;transform:none}
+.rk .rk-capi.grp.box .cw.on{color:${boxInk};background:${capAccent};border-radius:.22em;-webkit-text-stroke:0;transform:none}
 .rk .rk-capi.clean{font:600 ${Math.round(cs * 0.82)}px/1.25 "${capFont}";text-transform:none;white-space:normal;max-width:900px;
   -webkit-text-stroke:0;text-shadow:0 1px 2px rgba(0,0,0,.35);letter-spacing:0;
   background:rgba(14,14,16,.58);padding:.14em .5em .18em;border-radius:.32em;-webkit-box-decoration-break:clone;box-decoration-break:clone}
@@ -293,7 +306,7 @@ export function familyCss(
 .rk.light .rk-pattern.none.tex-grain{background-image:radial-gradient(circle,rgba(0,0,0,.10) 0 1px,transparent 1.6px),radial-gradient(circle,rgba(255,255,255,.5) 0 1px,transparent 1.6px),radial-gradient(ellipse at 50% 40%,transparent 50%,rgba(0,0,0,.14) 100%)}
 .rk.light.faceless .rk-capi,.rk.light.faceless .rk-capi.grp{color:var(--ink);-webkit-text-stroke:0;text-shadow:none}
 .rk.light.faceless .rk-capi.grp .cw.on{color:var(--ter)}
-.rk.light.faceless .rk-capi.grp.box .cw.on{color:#fff6e2}
+.rk.light.faceless .rk-capi.grp.box .cw.on{color:var(--box-ink)}
 .rk.faceless .rk-vw{box-shadow:none}
 .rk.light .rk-pattern.none.tex-board{background-image:radial-gradient(ellipse at 50% 40%,rgba(255,255,255,.5),rgba(0,0,0,.08) 95%),radial-gradient(circle,rgba(0,0,0,.05) 1px,transparent 2px)}`;
   const fam: Record<Motion["family"], string> = {

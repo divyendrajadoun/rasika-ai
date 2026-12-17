@@ -185,7 +185,21 @@ const previewCopy: Record<string, PresetCard["preview"]> = {
   "podcast-glow": { kicker: "EP. 12", big: "HOT TAKE", italic: "in caps, lit word by word", caption: "take" },
 };
 
+export const newLooks = new Set([
+  "detail-study",
+  "two-scripts",
+  "room-tour",
+  "build-answer",
+  "proof-screen",
+  "hands-work",
+  "archive-story",
+  "product-diary",
+  "depth-type",
+  "quiet-luxury",
+]);
 const NEW_IDS = new Set([
+  ...newLooks,
+
   "kurz-explainer",
   "cut-paper-vivid",
   "paper-cut-red",
