@@ -1,7 +1,7 @@
 {
   "id": "build-answer",
   "name": "Build the Answer",
-  "tagline": "Lessons. Reveal one labelled connection at a time.",
+  "tagline": "Teach three points. Numbered cards reveal each one as you speak.",
   "palette": {
     "stage": "#fbfbf8",
     "mar": "#1f2328",
@@ -44,7 +44,7 @@
     "camera": "still",
     "sfxKit": "marker",
     "texture": "paper",
-    "direction": "Start with a question. Build one equation or a series of chips, preserving earlier steps. Finish with a still overview and no stamp. No invented facts.",
+    "direction": "When the speaker lists three explicit points, use one chips element with exactly three short labels in spoken order. The renderer numbers them. Set x 240, y 180, size 58. Use the first spoken point for t0 and each item at its own spoken timestamp minus t0, starting at zero and strictly increasing. Keep earlier points visible through the third. Keep the top area clear of other graphics. For widely separated points use a short recap at the end instead. For other content use an equation or ordinary chips. Never invent a third point or add a separate counter.",
     "avoidElements": [],
     "framing": "any"
   }

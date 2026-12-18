@@ -1,4 +1,4 @@
-import { and, eq } from "drizzle-orm";
+import { and, eq, isNull } from "drizzle-orm";
 import { z } from "zod";
 import { db, schema } from "@/db";
 import { AI_MAX, aiImagesEnabled, imageStatus, storeImage, submitImage } from "@/lib/ai-images";
@@ -9,7 +9,7 @@ async function ownProject(userId: string, projectId: string) {
   const [p] = await db
     .select({ id: schema.projects.id })
     .from(schema.projects)
-    .where(and(eq(schema.projects.id, projectId), eq(schema.projects.userId, userId)));
+    .where(and(eq(schema.projects.id, projectId), eq(schema.projects.userId, userId), isNull(schema.projects.deletedAt)));
   return Boolean(p);
 }
 

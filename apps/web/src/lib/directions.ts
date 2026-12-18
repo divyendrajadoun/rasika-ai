@@ -14,9 +14,9 @@ export function directionsFor(context: string, language: string, saved?: string)
     ["jewel|fashion|beauty|luxury|gold", "detail-study", "Let one product detail lead"],
     ["home|bhk|flat|estate|property|villa", "room-tour", "Connect room changes to the tour"],
     [
-      "teach|explain|lesson|clinic|doctor|health|math",
+      "teach|explain|lesson|clinic|doctor|health|math|tips|steps|three points",
       "build-answer",
-      "Build the explanation in steps",
+      "Reveal three spoken points on numbered cards",
     ],
     [
       "finance|review|proof|report|data|screenshot",

@@ -146,6 +146,7 @@ export interface StyleOptions {
   faceless?: boolean;
   /** script-only reels: the narration voice id (Deepgram Aura) */
   voice?: string;
+  narrationScript?: string;
   /** stock B-roll from Pexels cut into the reel (needs PEXELS_API_KEY on the worker) */
   broll?: boolean;
   /** recorded takes: cut fillers, repeats and long pauses first (worker cleancut.py) */

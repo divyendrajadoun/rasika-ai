@@ -170,6 +170,7 @@ export function createEngine(root: HTMLElement, opts: EngineOptions): Engine {
     } satisfies Record<ColorToken, string>;
     segs = buildSegments(plan.videoModes);
     const ctx: BuildCtx = {
+      styleId: plan.style.id,
       C,
       stageHex: p.stage,
       images: assets.images,

@@ -4,7 +4,12 @@ Version `1`. Transport: Redis. Producer: Next.js (BullMQ-compatible plain list p
 Consumer: `apps/worker` (`BLPOP`). Status of record: Postgres `jobs` table (Phase 2);
 live updates: Redis pub/sub channel `rasika:progress:<job_id>` → Next.js SSE route.
 
-## Queue message (`LPUSH rasika:jobs <json>`)
+## Queue message (`RPUSH rasika:jobs <json>`)
+
+The web app submits new attempts at the tail. The worker uses LPUSH for the next stage
+of the current attempt. Per-stage queue and processing times are recorded in jobs.timings
+as queue_STAGE_sec and worker_STAGE_sec. Deploy the worker before the web app so it
+can protect shared files during deletion and reject superseded jobs.
 
 ```json
 {

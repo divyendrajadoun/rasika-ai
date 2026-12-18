@@ -160,6 +160,9 @@ export default async function ProjectPage({ params }: { params: Promise<{ id: st
             <ProgressView
               key={job?.id ?? "none"}
               projectId={project.id}
+              attempt={source || project.styleOptions.source === "clips" ||
+                project.styleOptions.source === "brief" || project.styleOptions.narrationScript
+                ? job?.id : undefined}
               initial={{
                 status: job?.status ?? project.status,
                 progress: job?.progress ?? 0,
@@ -352,9 +355,13 @@ export default async function ProjectPage({ params }: { params: Promise<{ id: st
             </form>
             <form action={deleteProject} className="flex-1">
               <input type="hidden" name="id" value={project.id} />
-              <button type="submit" className="button button-ghost w-full hover:text-[#ff8a66]">
-                Delete
+              <details>
+              <summary className="text-muted cursor-pointer hover:text-destructive">Delete</summary>
+              <p className="my-2 text-sm">Remove this project and its files permanently? Other projects keep their copies.</p>
+              <button type="submit" name="confirm" value="delete" className="button button-ghost text-destructive">
+                Delete permanently
               </button>
+            </details>
             </form>
           </div>
         </aside>

@@ -1,4 +1,4 @@
-import { and, eq } from "drizzle-orm";
+import { and, eq, isNull } from "drizzle-orm";
 import { z } from "zod";
 import { db, schema } from "@/db";
 import { requireApiUser } from "@/lib/auth";
@@ -16,10 +16,11 @@ type Ctx = { params: Promise<{ assetId: string }> };
 
 async function ownedAsset(userId: string, assetId: string) {
   const [a] = await db
-    .select()
+    .select({ asset: schema.assets })
     .from(schema.assets)
-    .where(and(eq(schema.assets.id, assetId), eq(schema.assets.userId, userId)));
-  return a ?? null;
+    .innerJoin(schema.projects, eq(schema.projects.id, schema.assets.projectId))
+    .where(and(eq(schema.assets.id, assetId), eq(schema.assets.userId, userId), isNull(schema.projects.deletedAt)));
+  return a?.asset ?? null;
 }
 
 /** GET ?uploadId=… → which parts S3 already holds (for resume). */

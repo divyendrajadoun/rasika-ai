@@ -31,6 +31,7 @@ export async function enqueueJob(
   msg: Omit<JobMessage, "v" | "enqueued_at" | "attempt"> & { attempt?: number },
 ) {
   const full: JobMessage = { v: 1, attempt: 1, enqueued_at: new Date().toISOString(), ...msg };
-  await redis().lpush(env.jobQueue, JSON.stringify(full));
+  // BLPOP consumes from the left. Keep new submissions FIFO and allow chained stages first.
+  await redis().rpush(env.jobQueue, JSON.stringify(full));
   return full;
 }

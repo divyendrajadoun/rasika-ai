@@ -233,6 +233,14 @@ export function StepUpload({
             {value?.durationSec ? ` · ${Math.round(value.durationSec)} s` : ""}
             {value?.width ? ` · ${value.width}×${value.height}` : ""}
           </p>
+          {value?.width && value.height && !isRef && Math.abs(value.width / value.height - 9 / 16) > 0.01 ? (
+            <p className="bg-raised mt-3 rounded-lg p-3 text-sm">
+              <strong>Check the vertical crop.</strong> About{" "}
+              {Math.round(100 * (1 - Math.min(value.width * 16 / (value.height * 9),
+                value.height * 9 / (value.width * 16))))}% of the picture falls outside the
+              9:16 frame. Keep faces and text near the centre.
+            </p>
+          ) : null}
           <div className="mt-4" aria-live="polite">
             {phase === "probing" && <p className="text-sm">Reading the file…</p>}
             {(phase === "uploading" || phase === "paused" || phase === "finishing") && (

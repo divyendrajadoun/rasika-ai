@@ -57,23 +57,30 @@ export async function submitUtr(fd: FormData) {
     .where(and(eq(schema.payments.id, id), eq(schema.payments.userId, user.id)));
   if (!order) redirect("/dashboard/credits");
   if (order.status !== "created") redirect(`/dashboard/credits/${id}`);
-  const [used] = await db
-    .select({ id: schema.payments.id })
-    .from(schema.payments)
-    .where(
-      and(
-        sql`${schema.payments.raw}->>'utr' = ${utr}`,
-        sql`${schema.payments.status} <> 'rejected'`,
-      ),
-    )
-    .limit(1);
-  if (used) back("This UTR has already been sent for another order.");
-  const raw = { ...(order.raw as OrderRaw), utr, submittedAt: new Date().toISOString() };
-  const [moved] = await db
-    .update(schema.payments)
-    .set({ status: "submitted", providerRef: utr, raw })
-    .where(and(eq(schema.payments.id, id), eq(schema.payments.status, "created")))
-    .returning({ id: schema.payments.id });
+  const moved = await db.transaction(async (tx) => {
+    // Two different orders can be submitted simultaneously with the same UTR.
+    await tx.execute(sql`select pg_advisory_xact_lock(hashtextextended(${utr}, 0))`);
+    const [used] = await tx
+      .select({ id: schema.payments.id })
+      .from(schema.payments)
+      .where(
+        and(
+          sql`${schema.payments.raw}->>'utr' = ${utr}`,
+          sql`${schema.payments.status} <> 'rejected'`,
+        ),
+      )
+      .limit(1);
+    if (used) return "duplicate";
+    const raw = { ...(order.raw as OrderRaw), utr, submittedAt: new Date().toISOString() };
+    const [moved] = await tx
+      .update(schema.payments)
+      .set({ status: "submitted", providerRef: utr, raw })
+      .where(and(eq(schema.payments.id, id), eq(schema.payments.status, "created")))
+      .returning({ id: schema.payments.id });
+    return moved;
+  });
+  if (moved === "duplicate") back("This UTR has already been sent for another order.");
+  const raw = order.raw as OrderRaw;
   if (moved) {
     await db.insert(schema.auditLog).values({
       userId: user.id,

@@ -30,6 +30,8 @@ def test_process_publishes_progress_for_valid_job(tmp_path) -> None:  # type: ig
     last = json.loads(fake.published[-1][1])
     assert last["status"] == "done" and last["progress"] == 100
     assert "elapsed_sec" in last["timings"]
+    assert last["timings"]["queue_render_final_sec"] >= 0
+    assert last["timings"]["worker_render_final_sec"] >= 0
 
 
 def test_process_drops_malformed_message(tmp_path) -> None:  # type: ignore[no-untyped-def]

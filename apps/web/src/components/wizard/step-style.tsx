@@ -366,8 +366,7 @@ export function StepStyle({
                 <span className="block font-semibold">Animated scenes</span>
                 <span className="text-muted-foreground text-[13px]">
                   Short animations drawn in code cut in on your key lines while you keep talking,
-                  like Animate anything, in this style&apos;s colours or a look you describe. Adds
-                  about 5 minutes.
+                  like Animate anything, in this style&apos;s colours or a look you describe. Allow extra rendering time.
                 </span>
               </span>
               <span className="flex items-center gap-3">

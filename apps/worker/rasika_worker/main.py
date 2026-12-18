@@ -12,6 +12,7 @@ import threading
 import time
 import traceback
 from collections.abc import Callable
+from datetime import UTC, datetime
 
 import redis
 import structlog
@@ -48,6 +49,8 @@ class Publisher:
         self._job_id = job_id
         self._project_id = project_id
         self._store = store
+        self.stage = ""
+        self.wait_sec = 0.0
         self._started = time.monotonic()
         self._last: tuple[JobStatus, int, str] | None = None
         self._last_at = time.monotonic()
@@ -88,7 +91,11 @@ class Publisher:
             status=status,
             progress=progress,
             message=message,
-            timings={"elapsed_sec": round(time.monotonic() - self._started, 3), **timings},
+            timings={
+                "elapsed_sec": round(time.monotonic() - self._started, 3),
+                **self.stage_times(),
+                **timings,
+            },
         )
         try:
             self._r.publish(f"rasika:progress:{self._job_id}", upd.model_dump_json())
@@ -99,6 +106,14 @@ class Publisher:
                 self._job_id, self._project_id, status, progress, message, upd.timings
             )
         self._last_at = time.monotonic()
+
+    def stage_times(self) -> dict[str, float]:
+        if not self.stage:
+            return {}
+        return {
+            f"queue_{self.stage}_sec": self.wait_sec,
+            f"worker_{self.stage}_sec": round(time.monotonic() - self._started, 3),
+        }
 
     def update(self, status: JobStatus, progress: int, message: str = "", **timings: float) -> None:
         key = (status, progress, message)
@@ -114,10 +129,19 @@ class Publisher:
         upd = ProgressUpdate(
             job_id=self._job_id, status=JobStatus.FAILED, progress=100, error=error
         )
-        self._r.publish(f"rasika:progress:{self._job_id}", upd.model_dump_json())
+        try:
+            self._r.publish(f"rasika:progress:{self._job_id}", upd.model_dump_json())
+        except Exception as exc:
+            log.warning("publish_failed", error=str(exc))
         if self._store:
             self._store.update(
-                self._job_id, self._project_id, JobStatus.FAILED, 100, "", {}, error=error
+                self._job_id,
+                self._project_id,
+                JobStatus.FAILED,
+                100,
+                "",
+                self.stage_times(),
+                error=error,
             )
         log.error("job_failed", job_id=self._job_id, error=error)
 
@@ -136,6 +160,7 @@ class Worker:
         )
         self.store = JobStore(settings.database_url)
         self._handlers = handlers
+        self._check_db = handlers is None
         self._stop = False
 
     @property
@@ -158,7 +183,22 @@ class Worker:
         except Exception as exc:  # malformed message: log and drop, never crash the loop
             log.error("bad_job_message", raw=raw[:500], error=str(exc))
             return
+        if self._check_db:
+            try:
+                if not self.store.runnable(job.project_id, job.job_id, job.type.value):
+                    log.info("skip_superseded_stage", job_id=job.job_id, stage=job.type)
+                    return
+            except Exception as exc:
+                log.warning("job_check_unavailable", error=str(exc))
+                self.redis.rpush(self.settings.job_queue, raw)
+                time.sleep(2)
+                return
         pub = Publisher(self.redis, job.job_id, job.project_id, self.store)
+        pub.stage = job.type.value
+        queued = job.enqueued_at
+        if queued.tzinfo is None:
+            queued = queued.replace(tzinfo=UTC)
+        pub.wait_sec = max(0.0, round((datetime.now(UTC) - queued).total_seconds(), 3))
         handler = self.handlers[job.type]
         t0 = time.monotonic()
         try:

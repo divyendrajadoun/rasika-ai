@@ -8,7 +8,7 @@ export const brand = {
   meaning: "Sanskrit: one who truly feels beauty, not just sees it.",
   tagline: "Your next Reel is one video away.",
   description:
-    "Upload a video of yourself talking. Rasika adds captions, big titles, your photos and sound effects, and gives you a finished Instagram Reel in minutes. English and Hindi. First Reel free.",
+    "Upload a video of yourself talking. Rasika adds captions, big titles, your photos and sound effects, and gives you a finished Instagram Reel. English and Hindi. First Reel free.",
   domain: "rasika.app",
   handle: "@rasika.app",
   email: "hello@rasika.app",

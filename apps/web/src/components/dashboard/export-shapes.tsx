@@ -77,7 +77,7 @@ export function ExportShapes({
       </ul>
       <p className="text-muted mt-2 text-[13px]">
         {busy
-          ? "Exporting… this takes about a minute; the page updates when it is ready."
+          ? "Exporting… this page updates when your download is ready."
           : "Reels, Shorts and TikTok take the 9:16 download above as it is."}
         {error && <span className="ml-2 text-[#ff8a66]">{error}</span>}
       </p>

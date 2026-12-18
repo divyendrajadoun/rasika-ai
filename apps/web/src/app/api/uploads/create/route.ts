@@ -1,4 +1,4 @@
-import { and, eq } from "drizzle-orm";
+import { and, eq, isNull } from "drizzle-orm";
 import { z } from "zod";
 import { db, schema } from "@/db";
 import { requireApiUser } from "@/lib/auth";
@@ -36,7 +36,7 @@ export async function POST(req: Request) {
     const [p] = await db
       .select({ id: schema.projects.id })
       .from(schema.projects)
-      .where(and(eq(schema.projects.id, projectId), eq(schema.projects.userId, user.id)));
+      .where(and(eq(schema.projects.id, projectId), eq(schema.projects.userId, user.id), isNull(schema.projects.deletedAt)));
     if (!p) return Response.json({ error: "Project not found" }, { status: 404 });
   } else {
     const [p] = await db

@@ -2,6 +2,8 @@
 
 import { useEffect, useRef, useState } from "react";
 import { useRouter } from "next/navigation";
+import { RETRY_AFTER_SEC } from "@/lib/recovery";
+import { brand } from "@/config/brand";
 import { retryEdit } from "@/app/dashboard/actions";
 import { STATUS_LABEL, useJobEvents } from "@/components/dashboard/status-pill";
 import { cn } from "@/lib/utils";
@@ -35,7 +37,7 @@ const ACTIVE = new Set([
 ]);
 
 /** No progress report for this long while a stage is active → offer a retry. */
-const STALE_AFTER_SEC = 120;
+const STALE_AFTER_SEC = RETRY_AFTER_SEC;
 
 /**
  * The live state of a render: the stage in words, the worker's last message, one progress bar in
@@ -43,19 +45,23 @@ const STALE_AFTER_SEC = 120;
  */
 export function ProgressView({
   projectId,
+  attempt,
   initial,
 }: {
   projectId: string;
+  attempt?: string;
   initial: { status: string; progress: number; message: string; updatedAt?: string | null };
 }) {
   const s = useJobEvents(projectId, initial);
   // a job that ends while the page is open: reload it, so the reel, edit and exports appear
   const router = useRouter();
-  const wasActive = useRef(ACTIVE.has(initial.status));
+  const previous = useRef(initial.status);
   useEffect(() => {
     const active = ACTIVE.has(s.status);
-    if (wasActive.current && !active) router.refresh();
-    wasActive.current = active;
+    // The worker has stored the playable preview before advancing to final render.
+    if ((ACTIVE.has(previous.current) && !active) ||
+        (previous.current !== s.status && s.status === "rendering_final")) router.refresh();
+    previous.current = s.status;
   }, [s.status, router]);
   const idx = stageIndex(s.status);
   const failed = s.status === "failed";
@@ -70,13 +76,19 @@ export function ProgressView({
         {ACTIVE.has(s.status) && <span className="text-xl font-medium tabular-nums">{s.progress}%</span>}
       </div>
       <p className="text-muted mt-1 text-[14px]">{s.message || STAGES[Math.floor(idx)]?.copy}</p>
-      {(stale || failed) && (
+      {(stale || failed) && !attempt && (
+        <a className="link mt-3 inline-block" href={`mailto:${brand.email}?subject=Edit%20${projectId}`}>
+          Contact support about this edit
+        </a>
+      )}
+      {(stale || failed) && attempt && (
         <form action={retryEdit} className="bg-raised mt-4 flex flex-wrap items-center gap-3 rounded-[6px] p-3 text-[14px]">
+          <input type="hidden" name="attempt" value={attempt} />
           <input type="hidden" name="id" value={projectId} />
           <span className="text-muted">
             {failed
-              ? "This run failed. Retrying starts again from the video check; nothing is charged twice."
-              : `No progress report for ${Math.round(staleFor / 60)} min. The worker may have been restarted.`}
+              ? "This run failed. Start again without spending another credit."
+              : `No progress report for ${Math.round(staleFor / 60)} min. Your edit may still be queued. Retrying replaces this attempt.`}
           </span>
           <button type="submit" className="button h-9 px-4 text-[14px]">
             Retry this edit
@@ -115,9 +127,11 @@ export function ProgressView({
           );
         })}
       </ol>
-      <p className="text-muted mt-5 text-[13px]">
-        You can close this page: your reel keeps rendering, and it will be here when you come back.
-      </p>
+      {ACTIVE.has(s.status) && (
+        <p className="text-muted mt-5 text-[13px]">
+          You can close this page. Return to Projects to check progress or download your Reel.
+        </p>
+      )}
     </section>
   );
 }

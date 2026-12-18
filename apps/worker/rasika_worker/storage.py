@@ -57,13 +57,19 @@ class Storage:
     def delete(self, key: str) -> None:
         self._client.delete_object(Bucket=self.bucket, Key=key)
 
-    def delete_prefix(self, prefix: str) -> int:
+    def delete_prefix(self, prefix: str, *, exclude: set[str] | None = None) -> int:
         n = 0
         paginator = self._client.get_paginator("list_objects_v2")
         for page in paginator.paginate(Bucket=self.bucket, Prefix=prefix):
-            keys = [{"Key": o["Key"]} for o in page.get("Contents", [])]
+            keys = [
+                {"Key": o["Key"]}
+                for o in page.get("Contents", [])
+                if not exclude or o["Key"] not in exclude
+            ]
             if keys:
-                self._client.delete_objects(Bucket=self.bucket, Delete={"Objects": keys})
+                response = self._client.delete_objects(Bucket=self.bucket, Delete={"Objects": keys})
+                if response.get("Errors"):
+                    raise RuntimeError("Storage reported incomplete deletion")
                 n += len(keys)
         return n
 

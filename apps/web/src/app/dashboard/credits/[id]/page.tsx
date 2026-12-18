@@ -1,4 +1,5 @@
 import type { Metadata } from "next";
+import { brand } from "@/config/brand";
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import { and, eq } from "drizzle-orm";
@@ -55,8 +56,12 @@ export default async function OrderPage({
           <p className="font-medium">Thanks! We&apos;re confirming your payment.</p>
           <p className="text-muted mt-1">
             UTR {raw.utr}. We match it against our bank statement, usually within a few hours, and
-            the credits appear on your account. You can close this page.
+            the credits appear on your account. You can close this page and return from Credits.
           </p>
+          <p className="mt-3 font-medium">Already paid? Please do not pay again.</p>
+          <a className="link mt-2 inline-block" href={`mailto:${brand.email}?subject=${encodeURIComponent("Payment check " + raw.ref)}`}>
+            Ask about this order
+          </a>
         </div>
       )}
       {order.status === "rejected" && (

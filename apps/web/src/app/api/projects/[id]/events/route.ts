@@ -1,4 +1,4 @@
-import { and, desc, eq } from "drizzle-orm";
+import { and, desc, eq, isNull } from "drizzle-orm";
 import { db, schema } from "@/db";
 import { requireApiUser } from "@/lib/auth";
 
@@ -22,7 +22,7 @@ export async function GET(req: Request, { params }: { params: Promise<{ id: stri
   const [project] = await db
     .select({ id: schema.projects.id })
     .from(schema.projects)
-    .where(and(eq(schema.projects.id, id), eq(schema.projects.userId, user.id)));
+    .where(and(eq(schema.projects.id, id), eq(schema.projects.userId, user.id), isNull(schema.projects.deletedAt)));
   if (!project) return new Response("Not found", { status: 404 });
 
   const enc = new TextEncoder();

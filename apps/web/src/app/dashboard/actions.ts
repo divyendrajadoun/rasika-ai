@@ -10,6 +10,7 @@ import { plans } from "@/config/pricing";
 import { requireUser } from "@/lib/auth";
 import { enqueueJob } from "@/lib/jobs/queue";
 import { deleteObject } from "@/lib/storage/s3";
+import { canRetry } from "@/lib/recovery";
 import { ACTIVE_STATUSES } from "@/lib/projects";
 import { briefKind } from "@/config/briefs";
 import { env } from "@/lib/env";
@@ -51,9 +52,19 @@ async function spendCredits(
 }
 
 /** Run a charging transaction; a UserError rolls it back and comes back as the message. */
-async function chargedTx(fn: (tx: Tx) => Promise<unknown>): Promise<string | null> {
+async function chargedTx(projectId: string, userId: string, fn: (tx: Tx) => Promise<unknown>): Promise<string | null> {
   try {
-    await db.transaction(fn);
+    await db.transaction(async (tx) => {
+      // Serialize all five submission modes before changing the draft or debiting it.
+      const [draft] = await tx.select({ status: schema.projects.status })
+        .from(schema.projects)
+        .where(and(eq(schema.projects.id, projectId), eq(schema.projects.userId, userId),
+          sql`${schema.projects.deletedAt} IS NULL`))
+        .for("update");
+      if (draft?.status !== "draft")
+        throw new UserError("This draft is no longer available. Check Projects for your edit.");
+      await fn(tx);
+    });
     return null;
   } catch (e) {
     if (e instanceof UserError) return e.message;
@@ -120,7 +131,7 @@ export async function createEdit(input: unknown): Promise<ActionResult> {
   if (user.credits < cost)
     return { ok: false, error: `This edit needs ${cost} credit(s); you have ${user.credits}.` };
 
-  const txError = await chargedTx(async (tx) => {
+  const txError = await chargedTx(w.projectId, user.id, async (tx) => {
     await tx
       .update(schema.projects)
       .set({
@@ -219,7 +230,7 @@ export async function createClipsEdit(input: unknown): Promise<ActionResult> {
     return { ok: false, error: `This edit needs ${cost} credit(s); you have ${user.credits}.` };
   const dropped = clips.filter((c) => !picked.includes(c.id));
 
-  const txError = await chargedTx(async (tx) => {
+  const txError = await chargedTx(w.projectId, user.id, async (tx) => {
     await tx
       .update(schema.projects)
       .set({
@@ -330,7 +341,7 @@ export async function createScriptEdit(input: unknown): Promise<ActionResult> {
   if (user.credits < cost)
     return { ok: false, error: `This edit needs ${cost} credit(s); you have ${user.credits}.` };
 
-  const txError = await chargedTx(async (tx) => {
+  const txError = await chargedTx(w.projectId, user.id, async (tx) => {
     await tx
       .update(schema.projects)
       .set({
@@ -342,6 +353,7 @@ export async function createScriptEdit(input: unknown): Promise<ActionResult> {
           ...w.options,
           language: "en",
           source: "script",
+          narrationScript: w.script,
           faceless: true,
           voice: w.voice,
         },
@@ -479,7 +491,7 @@ export async function createBriefEdit(input: unknown): Promise<ActionResult> {
     ...(w.voice ? { voice: w.voice } : {}),
   };
 
-  const txError = await chargedTx(async (tx) => {
+  const txError = await chargedTx(w.projectId, user.id, async (tx) => {
     await tx
       .update(schema.projects)
       .set({
@@ -575,7 +587,7 @@ export async function createPresenterEdit(input: unknown): Promise<ActionResult>
   if (user.credits < cost)
     return { ok: false, error: `This edit needs ${cost} credit(s); you have ${user.credits}.` };
 
-  const txError = await chargedTx(async (tx) => {
+  const txError = await chargedTx(w.projectId, user.id, async (tx) => {
     await tx
       .update(schema.projects)
       .set({
@@ -647,13 +659,21 @@ export async function createPresenterEdit(input: unknown): Promise<ActionResult>
 export async function deleteProject(formData: FormData) {
   const user = await requireUser();
   const id = String(formData.get("id") ?? "");
-  await db
-    .update(schema.projects)
-    .set({ deletedAt: schema.now, status: "canceled" })
-    .where(and(eq(schema.projects.id, id), eq(schema.projects.userId, user.id)));
-  await db
-    .insert(schema.auditLog)
-    .values({ userId: user.id, action: "project.delete", entity: "project", entityId: id });
+  if (formData.get("confirm") !== "delete") return;
+  await db.transaction(async (tx) => {
+    const [project] = await tx.update(schema.projects)
+      .set({ deletedAt: schema.now, status: "canceled", updatedAt: schema.now })
+      .where(and(eq(schema.projects.id, id), eq(schema.projects.userId, user.id),
+        sql`${schema.projects.deletedAt} IS NULL`)).returning({ id: schema.projects.id });
+    if (!project) return;
+    const [cleanup] = await tx.insert(schema.jobs)
+      .values({ projectId: id, userId: user.id, status: "uploaded", type: "cleanup" })
+      .returning({ id: schema.jobs.id });
+    await tx.insert(schema.auditLog)
+      .values({ userId: user.id, action: "project.delete", entity: "project", entityId: id });
+    await enqueueJob({ job_id: cleanup!.id, project_id: id, user_id: user.id,
+      type: "cleanup", payload: { keep_outputs: false, deleted_project: true } });
+  });
   revalidatePath("/dashboard");
   redirect("/dashboard");
 }
@@ -661,13 +681,12 @@ export async function deleteProject(formData: FormData) {
 export async function duplicateProject(formData: FormData) {
   const user = await requireUser();
   const id = String(formData.get("id") ?? "");
-  const [p] = await db
-    .select()
-    .from(schema.projects)
-    .where(and(eq(schema.projects.id, id), eq(schema.projects.userId, user.id)));
-  if (!p) redirect("/dashboard");
-  const assets = await db.select().from(schema.assets).where(eq(schema.assets.projectId, id));
   const newId = await db.transaction(async (tx) => {
+    const [p] = await tx.select().from(schema.projects)
+      .where(and(eq(schema.projects.id, id), eq(schema.projects.userId, user.id)))
+      .for("share");
+    if (!p || p.deletedAt) redirect("/dashboard");
+    const assets = await tx.select().from(schema.assets).where(eq(schema.assets.projectId, id));
     const [n] = await tx
       .insert(schema.projects)
       .values({
@@ -706,76 +725,46 @@ export async function duplicateProject(formData: FormData) {
 export async function retryEdit(formData: FormData) {
   const user = await requireUser();
   const id = String(formData.get("id") ?? "");
-  const [project] = await db
-    .select()
-    .from(schema.projects)
-    .where(and(eq(schema.projects.id, id), eq(schema.projects.userId, user.id)));
-  if (!project) return;
-  const [source] = await db
-    .select()
-    .from(schema.assets)
-    .where(and(eq(schema.assets.projectId, id), eq(schema.assets.kind, "source_video")));
+  const expected = String(formData.get("attempt") ?? "");
   const plan = plans.find((p) => p.id === user.plan) ?? plans[0]!;
-  // no video yet: the clips were never joined, or a film from a brief (a topic, a post) was
-  // never composed; start again from that step (both read what they need from the project)
-  const first =
-    project.styleOptions.source === "clips"
-      ? "assemble"
-      : project.styleOptions.source === "brief"
-        ? "compose"
-        : null;
-  if (!source && first) {
-    const [job] = await db
-      .insert(schema.jobs)
-      .values({ projectId: id, userId: user.id, type: first, status: "uploaded" })
-      .returning();
-    await db
-      .update(schema.projects)
-      .set({ status: "uploaded", updatedAt: schema.now })
+  await db.transaction(async (tx) => {
+    const [project] = await tx.select().from(schema.projects)
+      .where(and(eq(schema.projects.id, id), eq(schema.projects.userId, user.id)))
+      .for("update");
+    if (!project || project.deletedAt || project.status === "canceled") return;
+    const [last] = await tx.select().from(schema.jobs)
+      .where(eq(schema.jobs.projectId, id)).orderBy(desc(schema.jobs.createdAt))
+      .limit(1).for("update");
+    if (!last || !canRetry(last, expected)) return;
+    const [source] = await tx.select().from(schema.assets)
+      .where(and(eq(schema.assets.projectId, id), eq(schema.assets.kind, "source_video")))
+      .orderBy(desc(schema.assets.createdAt)).limit(1);
+    const opts = project.styleOptions;
+    const type = source ? "probe" : opts.source === "clips" ? "assemble"
+      : opts.source === "brief" ? "compose"
+      : opts.source === "script" && opts.narrationScript ? "synth" : null;
+    if (!type) return;
+    if (last.status !== "failed") {
+      await tx.update(schema.jobs).set({ status: "canceled", updatedAt: schema.now,
+        message: "Replaced by a newer attempt" }).where(eq(schema.jobs.id, last.id));
+    }
+    const [job] = await tx.insert(schema.jobs)
+      .values({ projectId: id, userId: user.id, type, status: "uploaded",
+        message: "Queued", attempt: last.attempt + 1 }).returning();
+    await tx.update(schema.projects).set({ status: "uploaded", updatedAt: schema.now })
       .where(eq(schema.projects.id, id));
-    await db.insert(schema.auditLog).values({
-      userId: user.id,
-      action: "project.retry",
-      entity: "project",
-      entityId: id,
-      meta: { job: job!.id, from: first },
+    await tx.insert(schema.auditLog).values({
+      userId: user.id, action: "project.retry", entity: "project", entityId: id,
+      meta: { job: job!.id, previous: last.id, from: type },
     });
     await enqueueJob({
-      job_id: job!.id,
-      project_id: id,
-      user_id: user.id,
-      type: first,
-      payload: { language_hint: project.styleOptions.language, max_duration_sec: plan.maxSeconds },
+      job_id: job!.id, project_id: id, user_id: user.id, type, attempt: job!.attempt,
+      payload: {
+        ...(source ? { source_key: source.storageKey } : {}),
+        ...(type === "synth" ? { script: opts.narrationScript, voice: opts.voice } : {}),
+        language_hint: opts.language, max_duration_sec: plan.maxSeconds,
+      },
     });
-    revalidatePath(`/dashboard/p/${id}`);
-    return;
-  }
-  if (!source) return;
-  const [job] = await db
-    .insert(schema.jobs)
-    .values({ projectId: id, userId: user.id, type: "probe", status: "uploaded" })
-    .returning();
-  await db
-    .update(schema.projects)
-    .set({ status: "uploaded", updatedAt: schema.now })
-    .where(eq(schema.projects.id, id));
-  await db.insert(schema.auditLog).values({
-    userId: user.id,
-    action: "project.retry",
-    entity: "project",
-    entityId: id,
-    meta: { job: job!.id },
-  });
-  await enqueueJob({
-    job_id: job!.id,
-    project_id: id,
-    user_id: user.id,
-    type: "probe",
-    payload: {
-      source_key: source.storageKey,
-      language_hint: project.styleOptions.language,
-      max_duration_sec: plan.maxSeconds,
-    },
   });
   revalidatePath(`/dashboard/p/${id}`);
 }
@@ -827,10 +816,12 @@ export async function recutEdit(input: unknown): Promise<ActionResult> {
       ),
     );
   if (!t) return { ok: false, error: "That transcript is gone; reload the page" };
+  // The worker changes jobs.type at each stage. Audit events keep the initial operation.
   const [{ n } = { n: 0 }] = await db
     .select({ n: sql<number>`count(*)::int` })
-    .from(schema.jobs)
-    .where(and(eq(schema.jobs.projectId, r.projectId), eq(schema.jobs.type, "recut")));
+    .from(schema.auditLog)
+    .where(and(eq(schema.auditLog.entityId, r.projectId),
+      inArray(schema.auditLog.action, ["project.recut", "project.reassemble"])));
   if (n >= MAX_FREE_RECUTS)
     return {
       ok: false,
@@ -1175,14 +1166,13 @@ export async function reassembleClips(input: unknown): Promise<ActionResult> {
   const have = new Set(clips.map((c) => c.id));
   const order = [...new Set(r.order)].filter((id) => have.has(id));
   if (!order.length) return { ok: false, error: "Keep at least one clip" };
+  // The worker changes jobs.type at each stage. Audit events keep the initial operation.
   const [{ n } = { n: 0 }] = await db
     .select({ n: sql<number>`count(*)::int` })
-    .from(schema.jobs)
-    .where(
-      and(eq(schema.jobs.projectId, r.projectId), inArray(schema.jobs.type, ["recut", "assemble"])),
-    );
-  // the first assemble made the reel; it is not a re-edit
-  if (n - 1 >= MAX_FREE_RECUTS)
+    .from(schema.auditLog)
+    .where(and(eq(schema.auditLog.entityId, r.projectId),
+      inArray(schema.auditLog.action, ["project.recut", "project.reassemble"])));
+  if (n >= MAX_FREE_RECUTS)
     return {
       ok: false,
       error: `Each reel includes ${MAX_FREE_RECUTS} re-edits; start a new edit for more.`,

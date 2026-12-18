@@ -19,8 +19,7 @@ export default async function DashboardPage() {
         <div className="max-w-xl">
           <h1 className="text-2xl font-semibold leading-tight tracking-[-0.02em]">No edits yet</h1>
           <p className="text-muted mt-2">
-            Upload a talking reel, or paste a script, and the first preview is back in about a
-            minute.
+            Upload a phone video or paste a script. Your preview will appear here.
           </p>
           <div className="bg-surface mt-8 rounded-[8px] p-6">
             <p className="font-medium">Your first reel is free.</p>

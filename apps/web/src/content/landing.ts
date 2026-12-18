@@ -26,10 +26,10 @@ export const hero = {
   hindiLines: ["एक वीडियो रिकॉर्ड करो।", "प्रो रील पाओ।"],
   /** The three live controls on the sentence (the product's own: style, caption timing, language). */
   chips: { style: "Style", captions: "Caption timing", hindi: "Language" },
-  sub: "Film yourself talking on your phone and upload it. Rasika adds the captions, big titles, your photos and sound effects, and hands you a finished Instagram Reel in minutes. No editing skills needed.",
+  sub: "Upload a phone video. Rasika adds captions, titles and sound, and shows your photos when you mention them.",
   primary: { label: "Make my free Reel", href: "/dashboard/new" },
   secondary: { label: "Watch a real before / after", href: "#before-after" },
-  trust: ["First Reel free", "No editing skills", "English & Hindi", "Ready in minutes"],
+  trust: ["Free up to 60 seconds", "English & Hindi", "No card needed"],
   demo: {
     after: "/demo/after.mp4",
     afterPoster: "/demo/after-poster.webp",
@@ -49,11 +49,11 @@ export const beforeAfter = {
 export const howItWorks = {
   kicker: "How it works",
   title: "You talk. Rasika does the rest.",
-  sub: "Six steps, about four minutes. You only do step one.",
+  sub: "Start with one phone video. Review your Reel before you download it.",
   steps: [
     {
       title: "Upload your video",
-      body: "Any video of you talking, straight from your phone, up to 3 minutes. If the internet drops, the upload carries on.",
+      body: "Use up to 60 seconds free or up to 3 minutes with paid credits. If the internet drops, the upload carries on.",
     },
     {
       title: "Rasika listens",
@@ -69,7 +69,7 @@ export const howItWorks = {
     },
     {
       title: "Check the preview",
-      body: "A quick preview arrives in about a minute. Want to change a title or move a photo? Tap the word and fix it.",
+      body: "Follow your progress in Projects. Want to change a title or move a photo? Tap the word and fix it.",
     },
     {
       title: "Download and post",
@@ -85,7 +85,7 @@ export const features = {
     {
       id: "poster",
       title: "Big bold titles",
-      body: "Your main point appears as a big headline above your head, never covering your face. Always a full sentence, never a cut-off fragment.",
+      body: "Your main point becomes a headline. You can check its placement in the preview.",
     },
     {
       id: "captions",
@@ -120,7 +120,7 @@ export const features = {
     {
       id: "hindi",
       title: "Hindi, English or Hinglish",
-      body: "Rasika recognises your language and checks it. Hindi words appear in Hindi script on screen, never in English letters.",
+      body: "Hindi captions use Devanagari. Check names and spellings in the preview.",
     },
   ],
 };
@@ -142,7 +142,7 @@ export const pricing = {
   oneOff: "one-off",
   startFree: "Make my free Reel",
   buy: "Buy",
-  note: "1 Reel = a finished Reel up to 90 seconds (longer ones count as 2). Paid Reels can run up to 3 minutes, in full HD (1080 × 1920) with no watermark. Pay by UPI from any app. Credits are added once we confirm the payment, usually within a few hours, and they never expire.",
+  note: "One standard paid Reel uses 1 credit up to 90 seconds or 2 credits for longer videos. Optional animations can cost extra. Check the total before creating. Paid Reels can run up to 3 minutes, in full HD (1080 × 1920) with no watermark. Pay by UPI from any app. Credits are added once we confirm the payment, usually within a few hours, and they never expire.",
 };
 
 export const faq = {
@@ -162,15 +162,15 @@ export const faq = {
     },
     {
       q: "Which languages work?",
-      a: "English, Hindi and Hinglish. Rasika detects your language and double-checks it, so Hindi never gets mangled into English (or the other way round). Hindi words appear in Hindi script on screen.",
+      a: "English, Hindi and Hinglish. Hindi captions use Devanagari. You can correct names, numbers and mixed-language phrases before downloading.",
     },
     {
       q: "How long does it take?",
-      a: "A quick preview arrives in about a minute. A finished 90-second Reel is usually ready in under four minutes. You can make changes in the browser and render again.",
+      a: "Follow your progress in Projects. Timing depends on the queue, length and effects. Matching a reference can take longer. You can make changes in the browser and render again.",
     },
     {
       q: "Do you keep my videos?",
-      a: "Your videos and Reels are kept for 30 days so you can re-edit them, then deleted. You can delete a project yourself at any time.",
+      a: "We keep your uploads and Reels for re-editing until you delete the project. Deleting removes it from your dashboard immediately. See Privacy for how to request complete account deletion.",
     },
     {
       q: "Can I use the Reels for my business?",
@@ -188,7 +188,7 @@ export const finalCta = {
   /** The closing line as two authored lines. */
   lines: ["Your next Reel is", "one video away."],
   sub: "Your first Reel is free. No card needed.",
-  after: "Sign in, upload your video, and see the first preview in about a minute.",
+  after: "Sign in and upload your video. Track the preview in Projects.",
   dialogTitle: "Name your Reel",
   dialogExample: "Balcony walkthrough, Tuesday",
   cta: { label: "Make my first Reel", href: "/dashboard/new" },

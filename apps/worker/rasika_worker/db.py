@@ -43,6 +43,31 @@ class JobStore:
                 self._warned = True
             return None
 
+    def runnable(self, project_id: str, job_id: str, stage: str) -> bool:
+        """Wait out a web submission transaction before reading the newly inserted job."""
+        conn = self._connect()
+        if conn is None:
+            raise ConnectionError("Job state unavailable")
+        with conn.transaction(), conn.cursor() as cur:
+            cur.execute(
+                "SELECT deleted_at FROM projects WHERE id = %s::uuid FOR SHARE", (project_id,)
+            )
+            project = cur.fetchone()
+            if not project or (project[0] is not None and stage != "cleanup"):
+                return False
+            cur.execute(
+                """SELECT id::text, type, status FROM jobs WHERE project_id = %s::uuid
+                   ORDER BY created_at DESC LIMIT 1""",
+                (project_id,),
+            )
+            job = cur.fetchone()
+            return bool(
+                job
+                and job[0] == job_id
+                and job[1] == stage
+                and job[2] not in ("done", "failed", "canceled")
+            )
+
     def update(
         self,
         job_id: str,
@@ -58,19 +83,28 @@ class JobStore:
             if conn is None:
                 return
             try:
-                with conn.cursor() as cur:
+                with conn.transaction(), conn.cursor() as cur:
+                    # Match the retry action's lock order, project then job.
+                    cur.execute(
+                        "SELECT id FROM projects WHERE id = %s::uuid FOR UPDATE", (project_id,)
+                    )
                     cur.execute(
                         """
                         UPDATE jobs
                            SET status = %s, progress = %s, message = %s, error = %s,
                                timings = timings || %s::jsonb, updated_at = now()
-                         WHERE id = %s::uuid
+                         WHERE id = %s::uuid AND status NOT IN ('canceled', 'failed', 'done')
                         """,
                         (status.value, progress, message, error, json.dumps(timings), job_id),
                     )
+                    if not cur.rowcount:
+                        return
                     cur.execute(
-                        "UPDATE projects SET status = %s, updated_at = now() WHERE id = %s::uuid",
-                        (status.value, project_id),
+                        """UPDATE projects SET status = %s, updated_at = now()
+                           WHERE id = %s::uuid AND deleted_at IS NULL
+                             AND %s::uuid = (SELECT id FROM jobs WHERE project_id = projects.id
+                                              ORDER BY created_at DESC LIMIT 1)""",
+                        (status.value, project_id, job_id),
                     )
                 return
             except Exception as exc:
@@ -101,6 +135,9 @@ class Repo:
         sent once more. Only when the connection is dead: the statement never reached the server."""
         for attempt in (0, 1):
             conn = self.conn()
+            in_transaction = getattr(conn, "info", None) is not None and (
+                conn.info.transaction_status == psycopg.pq.TransactionStatus.INTRANS
+            )
             try:
                 with conn.cursor() as cur:
                     cur.execute(sql, params)
@@ -111,7 +148,7 @@ class Repo:
                         return [dict(r) for r in cur.fetchall()]
                     return None
             except psycopg.OperationalError as exc:
-                if attempt or not (conn.broken or conn.closed):
+                if in_transaction or attempt or not (conn.broken or conn.closed):
                     raise
                 log.warning("db_reconnect", error=str(exc))
                 with contextlib.suppress(Exception):

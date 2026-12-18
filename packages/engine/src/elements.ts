@@ -60,6 +60,7 @@ export interface Item {
 }
 
 export interface BuildCtx {
+  styleId?: string;
   C: Colors;
   stageHex: string;
   images: Record<string, string>;
@@ -559,6 +560,32 @@ export function buildElement(el: PlanElement, ctx: BuildCtx): Item[] {
     }
 
     case "chips": {
+      // Keep the validator's 600px chip footprint. All motion is a function of edit time,
+      // so backward seeking and a frame rendered in isolation show the same active point.
+      if (ctx.styleId === "build-answer" && el.items.length === 3 &&
+          el.items.every((c, i) => c.at < el.t1 - el.t0 && (!i || c.at > el.items[i - 1]!.at))) {
+        const h = Math.floor(el.size * 1.3 + 12);
+        const cards = el.items.map((c, i) =>
+          `<div class="lesson" style="display:flex;align-items:center;gap:18px;width:600px;height:${h}px;border-radius:14px;overflow:hidden;padding:0 18px;box-sizing:border-box">
+            <span class="in" style="font-size:${Math.min(38, h * 0.48)}px;font-weight:700">0${i + 1}</span>
+            <span class="dv" style="white-space:nowrap;font-size:${Math.min(el.size, Math.floor(455 / graphemes(c.text).length))}px">${esc(c.text)}</span>
+          </div>`
+        ).join("");
+        const html = `<div style="position:absolute;display:grid;gap:6px;left:${el.x}px;top:${el.y}px">${cards}</div>`;
+        return [X(ctx, el.t0, el.t1, html, "fade", {
+          fn: (node, a) => {
+            node.querySelectorAll<HTMLElement>(".lesson").forEach((card, i) => {
+              const at = el.items[i]!.at;
+              const enter = prog(a, at, at + 0.26, E.outCubic);
+              const current = a >= at && a < (el.items[i + 1]?.at ?? Infinity);
+              card.style.backgroundColor = current ? "#143f33" : "#e2f2e8";
+              card.style.color = current ? "#ffffff" : "#143f33";
+              card.style.opacity = String(enter);
+              card.style.transform = `translateY(${(1 - enter) * 12}px)`;
+            });
+          },
+        })];
+      }
       const html =
         `<div style="position:absolute;left:${el.x}px;top:${el.y}px">` +
         el.items

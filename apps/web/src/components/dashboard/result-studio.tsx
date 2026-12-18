@@ -261,9 +261,21 @@ export function ResultStudio({
         <div className="flex flex-wrap items-center justify-between gap-3">
           <h2 className="text-2xl font-semibold tracking-tight">Your reel</h2>
           <a download href={output} className="button">
-            Download final MP4
+            {busy ? "Download previous MP4" : "Download final MP4"}
           </a>
         </div>
+        {source && (view === "final" || view === "original") && (
+          <div className="bg-raised flex rounded-xl p-1" role="group" aria-label="Compare this moment">
+            {(["original", "final"] as const).map((mode) => (
+              <button key={mode} type="button" aria-pressed={view === mode}
+                disabled={making} onClick={() => switchView(mode)}
+                className={`flex-1 rounded-lg px-3 py-2 text-sm font-semibold ${view === mode ? "bg-surface shadow-sm" : "text-muted"}`}>
+                {mode === "original" ? "Before" : "After"}
+              </button>
+            ))}
+          </div>
+        )}
+        {busy && <p className="text-muted text-sm">Your last export stays available while the new version renders.</p>}
         {view === "original" && (
           <p>Source playback uses the same timestamp. Cuts may shift the spoken line.</p>
         )}

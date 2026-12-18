@@ -58,7 +58,10 @@ function Sample({
           videoModes: [{ t: 0, mode }],
           captions: { enabled: captions },
           sfx: {},
-          elements: [
+          elements: style.id === "build-answer" ? [{
+            id: "lesson", type: "chips", x: 240, y: 180, size: 58, t0: 0, t1: 4.9,
+            items: ["Light", "Sound", "Framing"].map((text, i) => ({ text, at: i * 1.4 })),
+          }] : [
             {
               id: "headline",
               type: "posterText",
@@ -252,7 +255,7 @@ export function LookPreview({
             );
           })}
         </div>
-        {src && own && style.id !== "two-scripts" && (
+        {src && own && style.id !== "two-scripts" && style.id !== "build-answer" && (
           <input
             className="input mt-3"
             aria-label="Sample headline"

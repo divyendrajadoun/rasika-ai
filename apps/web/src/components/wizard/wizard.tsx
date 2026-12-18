@@ -1,6 +1,7 @@
 "use client";
 
 import { saveKit, forgetKit, type Kit } from "@/app/dashboard/kits";
+import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { safeAction } from "@/lib/safe-action";
 import { useEffect, useMemo, useState, useTransition } from "react";
@@ -255,7 +256,7 @@ export function Wizard({
           : (draft.upload?.durationSec ?? null);
   const cost =
     (duration ? creditCost(Math.max(1, duration)) : 1) +
-    animatedCost(draft.photos, aiImagesEnabled ? (draft.ai ?? defaultAiImages) : undefined);
+    (draft.mode === "brief" ? 0 : animatedCost(draft.photos, aiImagesEnabled ? (draft.ai ?? defaultAiImages) : undefined));
   const tooLong = duration !== null && duration > maxSeconds;
   const canNext = useMemo(() => {
     if (stepId === "source") return draft.mode !== "presenter" || presenterEnabled;
@@ -1006,6 +1007,24 @@ export function Wizard({
         </p>
       )}
 
+      {draft.step === steps.length - 1 && (
+        <section className="bg-surface mt-6 rounded-xl p-4 text-sm" aria-label="Review your edit">
+          <h2 className="font-semibold">Before you create</h2>
+          <p className="mt-2">Vertical Reel (9:16) {duration ? ` / ${Math.ceil(duration)}s estimated` : ""}</p>
+          <p className="mt-1">
+            {credits >= UNLIMITED_CREDITS ? "Included in your unlimited account." :
+              `${cost} credit${cost === 1 ? "" : "s"} including selected extras. ${credits >= cost ? `${credits - cost} remaining after submission.` : "You need more credits."}`}
+          </p>
+          <p className="text-muted mt-2">
+            {draft.mode === "reference" ? "Matching a reference can take longer. " : ""}
+            You can leave after submitting and return to Projects.
+          </p>
+          {credits < cost && <Link className="link mt-2 inline-block" href="/dashboard/credits">
+            View credit packs / manual UPI confirmation usually takes a few hours
+          </Link>}
+        </section>
+      )}
+
       <div className="sticky bottom-[92px] z-20 mt-8 sm:bottom-4">
         <div
           data-glass="panel"
@@ -1030,7 +1049,7 @@ export function Wizard({
                   : "Continue"}
             </button>
           ) : (
-            <div className="flex items-center gap-4">
+            <div className="flex flex-wrap items-center gap-4">
               <span className="text-muted-foreground hidden max-w-[26ch] text-[12px] leading-snug md:inline">
                 By creating, you confirm this footage is yours or you have permission to use it.
               </span>

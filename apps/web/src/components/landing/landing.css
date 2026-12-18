@@ -1794,3 +1794,14 @@
     transform: translateY(14px);
   }
 }
+
+@media (max-width: 759px) {
+  .lp-hero { padding-top: 96px; }
+  .lp-hero-copy { gap: 14px; }
+  .lp-hero .lp-sub { font-size: 16px; line-height: 1.4; }
+  .lp-hero .lp-ctas { align-items: center; gap: 8px; }
+  .lp-hero .lp-cta-main { background: #ffd078; color: #36101a; }
+  .lp-hero .lp-cta-ghost { background: transparent; border: 0; height: 36px; font-size: 14px; }
+  .lp-hero .lp-foot { color: #f3dabe; }
+  .lp-hero .lp-cf { margin-top: 22px; }
+}

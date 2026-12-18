@@ -59,9 +59,13 @@ export function ProjectCard({ project: p }: { project: Project }) {
           </Link>
           <form action={deleteProject} className="ml-auto hidden sm:block">
             <input type="hidden" name="id" value={p.id} />
-            <button type="submit" className="link text-muted hover:text-destructive">
-              Delete
-            </button>
+            <details>
+              <summary className="text-muted cursor-pointer hover:text-destructive">Delete</summary>
+              <p className="my-2 text-sm">Remove this project and its files permanently? Other projects keep their copies.</p>
+              <button type="submit" name="confirm" value="delete" className="button button-ghost text-destructive">
+                Delete permanently
+              </button>
+            </details>
           </form>
         </div>
       </div>

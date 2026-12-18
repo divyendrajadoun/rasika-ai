@@ -152,20 +152,36 @@ class Pipeline:
         replace: bool = True,
         asset_id: str | None = None,
     ) -> str:
-        if replace:
-            for old_key in self.repo.replace_assets(job.project_id, kind):
-                if old_key != key:
-                    try:
-                        self.storage.delete(old_key)
-                    except Exception as exc:  # best effort
-                        log.warning("delete_failed", key=old_key, error=str(exc))
         if kind == "output_1080":
             meta = {**(meta or {}), **self._qa(job, src, key)}
         mime = mimetypes.guess_type(src.name)[0] or "application/octet-stream"
         size = self.storage.upload(src, key, mime)
-        return self.repo.insert_asset(
-            job.project_id, job.user_id, kind, key, src.name, mime, size, meta, asset_id
-        )
+        # Publish metadata only after the file is complete. Keep previous downloads on
+        # upload failure, and never let a superseded render replace the current one.
+        with self.repo.conn().transaction():
+            project = self.repo.one(
+                "SELECT deleted_at FROM projects WHERE id = %s::uuid FOR UPDATE", (job.project_id,)
+            )
+            current = self.repo.one(
+                "SELECT id FROM jobs WHERE project_id = %s::uuid ORDER BY created_at DESC LIMIT 1",
+                (job.project_id,),
+            )
+            if (not project or project["deleted_at"] or not current
+                    or str(current["id"]) != job.job_id):
+                raise PipelineError("This edit has been superseded.")
+            old_keys = self.repo.replace_assets(job.project_id, kind) if replace else []
+            saved = self.repo.insert_asset(
+                job.project_id, job.user_id, kind, key, src.name, mime, size, meta, asset_id
+            )
+        for old_key in set(old_keys) - {key}:
+            try:
+                if not self.repo.one(
+                    "SELECT 1 FROM assets WHERE storage_key = %s LIMIT 1", (old_key,)
+                ):
+                    self.storage.delete(old_key)
+            except Exception as exc:
+                log.warning("delete_failed", key=old_key, error=str(exc))
+        return saved
 
     def _qa(self, job: JobMessage, reel: Path, key: str) -> dict[str, Any]:
         """The finished reel measured (qa.py) for the admin page: {"qa": report}, its contact sheet
@@ -3544,21 +3560,56 @@ class Pipeline:
     # ── 7.7 cleanup ──
     def cleanup(self, job: JobMessage, pub: Publisher) -> None:
         keep_outputs = bool(job.payload.get("keep_outputs", True))
+        deleted = bool(job.payload.get("deleted_project"))
+        if deleted:
+            project = self.repo.project(job.project_id)
+            if not project or not project["deleted_at"] or str(project["user_id"]) != job.user_id:
+                raise PipelineError("Project deletion was not confirmed")
         work = self.s.work_dir / job.project_id
-        shutil.rmtree(work, ignore_errors=True)
+        if work.exists():
+            shutil.rmtree(work)
         prefix = project_prefix(job.user_id, job.project_id)
         removed = 0
+        failures = 0
         for a in self.repo.assets(job.project_id):
             if keep_outputs and a["kind"] in ("output_1080", "output_720", "thumbnail"):
                 continue
-            try:
-                self.storage.delete(a["storage_key"])
-                removed += 1
-            except Exception as exc:
-                log.warning("delete_failed", key=a["storage_key"], error=str(exc))
+            # Duplicates may refer to the same object, even outside their own prefix.
+            shared = self.repo.one(
+                "SELECT 1 FROM assets WHERE storage_key = %s AND project_id <> %s::uuid LIMIT 1",
+                (a["storage_key"], job.project_id),
+            )
+            if not shared:
+                for attempt in range(3):
+                    try:
+                        self.storage.delete(a["storage_key"])
+                        removed += 1
+                        break
+                    except Exception as exc:
+                        log.warning("delete_failed", asset=str(a["id"]), error=str(exc))
+                        if attempt < 2:
+                            time.sleep(0.25 * (attempt + 1))
+                else:
+                    failures += 1
+                    continue  # retain the key for a subsequent cleanup attempt
             self.repo.exec("DELETE FROM assets WHERE id = %s::uuid", (a["id"],))
+        if failures:
+            raise PipelineError(f"Could not remove {failures} files. Cleanup needs a retry.")
         if not keep_outputs:
-            removed += self.storage.delete_prefix(prefix + "/")
+            protected = self.repo.all(
+                "SELECT storage_key FROM assets WHERE storage_key LIKE %s", (prefix + "/%",)
+            )
+            removed += self.storage.delete_prefix(
+                prefix + "/", exclude={a["storage_key"] for a in protected}
+            )
+            if deleted:
+                self.repo.exec("DELETE FROM transcripts WHERE project_id = %s::uuid", (job.project_id,))
+                self.repo.exec("DELETE FROM edit_plans WHERE project_id = %s::uuid", (job.project_id,))
+                self.repo.exec(
+                    """UPDATE projects SET title = 'Deleted project', style_text = NULL,
+                       style_options = '{}'::jsonb, brand = '{}'::jsonb, thumbnail_asset_id = NULL
+                       WHERE id = %s::uuid AND deleted_at IS NOT NULL""", (job.project_id,)
+                )
         pub.update(
             JobStatus.DONE,
             100,
