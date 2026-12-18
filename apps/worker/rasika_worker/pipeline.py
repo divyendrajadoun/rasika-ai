@@ -166,8 +166,12 @@ class Pipeline:
                 "SELECT id FROM jobs WHERE project_id = %s::uuid ORDER BY created_at DESC LIMIT 1",
                 (job.project_id,),
             )
-            if (not project or project["deleted_at"] or not current
-                    or str(current["id"]) != job.job_id):
+            if (
+                not project
+                or project["deleted_at"]
+                or not current
+                or str(current["id"]) != job.job_id
+            ):
                 raise PipelineError("This edit has been superseded.")
             old_keys = self.repo.replace_assets(job.project_id, kind) if replace else []
             saved = self.repo.insert_asset(
@@ -3603,12 +3607,17 @@ class Pipeline:
                 prefix + "/", exclude={a["storage_key"] for a in protected}
             )
             if deleted:
-                self.repo.exec("DELETE FROM transcripts WHERE project_id = %s::uuid", (job.project_id,))
-                self.repo.exec("DELETE FROM edit_plans WHERE project_id = %s::uuid", (job.project_id,))
+                self.repo.exec(
+                    "DELETE FROM transcripts WHERE project_id = %s::uuid", (job.project_id,)
+                )
+                self.repo.exec(
+                    "DELETE FROM edit_plans WHERE project_id = %s::uuid", (job.project_id,)
+                )
                 self.repo.exec(
                     """UPDATE projects SET title = 'Deleted project', style_text = NULL,
                        style_options = '{}'::jsonb, brand = '{}'::jsonb, thumbnail_asset_id = NULL
-                       WHERE id = %s::uuid AND deleted_at IS NOT NULL""", (job.project_id,)
+                       WHERE id = %s::uuid AND deleted_at IS NOT NULL""",
+                    (job.project_id,),
                 )
         pub.update(
             JobStatus.DONE,
