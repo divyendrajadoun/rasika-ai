@@ -28,7 +28,8 @@ export async function middleware(req: NextRequest) {
   const user = data?.claims?.sub ? data.claims : null;
   const { pathname, search } = req.nextUrl;
 
-  if ((pathname.startsWith("/dashboard") || pathname.startsWith("/admin")) && !user) {
+  const gated = ["/dashboard", "/simple", "/admin"].some((p) => pathname.startsWith(p));
+  if (gated && !user) {
     const url = req.nextUrl.clone();
     url.pathname = "/login";
     url.search = `?next=${encodeURIComponent(pathname + search)}`;
@@ -45,5 +46,12 @@ export async function middleware(req: NextRequest) {
 }
 
 export const config = {
-  matcher: ["/dashboard/:path*", "/admin/:path*", "/login", "/api/:path*"],
+  matcher: [
+    "/dashboard/:path*",
+    "/simple/:path*",
+    "/simple",
+    "/admin/:path*",
+    "/login",
+    "/api/:path*",
+  ],
 };

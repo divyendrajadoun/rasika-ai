@@ -665,10 +665,24 @@ export function buildEndCard(ec: EndCard, t0: number, ctx: BuildCtx): Item[] {
   ];
   if (ec.line2) lines.push([ec.line2, "se", 86, C.gold]);
   if (ec.handle) lines.push([ec.handle, "in", 28, C.iv, "letter-spacing:.3em;margin-top:30px"]);
-  return [
+  const logoSrc = ec.logoImageId ? ctx.images[ec.logoImageId] : undefined;
+  const items = [
     bleed(ctx, t0, t1, `<div style="position:absolute;inset:0;background:${C.mar}"></div>${photo}`),
-    T(ctx, t0 + 0.05, t1, 150, lines),
+    // with a logo the lines sit under it; the logo rests on an ivory plate so dark marks still read
+    T(ctx, t0 + 0.05, t1, logoSrc ? 380 : 150, lines),
   ];
+  if (logoSrc) {
+    const html = `<div class="logo" style="position:absolute;left:440px;top:130px;width:200px;height:200px;border-radius:36px;background:${C.iv};display:flex;align-items:center;justify-content:center;box-shadow:0 18px 50px rgba(0,0,0,.35)"><img src="${esc(logoSrc)}" alt="" style="position:static;width:160px;height:160px;object-fit:contain"></div>`;
+    items.push(
+      X(ctx, t0, t1, html, "fade", {
+        fn: (node, a) => {
+          const logo = node.querySelector<HTMLElement>(".logo");
+          if (logo) set(logo, { s: 0.6 + 0.4 * prog(a, 0, 0.45, E.outBack), o: prog(a, 0, 0.2) });
+        },
+      }),
+    );
+  }
+  return items;
 }
 
 const EASE: Record<EasingKind, Easing> = {

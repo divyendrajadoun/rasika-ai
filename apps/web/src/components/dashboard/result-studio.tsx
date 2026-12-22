@@ -1,7 +1,7 @@
 "use client";
 
 import Image from "next/image";
-import { useEffect, useRef, useState, useTransition } from "react";
+import { type ReactNode, useEffect, useRef, useState, useTransition } from "react";
 import { useRouter } from "next/navigation";
 import { saveKit, type Kit } from "@/app/dashboard/kits";
 import { reviseReel } from "@/app/dashboard/actions";
@@ -23,7 +23,24 @@ type Props = {
   editable: boolean;
   kit?: Omit<Kit, "id">;
   preview?: string;
+  /** the Words tab: cut words and fix captions (the edit room) */
+  words?: ReactNode;
+  /** the Export tab: other shapes, the share copy, stock footage credits */
+  exportPanel?: ReactNode;
 };
+
+type Tab = "words" | "scenes" | "look" | "export";
+/** One player, four tabs, one line each on what the tab does. */
+const TABS: Array<{ id: Tab; label: string; hint: string }> = [
+  { id: "words", label: "Words", hint: "Tap a word to cut it, or fix how a caption is spelled." },
+  { id: "scenes", label: "Scenes", hint: "Pick a moment to move, swap or remove its graphic." },
+  { id: "look", label: "Look", hint: "Change the motion, colours, captions or sounds by typing." },
+  {
+    id: "export",
+    label: "Export",
+    hint: "Download for Reels, Shorts and TikTok, or other shapes.",
+  },
+];
 
 export function ResultStudio({
   projectId,
@@ -38,6 +55,8 @@ export function ResultStudio({
   editable,
   kit,
   preview,
+  words,
+  exportPanel,
 }: Props) {
   const router = useRouter();
   const player = useRef<HTMLVideoElement>(null);
@@ -53,6 +72,8 @@ export function ResultStudio({
   const [working, start] = useTransition();
   const [making, setMaking] = useState(false);
   const [confirm, setConfirm] = useState("");
+  const tabs = TABS.filter((t) => t.id !== "words" || Boolean(words));
+  const [tab, setTab] = useState<Tab>(words ? "words" : "scenes");
   const scene = scenes.find((s) => s.id === selected);
   const prior = versions.find((v) => String(v.version) === view);
   const disabled = busy || working || remaining <= 0;
@@ -265,228 +286,293 @@ export function ResultStudio({
           </a>
         </div>
         {source && (view === "final" || view === "original") && (
-          <div className="bg-raised flex rounded-xl p-1" role="group" aria-label="Compare this moment">
+          <div
+            className="bg-raised flex rounded-xl p-1"
+            role="group"
+            aria-label="Compare this moment"
+          >
             {(["original", "final"] as const).map((mode) => (
-              <button key={mode} type="button" aria-pressed={view === mode}
-                disabled={making} onClick={() => switchView(mode)}
-                className={`flex-1 rounded-lg px-3 py-2 text-sm font-semibold ${view === mode ? "bg-surface shadow-sm" : "text-muted"}`}>
+              <button
+                key={mode}
+                type="button"
+                aria-pressed={view === mode}
+                disabled={making}
+                onClick={() => switchView(mode)}
+                className={`flex-1 rounded-lg px-3 py-2 text-sm font-semibold ${view === mode ? "bg-surface shadow-sm" : "text-muted"}`}
+              >
                 {mode === "original" ? "Before" : "After"}
               </button>
             ))}
           </div>
         )}
-        {busy && <p className="text-muted text-sm">Your last export stays available while the new version renders.</p>}
+        {busy && (
+          <p className="text-muted text-sm">
+            Your last export stays available while the new version renders.
+          </p>
+        )}
         {view === "original" && (
           <p>Source playback uses the same timestamp. Cuts may shift the spoken line.</p>
         )}
-        {view === "final" && (
-          <>
-            <button type="button" className={chip} disabled={making} onClick={makeCovers}>
-              {making ? "Finding frames…" : "Create 3 covers"}
+        <div
+          className="border-border flex gap-1 border-b"
+          role="tablist"
+          aria-label="Edit your reel"
+        >
+          {tabs.map((t) => (
+            <button
+              key={t.id}
+              type="button"
+              role="tab"
+              id={`tab-${t.id}`}
+              aria-selected={tab === t.id}
+              aria-controls="reel-tab-panel"
+              onClick={() => setTab(t.id)}
+              className={`-mb-px border-b-2 px-3 py-2.5 text-[15px] font-semibold ${tab === t.id ? "border-current" : "text-muted hover:text-text border-transparent"}`}
+            >
+              {t.label}
             </button>
-            {kit && (
-              <button
-                type="button"
-                className={chip}
-                disabled={saved || working}
-                onClick={() =>
-                  start(async () => {
-                    const r = await safeAction(() => saveKit(kit));
-                    if (!r.ok) setError(r.error);
-                    else setSaved(true);
-                  })
-                }
-              >
-                {saved ? "Brand kit saved" : "Save preset & brand"}
+          ))}
+        </div>
+        <div
+          id="reel-tab-panel"
+          role="tabpanel"
+          aria-labelledby={`tab-${tab}`}
+          className="space-y-4"
+        >
+          <p className="text-muted text-sm">{TABS.find((t) => t.id === tab)?.hint}</p>
+          {tab === "words" && words}
+          {tab === "export" && exportPanel}
+          {tab !== "words" && tab !== "export" && view !== "final" && (
+            <p className="text-muted text-sm">Switch to “After” to change the edited reel.</p>
+          )}
+          {tab === "look" && view === "final" && (
+            <>
+              <button type="button" className={chip} disabled={making} onClick={makeCovers}>
+                {making ? "Finding frames…" : "Create 3 covers"}
               </button>
-            )}
-            {covers.length > 0 && (
-              <div className="grid grid-cols-3 gap-2">
-                {covers.map((url, i) => (
-                  <a key={i} href={url} download={"cover-" + (i + 1) + ".jpg"} className="text-sm">
-                    <Image
-                      unoptimized
-                      width={360}
-                      height={640}
-                      className="mb-1 rounded-lg"
-                      src={url}
-                      alt={"Cover " + (i + 1)}
-                    />
-                    {i === 0 ? "Current frame" : "Option " + (i + 1)} ↓
-                  </a>
-                ))}
-              </div>
-            )}
-            {editable && scenes.length > 0 && (
-              <div>
-                <div className="flex items-center justify-between">
-                  <h3 className="font-semibold">Scenes & graphics</h3>
-                  <span className="text-muted text-sm">{scenes.length} moments</span>
-                </div>
-                <div className="mt-2 flex snap-x gap-2 overflow-x-auto pb-3">
-                  {scenes.map((s) => (
-                    <button
-                      key={s.id}
-                      type="button"
-                      className="border-border hover:bg-raised w-40 shrink-0 snap-start rounded-lg border p-3 text-left aria-pressed:border-current"
-                      aria-pressed={scene === s}
-                      disabled={making}
-                      onClick={() => choose(s)}
+              {kit && (
+                <button
+                  type="button"
+                  className={chip}
+                  disabled={saved || working}
+                  onClick={() =>
+                    start(async () => {
+                      const r = await safeAction(() => saveKit(kit));
+                      if (!r.ok) setError(r.error);
+                      else setSaved(true);
+                    })
+                  }
+                >
+                  {saved ? "Brand kit saved" : "Save preset & brand"}
+                </button>
+              )}
+              {covers.length > 0 && (
+                <div className="grid grid-cols-3 gap-2">
+                  {covers.map((url, i) => (
+                    <a
+                      key={i}
+                      href={url}
+                      download={"cover-" + (i + 1) + ".jpg"}
+                      className="text-sm"
                     >
-                      {thumbs[s.id] && (
-                        <Image
-                          unoptimized
-                          className="mb-2 h-24 w-full rounded-md object-cover object-[center_30%]"
-                          src={thumbs[s.id]!}
-                          width={90}
-                          height={160}
-                          alt=""
-                        />
-                      )}
-                      <span className="text-muted block text-xs">
-                        {s.t0.toFixed(1)}s · {s.type.replace(/([A-Z])/g, " $1")}
-                      </span>
-                      <span className="mt-2 line-clamp-2 text-sm font-semibold">{s.label}</span>
+                      <Image
+                        unoptimized
+                        width={360}
+                        height={640}
+                        className="mb-1 rounded-lg"
+                        src={url}
+                        alt={"Cover " + (i + 1)}
+                      />
+                      {i === 0 ? "Current frame" : "Option " + (i + 1)} ↓
+                    </a>
+                  ))}
+                </div>
+              )}
+            </>
+          )}
+          {tab === "scenes" && view === "final" && (
+            <>
+              {!editable && (
+                <p className="text-muted text-sm">This kind of reel has no scenes to change.</p>
+              )}
+              {editable && scenes.length > 0 && (
+                <div>
+                  <div className="flex items-center justify-between">
+                    <h3 className="font-semibold">Scenes & graphics</h3>
+                    <span className="text-muted text-sm">{scenes.length} moments</span>
+                  </div>
+                  <div className="mt-2 flex snap-x gap-2 overflow-x-auto pb-3">
+                    {scenes.map((s) => (
+                      <button
+                        key={s.id}
+                        type="button"
+                        className="border-border hover:bg-raised w-40 shrink-0 snap-start rounded-lg border p-3 text-left aria-pressed:border-current"
+                        aria-pressed={scene === s}
+                        disabled={making}
+                        onClick={() => choose(s)}
+                      >
+                        {thumbs[s.id] && (
+                          <Image
+                            unoptimized
+                            className="mb-2 h-24 w-full rounded-md object-cover object-[center_30%]"
+                            src={thumbs[s.id]!}
+                            width={90}
+                            height={160}
+                            alt=""
+                          />
+                        )}
+                        <span className="text-muted block text-xs">
+                          {s.t0.toFixed(1)}s · {s.type.replace(/([A-Z])/g, " $1")}
+                        </span>
+                        <span className="mt-2 line-clamp-2 text-sm font-semibold">{s.label}</span>
+                      </button>
+                    ))}
+                  </div>
+                  {scene && (
+                    <div className="bg-raised space-y-3 rounded-xl p-3">
+                      <div className="flex flex-wrap items-center justify-between gap-2">
+                        <label>
+                          <input
+                            type="checkbox"
+                            checked={loop}
+                            onChange={(e) => setLoop(e.target.checked)}
+                          />{" "}
+                          Loop selection
+                        </label>
+                        <button
+                          type="button"
+                          className="underline"
+                          onClick={() => {
+                            select("");
+                            setLoop(false);
+                            setConfirm("");
+                          }}
+                        >
+                          Edit whole reel
+                        </button>
+                      </div>
+                      <div className="flex flex-wrap gap-2">
+                        {["posterText", "counter"].includes(scene.type) &&
+                          ["raise", "lower"].map((operation) => (
+                            <button
+                              type="button"
+                              key={operation}
+                              disabled={disabled}
+                              className={chip}
+                              onClick={() =>
+                                change(operation + " title", { operation, elementId: scene.id })
+                              }
+                            >
+                              {operation === "raise" ? "Move up" : "Move down"}
+                            </button>
+                          ))}
+                        {scene.type === "imageCard" &&
+                          images.map((img) => (
+                            <button
+                              type="button"
+                              key={img.id}
+                              className={chip}
+                              disabled={disabled}
+                              onClick={() =>
+                                change("Replace with " + img.label, {
+                                  elementId: scene.id,
+                                  operation: "replace",
+                                  imageId: img.id,
+                                })
+                              }
+                            >
+                              Use {img.label}
+                            </button>
+                          ))}
+                        <button
+                          type="button"
+                          disabled={disabled}
+                          className={chip}
+                          onClick={() =>
+                            change("Remove graphic", { elementId: scene.id, operation: "remove" })
+                          }
+                        >
+                          Remove graphic
+                        </button>
+                      </div>
+                    </div>
+                  )}
+                </div>
+              )}
+              {editable && scene && (
+                <ChangeByText
+                  key={selected}
+                  projectId={projectId}
+                  busy={disabled}
+                  baseVersion={version}
+                  elementId={scene.id}
+                />
+              )}
+            </>
+          )}
+          {tab === "look" && view === "final" && (
+            <>
+              {editable && (
+                <div className="flex flex-wrap items-center gap-2">
+                  <span className="text-sm font-semibold">Motion</span>
+                  {["Calm", "Balanced", "Punchy"].map((tone) => (
+                    <button
+                      type="button"
+                      className={chip}
+                      key={tone}
+                      disabled={disabled}
+                      onClick={() => change("Set motion to " + tone, { tone })}
+                    >
+                      {tone}
                     </button>
                   ))}
                 </div>
-                {scene && (
-                  <div className="bg-raised space-y-3 rounded-xl p-3">
-                    <div className="flex flex-wrap items-center justify-between gap-2">
-                      <label>
-                        <input
-                          type="checkbox"
-                          checked={loop}
-                          onChange={(e) => setLoop(e.target.checked)}
-                        />{" "}
-                        Loop selection
-                      </label>
-                      <button
-                        type="button"
-                        className="underline"
-                        onClick={() => {
-                          select("");
-                          setLoop(false);
-                          setConfirm("");
-                        }}
-                      >
-                        Edit whole reel
-                      </button>
-                    </div>
-                    <div className="flex flex-wrap gap-2">
-                      {["posterText", "counter"].includes(scene.type) &&
-                        ["raise", "lower"].map((operation) => (
-                          <button
-                            type="button"
-                            key={operation}
-                            disabled={disabled}
-                            className={chip}
-                            onClick={() =>
-                              change(operation + " title", { operation, elementId: scene.id })
-                            }
-                          >
-                            {operation === "raise" ? "Move up" : "Move down"}
-                          </button>
-                        ))}
-                      {scene.type === "imageCard" &&
-                        images.map((img) => (
-                          <button
-                            type="button"
-                            key={img.id}
-                            className={chip}
-                            disabled={disabled}
-                            onClick={() =>
-                              change("Replace with " + img.label, {
-                                elementId: scene.id,
-                                operation: "replace",
-                                imageId: img.id,
-                              })
-                            }
-                          >
-                            Use {img.label}
-                          </button>
-                        ))}
-                      <button
-                        type="button"
-                        disabled={disabled}
-                        className={chip}
-                        onClick={() =>
-                          change("Remove graphic", { elementId: scene.id, operation: "remove" })
-                        }
-                      >
-                        Remove graphic
-                      </button>
-                    </div>
-                  </div>
-                )}
-              </div>
-            )}
-            {editable && !scene && (
-              <div className="flex flex-wrap items-center gap-2">
-                <span className="text-sm font-semibold">Motion</span>
-                {["Calm", "Balanced", "Punchy"].map((tone) => (
-                  <button
-                    type="button"
-                    className={chip}
-                    key={tone}
-                    disabled={disabled}
-                    onClick={() => change("Set motion to " + tone, { tone })}
-                  >
-                    {tone}
-                  </button>
-                ))}
-              </div>
-            )}
-            {editable && (
-              <ChangeByText
-                key={selected}
-                projectId={projectId}
-                busy={disabled}
-                baseVersion={version}
-                elementId={scene?.id}
-              />
-            )}
-          </>
-        )}
-        {editable && versions.length > 1 && (
-          <details open={!!prior || undefined}>
-            <summary className="cursor-pointer font-semibold">Design history</summary>
-            {versions.map((v) => (
-              <div
-                key={v.version}
-                className="border-border mt-2 flex flex-wrap items-center gap-2 border-t py-2 text-sm"
-              >
-                <span className="mr-auto">
-                  v{v.version} · {v.summary}
-                </span>
-                {v.url && v.version !== version && (
-                  <button
-                    className={chip}
-                    type="button"
-                    onClick={() => switchView(String(v.version))}
-                  >
-                    Watch
-                  </button>
-                )}
-                {v.version !== version && v.canRestore && (
-                  <button
-                    type="button"
-                    className={chip}
-                    disabled={disabled}
-                    onClick={() => change("Restore design v" + v.version, { restore: v.version })}
-                  >
-                    Restore design
-                  </button>
-                )}
-              </div>
-            ))}
-            <p className="text-muted text-xs">
-              Restoring creates a new version and keeps the current transcript. Earlier cuts are
-              view only.
-            </p>
-          </details>
-        )}
-        {editable && (
+              )}
+              {editable && (
+                <ChangeByText projectId={projectId} busy={disabled} baseVersion={version} />
+              )}
+            </>
+          )}
+          {editable && versions.length > 1 && (tab === "look" || prior) && (
+            <details open={!!prior || undefined}>
+              <summary className="cursor-pointer font-semibold">Design history</summary>
+              {versions.map((v) => (
+                <div
+                  key={v.version}
+                  className="border-border mt-2 flex flex-wrap items-center gap-2 border-t py-2 text-sm"
+                >
+                  <span className="mr-auto">
+                    v{v.version} · {v.summary}
+                  </span>
+                  {v.url && v.version !== version && (
+                    <button
+                      className={chip}
+                      type="button"
+                      onClick={() => switchView(String(v.version))}
+                    >
+                      Watch
+                    </button>
+                  )}
+                  {v.version !== version && v.canRestore && (
+                    <button
+                      type="button"
+                      className={chip}
+                      disabled={disabled}
+                      onClick={() => change("Restore design v" + v.version, { restore: v.version })}
+                    >
+                      Restore design
+                    </button>
+                  )}
+                </div>
+              ))}
+              <p className="text-muted text-xs">
+                Restoring creates a new version and keeps the current transcript. Earlier cuts are
+                view only.
+              </p>
+            </details>
+          )}
+        </div>
+        {editable && (tab === "scenes" || tab === "look") && (
           <p className="text-muted text-xs">
             {busy ? "Rendering in progress. " : ""}
             {remaining} of 10 design changes left · Edits and restores refresh the final video.

@@ -1,5 +1,8 @@
 import type { Metadata } from "next";
 import Link from "next/link";
+import { cookies } from "next/headers";
+import { redirect } from "next/navigation";
+import { MODE_COOKIE } from "@/config/simple";
 import { ProjectCard } from "@/components/dashboard/project-card";
 import { TryGallery } from "@/components/dashboard/try-gallery";
 import { requireUser } from "@/lib/auth";
@@ -11,6 +14,8 @@ export const dynamic = "force-dynamic";
 /** The creator's list of reels: a noun title, the one action, the projects as tiles. */
 export default async function DashboardPage() {
   const user = await requireUser();
+  // Simple mode is home until Studio is chosen (app/mode/[mode]/route.ts)
+  if ((await cookies()).get(MODE_COOKIE)?.value !== "studio") redirect("/simple");
   const projects = await listProjects(user.id);
 
   if (projects.length === 0) {

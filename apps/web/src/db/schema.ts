@@ -243,6 +243,8 @@ export interface ReelQa {
 
 export interface AssetMeta {
   label?: string;
+  /** "logo": the brand's logo (Simple mode), shown on the end card only */
+  role?: "logo";
   /** output_1080: the QA check's report */
   qa?: ReelQa;
   /** "ai": drawn by the image service (prompt + request kept for the record), "site": a website capture */

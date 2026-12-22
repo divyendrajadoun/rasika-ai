@@ -1,6 +1,8 @@
 import type { Metadata } from "next";
 import Link from "next/link";
-import { notFound } from "next/navigation";
+import { cookies } from "next/headers";
+import { notFound, redirect } from "next/navigation";
+import { MODE_COOKIE } from "@/config/simple";
 import { deleteProject, duplicateProject } from "@/app/dashboard/actions";
 import { fmtDuration } from "@/components/dashboard/project-card";
 import { ProgressView } from "@/components/dashboard/progress-view";
@@ -24,6 +26,8 @@ export const dynamic = "force-dynamic";
 export default async function ProjectPage({ params }: { params: Promise<{ id: string }> }) {
   const user = await requireUser();
   const { id } = await params;
+  // links into a reel (the "ready" email) open the reel in the mode used last
+  if ((await cookies()).get(MODE_COOKIE)?.value !== "studio") redirect(`/simple/p/${id}`);
   const data = await getProject(user.id, id);
   if (!data) notFound();
   const { project, assets, job, transcript, plan } = data;
@@ -113,6 +117,55 @@ export default async function ProjectPage({ params }: { params: Promise<{ id: st
     return [...seen.entries()];
   })();
 
+  const wordsPanel = editor ? (
+    <EditRoom
+      key={`${editor.cutId}:${editor.version}:${transcript?.version ?? 0}`}
+      projectId={project.id}
+      data={editor}
+      busy={busy}
+      studioSound={Boolean(project.styleOptions.studioSound)}
+      captions={
+        plan && transcript ? { version: transcript.version, words: transcript.words } : undefined
+      }
+    />
+  ) : (
+    transcript && <TranscriptPanel transcript={transcript} />
+  );
+  const exportPanel = output && (
+    <div className="mt-4 space-y-4">
+      <div className="flex flex-wrap gap-2">
+        {share && (
+          <a href={share.url} className="button button-ghost" download>
+            720p share copy
+          </a>
+        )}
+      </div>
+      <p className="text-muted-foreground text-[13px]">
+        {(output.sizeBytes / 1024 / 1024).toFixed(1)} MB · plan v
+        {output.meta.planVersion ?? plan?.version ?? "?"} · rendered in {output.meta.chunks ?? "?"}{" "}
+        parallel chunks
+      </p>
+      {stockCredits.length > 0 && (
+        <p className="text-muted-foreground text-[13px]">
+          Stock footage via Pexels:{" "}
+          {stockCredits.map(([author, url], i) => (
+            <span key={author}>
+              {i > 0 && ", "}
+              {url ? (
+                <a href={url} target="_blank" rel="noreferrer" className="underline">
+                  {author}
+                </a>
+              ) : (
+                author
+              )}
+            </span>
+          ))}
+        </p>
+      )}
+      <ExportShapes projectId={project.id} ready={exports} busy={busy} />
+    </div>
+  );
+
   return (
     <>
       <Link href="/dashboard" className="link text-muted text-[14px]">
@@ -145,6 +198,8 @@ export default async function ProjectPage({ params }: { params: Promise<{ id: st
             id: img.id,
             label: img.meta.label || "Photo " + (i + 1),
           }))}
+          words={wordsPanel || undefined}
+          exportPanel={exportPanel}
         />
       )}
       <div className="grid gap-8 lg:grid-cols-[minmax(0,1fr)_320px]">
@@ -160,9 +215,14 @@ export default async function ProjectPage({ params }: { params: Promise<{ id: st
             <ProgressView
               key={job?.id ?? "none"}
               projectId={project.id}
-              attempt={source || project.styleOptions.source === "clips" ||
-                project.styleOptions.source === "brief" || project.styleOptions.narrationScript
-                ? job?.id : undefined}
+              attempt={
+                source ||
+                project.styleOptions.source === "clips" ||
+                project.styleOptions.source === "brief" ||
+                project.styleOptions.narrationScript
+                  ? job?.id
+                  : undefined
+              }
               initial={{
                 status: job?.status ?? project.status,
                 progress: job?.progress ?? 0,
@@ -203,86 +263,41 @@ export default async function ProjectPage({ params }: { params: Promise<{ id: st
             />
           )}
 
-          {editor ? (
-            <EditRoom
-              key={`${editor.cutId}:${editor.version}:${transcript?.version ?? 0}`}
-              projectId={project.id}
-              data={editor}
-              busy={busy}
-              studioSound={Boolean(project.styleOptions.studioSound)}
-              captions={
-                plan && transcript
-                  ? { version: transcript.version, words: transcript.words }
-                  : undefined
-              }
-            />
-          ) : (
-            transcript && <TranscriptPanel transcript={transcript} />
-          )}
+          {/* once the reel exists, the words and the exports live in its tabs */}
+          {!output && wordsPanel}
 
-          <section id={output ? "exports" : "download"} className="mt-10">
-            <h2 className="text-xl font-semibold leading-tight tracking-[-0.02em]">Export</h2>
-            {output ? (
-              <div className="mt-4 space-y-4">
-                <div className="flex flex-wrap gap-2">
-                  {share && (
-                    <a href={share.url} className="button button-ghost" download>
-                      720p share copy
-                    </a>
-                  )}
-                </div>
-                <p className="text-muted-foreground text-[13px]">
-                  {(output.sizeBytes / 1024 / 1024).toFixed(1)} MB · plan v
-                  {output.meta.planVersion ?? plan?.version ?? "?"} · rendered in{" "}
-                  {output.meta.chunks ?? "?"} parallel chunks
-                </p>
-                {stockCredits.length > 0 && (
+          {!output && (
+            <section id="download" className="mt-10">
+              <h2 className="text-xl font-semibold leading-tight tracking-[-0.02em]">Export</h2>
+              {preview ? (
+                <div className="mt-4 space-y-3">
+                  <video
+                    src={preview.url}
+                    crossOrigin="anonymous"
+                    controls
+                    playsInline
+                    preload="metadata"
+                    className="aspect-[9/16] w-full max-w-xs rounded-[8px] bg-[#111]"
+                  />
                   <p className="text-muted-foreground text-[13px]">
-                    Stock footage via Pexels:{" "}
-                    {stockCredits.map(([author, url], i) => (
-                      <span key={author}>
-                        {i > 0 && ", "}
-                        {url ? (
-                          <a href={url} target="_blank" rel="noreferrer" className="underline">
-                            {author}
-                          </a>
-                        ) : (
-                          author
-                        )}
-                      </span>
-                    ))}
+                    540p preview · the full-quality render follows.
                   </p>
-                )}
-                <ExportShapes projectId={project.id} ready={exports} busy={busy} />
-              </div>
-            ) : preview ? (
-              <div className="mt-4 space-y-3">
-                <video
-                  src={preview.url}
-                  crossOrigin="anonymous"
-                  controls
-                  playsInline
-                  preload="metadata"
-                  className="aspect-[9/16] w-full max-w-xs rounded-[8px] bg-[#111]"
-                />
-                <p className="text-muted-foreground text-[13px]">
-                  540p preview · the full-quality render follows.
+                </div>
+              ) : (
+                <p className="text-muted-foreground mt-2 text-sm">
+                  {plan
+                    ? "A plan exists; the final MP4 appears here once the render finishes."
+                    : "Your reel appears here as soon as it is rendered."}
                 </p>
-              </div>
-            ) : (
-              <p className="text-muted-foreground mt-2 text-sm">
-                {plan
-                  ? "A plan exists; the final MP4 appears here once the render finishes."
-                  : "Your reel appears here as soon as it is rendered."}
+              )}
+              <p className="text-muted-foreground mt-3 text-[13px]">
+                <Link href={`/dev/engine?project=${project.id}`} className="hover:underline">
+                  Open in the engine dev player
+                </Link>
+                {proxy ? " · normalised 1080p proxy ready" : ""}
               </p>
-            )}
-            <p className="text-muted-foreground mt-3 text-[13px]">
-              <Link href={`/dev/engine?project=${project.id}`} className="hover:underline">
-                Open in the engine dev player
-              </Link>
-              {proxy ? " · normalised 1080p proxy ready" : ""}
-            </p>
-          </section>
+            </section>
+          )}
         </div>
 
         <aside className="space-y-6">
@@ -356,12 +371,21 @@ export default async function ProjectPage({ params }: { params: Promise<{ id: st
             <form action={deleteProject} className="flex-1">
               <input type="hidden" name="id" value={project.id} />
               <details>
-              <summary className="text-muted cursor-pointer hover:text-destructive">Delete</summary>
-              <p className="my-2 text-sm">Remove this project and its files permanently? Other projects keep their copies.</p>
-              <button type="submit" name="confirm" value="delete" className="button button-ghost text-destructive">
-                Delete permanently
-              </button>
-            </details>
+                <summary className="text-muted hover:text-destructive cursor-pointer">
+                  Delete
+                </summary>
+                <p className="my-2 text-sm">
+                  Remove this project and its files permanently? Other projects keep their copies.
+                </p>
+                <button
+                  type="submit"
+                  name="confirm"
+                  value="delete"
+                  className="button button-ghost text-destructive"
+                >
+                  Delete permanently
+                </button>
+              </details>
             </form>
           </div>
         </aside>

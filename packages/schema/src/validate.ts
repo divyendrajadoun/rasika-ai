@@ -479,12 +479,15 @@ export function validatePlan(
       if (el.type === "pageFlyover") [el.heroImageId, el.logoImageId].forEach((id) => id && check(id, el));
       if (el.type === "throughLine") el.keys.forEach((k) => k.imageId && check(k.imageId, el));
     }
-    if (plan.endCard?.bgImageId && !have.has(plan.endCard.bgImageId)) {
-      issues.push({
-        level: "error",
-        code: "image.missing",
-        message: `endCard.bgImageId "${plan.endCard.bgImageId}" is not one of the project's images`,
-      });
+    for (const key of ["bgImageId", "logoImageId"] as const) {
+      const id = plan.endCard?.[key];
+      if (id && !have.has(id)) {
+        issues.push({
+          level: "error",
+          code: "image.missing",
+          message: `endCard.${key} "${id}" is not one of the project's images`,
+        });
+      }
     }
   }
 

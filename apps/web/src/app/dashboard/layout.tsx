@@ -34,6 +34,10 @@ export default async function DashboardLayout({ children }: { children: React.Re
               <Link href="/help" className="link">
                 Help
               </Link>
+              {/* eslint-disable-next-line @next/next/no-html-link-for-pages -- /mode sets a cookie: a full load, never prefetched */}
+              <a href="/mode/simple" className="link" title="The three-step maker">
+                Simple mode
+              </a>
               {isAdmin && (
                 <Link href="/admin" className="link">
                   Admin

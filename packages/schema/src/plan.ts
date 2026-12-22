@@ -746,6 +746,7 @@ export const EndCard = z.object({
   line2: z.string().max(60).optional(),
   handle: z.string().max(40).optional(),
   bgImageId: Id.optional(),
+  logoImageId: Id.optional().describe("the brand's logo, shown above the brand name"),
   t0: Sec.optional().describe("defaults to the last 'arch' mode switch, else duration − 2.5"),
 });
 export type EndCard = z.infer<typeof EndCard>;

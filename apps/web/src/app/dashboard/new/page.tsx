@@ -1,5 +1,7 @@
 import type { Metadata } from "next";
 import Link from "next/link";
+import { cookies } from "next/headers";
+import { redirect } from "next/navigation";
 import { Wizard } from "@/components/wizard/wizard";
 import { formatPrice, paidPacks, plans } from "@/config/pricing";
 import { myKits } from "../kits";
@@ -7,6 +9,10 @@ import { requireUser } from "@/lib/auth";
 import { env } from "@/lib/env";
 import { heygenCatalogue } from "@/lib/heygen";
 import { aiImagesEnabled } from "@/lib/ai-images";
+import { MODE_COOKIE } from "@/config/simple";
+
+/** Ways to start that only Studio has: these always open the Studio wizard. */
+const STUDIO_SOURCES = new Set(["clips", "messy", "script", "presenter", "brief"]);
 
 export const metadata: Metadata = { title: "New edit", robots: { index: false } };
 export const dynamic = "force-dynamic";
@@ -18,6 +24,15 @@ export default async function NewEditPage({
 }) {
   const user = await requireUser("/dashboard/new");
   const { style, project, industry, source, title, kind } = await searchParams;
+  // Simple mode is the default way in; a saved draft, a brief kind or a Studio-only source stays here
+  const studio = (await cookies()).get(MODE_COOKIE)?.value === "studio";
+  if (!studio && !project && !kind && !industry && !(source && STUDIO_SOURCES.has(source))) {
+    const q = new URLSearchParams();
+    if (style) q.set("style", style);
+    if (title) q.set("title", title);
+    if (source === "reference") q.set("source", "reference");
+    redirect(`/simple/new${q.size ? `?${q}` : ""}`);
+  }
   const plan = plans.find((p) => p.id === user.plan) ?? plans[0]!;
   const catalogue = env.presenterEnabled
     ? await heygenCatalogue().catch(() => ({ voices: [], looks: [] }))

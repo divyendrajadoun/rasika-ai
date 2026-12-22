@@ -29,6 +29,7 @@ export function EditRoom({
   busy,
   studioSound: initialStudio,
   captions,
+  initialTab = "cut",
 }: {
   projectId: string;
   data: EditorData;
@@ -37,6 +38,8 @@ export function EditRoom({
   studioSound: boolean;
   /** the words on screen in the current reel (the newest transcript), for "Fix captions" */
   captions?: { version: number; words: Word[] };
+  /** which tab opens first: cutting words or fixing caption words */
+  initialTab?: "cut" | "fix";
 }) {
   const { words, suggested } = data;
   const [removed, setRemoved] = useState<Set<number>>(() => new Set(data.removed));
@@ -48,7 +51,7 @@ export function EditRoom({
   const [pending, start] = useTransition();
   const router = useRouter();
   const video = useRef<HTMLVideoElement>(null);
-  const [tab, setTab] = useState<"cut" | "fix">("cut");
+  const [tab, setTab] = useState<"cut" | "fix">(initialTab);
   const [fixes, setFixes] = useState<Record<number, string>>({});
   const [editing, setEditing] = useState<number | null>(null);
   const [saved, setSaved] = useState(false);

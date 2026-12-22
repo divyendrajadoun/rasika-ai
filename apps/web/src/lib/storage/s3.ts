@@ -2,6 +2,7 @@ import "server-only";
 import {
   AbortMultipartUploadCommand,
   CompleteMultipartUploadCommand,
+  CopyObjectCommand,
   CreateMultipartUploadCommand,
   DeleteObjectCommand,
   GetObjectCommand,
@@ -44,6 +45,8 @@ export const storageKey = {
     `u/${userId}/p/${projectId}/reference.${ext}`,
   image: (userId: string, projectId: string, assetId: string, ext: string) =>
     `u/${userId}/p/${projectId}/img/${assetId}.${ext}`,
+  /** the account's logo (Simple mode): copied into each reel that shows it */
+  logo: (userId: string, ext: string) => `u/${userId}/brand/logo-${Date.now()}.${ext}`,
   thumbnail: (userId: string, projectId: string) => `u/${userId}/p/${projectId}/thumb.jpg`,
 };
 
@@ -154,4 +157,11 @@ export async function headObject(key: string) {
 
 export async function deleteObject(key: string) {
   await s3.send(new DeleteObjectCommand({ Bucket: Bucket(), Key: key })).catch(() => {});
+}
+
+/** Server-side copy within the bucket (a saved logo into a new reel). */
+export async function copyObject(from: string, to: string) {
+  await s3.send(
+    new CopyObjectCommand({ Bucket: Bucket(), CopySource: `${Bucket()}/${from}`, Key: to }),
+  );
 }

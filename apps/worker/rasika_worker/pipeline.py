@@ -67,6 +67,34 @@ class PipelineError(RuntimeError):
     """A user-facing failure (bad input); the message is shown in the dashboard."""
 
 
+def attach_logo(plan: dict[str, Any], logo_id: str, brand: dict[str, Any]) -> dict[str, Any]:
+    """Put the brand's logo on the end card, making a plain end card when the plan has none.
+    The logo is never a card mid-reel, so any image card the planner made from it is dropped."""
+    out = dict(plan)
+    out["elements"] = [
+        e
+        for e in out.get("elements") or []
+        if not (e.get("type") == "imageCard" and e.get("imageId") == logo_id)
+    ]
+    card = dict(out.get("endCard") or {})
+    if not card:
+        name = str(brand.get("name") or "").strip()
+        if not name:
+            return out
+        card = {
+            "brand": name[:40],
+            "line1": (
+                str(brand.get("endLine") or brand.get("cta") or "").strip() or "Follow for more"
+            )[:60],
+        }
+        handle = str(brand.get("handle") or "").strip()
+        if handle:
+            card["handle"] = handle[:40]
+    card["logoImageId"] = logo_id
+    out["endCard"] = card
+    return out
+
+
 class Pipeline:
     def __init__(self, settings: Settings, r: redis.Redis[str] | None = None) -> None:
         self.s = settings
@@ -2453,12 +2481,17 @@ class Pipeline:
             if not dest.exists():
                 self.storage.download(a["storage_key"], dest)
             meta = a.get("meta") or {}
+            logo = meta.get("role") == "logo"
             images.append(
                 {
                     "id": str(a["id"]),
-                    "label": meta.get("label"),
-                    "sayWhen": meta.get("sayWhen"),
+                    # the brand's logo belongs on the end card only (attached after planning)
+                    "label": "Brand logo (end card only)" if logo else meta.get("label"),
+                    "sayWhen": "never mid-reel; set endCard.logoImageId to this id"
+                    if logo
+                    else meta.get("sayWhen"),
                     "path": str(dest),
+                    "logo": logo,
                 }
             )
 
@@ -2548,6 +2581,9 @@ class Pipeline:
             res.plan = self._animated_photos(
                 job, pub, work, res.plan, words, duration, [i["id"] for i in images], timings
             )
+            logo_id = next((i["id"] for i in images if i.get("logo")), None)
+            if logo_id:
+                res.plan = attach_logo(res.plan, logo_id, brand)
         # stock B-roll: resolve each `broll` query to a Pexels clip now, so the plan records its source
         if (project.get("style_options") or {}).get("broll"):
             t0 = time.time()

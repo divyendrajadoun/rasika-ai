@@ -1018,6 +1018,12 @@ class EndCard(BaseModel):
     line2: str | None = Field(None, max_length=60)
     handle: str | None = Field(None, max_length=40)
     bgImageId: str | None = Field(None, max_length=64, min_length=1)
+    logoImageId: str | None = Field(
+        None,
+        description="the brand's logo, shown above the brand name",
+        max_length=64,
+        min_length=1,
+    )
     t0: float | None = Field(
         None,
         description="defaults to the last 'arch' mode switch, else duration − 2.5",
