@@ -57,3 +57,19 @@ export function formatPrice(amount: number): string {
 
 /** what one reel costs in a pack, rounded to the rupee */
 export const perReel = (p: Pack) => Math.round(p.inr / p.reels);
+
+/** AI Studio Shoot (the worker's sceneshift.py): the whole take reshot by an AI video model in new
+ *  places, outfits and studio light. A flat price, since every try is paid for by the second. */
+export const SHOOT_CREDITS = 2;
+/** one AI generation covers the whole clip, and the model stops at 45 s */
+export const SHOOT_MAX_SECONDS = 45;
+
+/** Why a clip can't be an AI Studio Shoot (no length, too short, too long), or null when it can.
+ *  The worker allows half a second over, as its probe does. */
+export function shootLengthError(seconds: number | null | undefined): string | null {
+  if (!seconds || seconds <= 0) return "We couldn't read this video's length. Try another file.";
+  if (seconds < 2) return "This video is too short. Use a clip of at least 2 seconds.";
+  if (seconds > SHOOT_MAX_SECONDS + 0.5)
+    return `This video is ${Math.round(seconds)} s. An AI Studio Shoot takes up to ${SHOOT_MAX_SECONDS} s: trim it and upload again.`;
+  return null;
+}

@@ -1,15 +1,6 @@
 "use client";
 
-import {
-  ArrowLeft,
-  ArrowRight,
-  ChevronRight,
-  ImagePlus,
-  Loader2,
-  Minus,
-  Plus,
-  X,
-} from "lucide-react";
+import { ArrowLeft, ArrowRight, ChevronRight, ImagePlus, Loader2, Minus, Plus } from "lucide-react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useRef, useState, useTransition } from "react";
@@ -18,25 +9,16 @@ import { attachLogo, logoUploadUrl, saveSimpleProfile } from "@/app/simple/profi
 import { StepUpload, type UploadResult } from "@/components/wizard/step-upload";
 import { allPresetCards } from "@/config/presets";
 import { chipsFor, type BusinessType } from "@/config/simple";
-import { readImageSize } from "@/lib/media/probe-client";
 import { safeAction } from "@/lib/safe-action";
-import { uploadSmall } from "@/lib/upload/multipart-client";
-import { ACCEPTED_IMAGE } from "@/lib/upload/plan";
 import { MAX_AI_VIDEOS, animatedCost, creditCost } from "@/lib/wizard-schema";
 import { T, useT } from "./lang";
+import { ProductPhotos, type Photo } from "./product-photos";
+import { ShootCard } from "./shoot-card";
 import { StyleCarousel } from "./style-carousel";
 import { VoiceNotes, type VoiceNote } from "./voice-notes";
 
-/** Photos in Simple mode: "up to 6", each with an optional word to show it on. */
-const MAX_PHOTOS = 6;
 /** "AI pictures": the worker draws this many key-moment pictures at most (imagegen.py). */
 const MAX_AI_PICTURES = 20;
-
-interface Photo {
-  assetId: string;
-  previewUrl: string;
-  label: string;
-}
 
 export function Maker({
   profile,
@@ -101,41 +83,6 @@ export function Maker({
   const costText = unlimited
     ? t("included", "शामिल")
     : t(`${cost} credit${cost === 1 ? "" : "s"}`, `${cost} क्रेडिट`);
-
-  const addPhotos = async (files: FileList | null) => {
-    if (!files || !projectId) return;
-    setError(null);
-    const room = MAX_PHOTOS - photos.length;
-    const list = Array.from(files).slice(0, room);
-    if (files.length > room)
-      setError(t(`Up to ${MAX_PHOTOS} photos.`, `ज़्यादा से ज़्यादा ${MAX_PHOTOS} फ़ोटो।`));
-    for (const f of list) {
-      if (!ACCEPTED_IMAGE.includes(f.type)) {
-        setError(
-          t(`${f.name}: use a JPG, PNG or WebP photo.`, `${f.name}: JPG, PNG या WebP फ़ोटो चुनें।`),
-        );
-        continue;
-      }
-      setBusyPhotos((b) => b + 1);
-      try {
-        const dims = await readImageSize(f);
-        const assetId = await uploadSmall(projectId, "image", f, f.name, dims ?? undefined);
-        setPhotos((p) => [...p, { assetId, previewUrl: URL.createObjectURL(f), label: "" }]);
-      } catch (e) {
-        setError((e as Error).message);
-      } finally {
-        setBusyPhotos((b) => b - 1);
-      }
-    }
-  };
-  const removePhoto = (id: string) => {
-    setPhotos((p) => p.filter((x) => x.assetId !== id));
-    void fetch("/api/uploads/image", {
-      method: "DELETE",
-      headers: { "content-type": "application/json" },
-      body: JSON.stringify({ assetId: id }),
-    }).catch(() => {});
-  };
 
   // a logo added here is saved to the profile, so the next reel has it too
   const addLogo = async (file: File | undefined) => {
@@ -261,18 +208,21 @@ export function Maker({
             />
           </div>
           {!upload && (
-            <Link href="/simple/topic" className="sm-alt-card mt-6">
-              <span>
-                <b>
-                  <T en="No video?" hi="वीडियो नहीं है?" />
-                </b>{" "}
-                <T
-                  en="Type a topic and a cartoon host explains it."
-                  hi="एक विषय लिखें, कार्टून होस्ट उसे समझाएगा।"
-                />
-              </span>
-              <ChevronRight className="size-5 flex-none" aria-hidden />
-            </Link>
+            <>
+              <ShootCard className="mt-6" />
+              <Link href="/simple/topic" className="sm-alt-card mt-3">
+                <span>
+                  <b>
+                    <T en="No video?" hi="वीडियो नहीं है?" />
+                  </b>{" "}
+                  <T
+                    en="Type a topic and a cartoon host explains it."
+                    hi="एक विषय लिखें, कार्टून होस्ट उसे समझाएगा।"
+                  />
+                </span>
+                <ChevronRight className="size-5 flex-none" aria-hidden />
+              </Link>
+            </>
           )}
         </>
       )}
@@ -287,69 +237,14 @@ export function Maker({
             />
           </p>
           <div className="sm-rows">
-            <div
-              className="sm-row"
-              style={photos.length ? { borderBottom: 0, paddingBottom: 10 } : undefined}
-            >
-              <div>
-                <p className="sm-row-title">
-                  <T en="Product photos" hi="प्रोडक्ट की फ़ोटो" />
-                </p>
-                <p className="sm-row-sub">
-                  <T en={`Up to ${MAX_PHOTOS}`} hi={`${MAX_PHOTOS} तक`} />
-                  {photos.length ? ` · ${photos.length}/${MAX_PHOTOS}` : ""}
-                </p>
-              </div>
-              <label
-                className="sm-plus-btn"
-                aria-label={t("Add photos", "फ़ोटो जोड़ें")}
-                aria-disabled={photos.length >= MAX_PHOTOS}
-              >
-                {busyPhotos ? (
-                  <Loader2 className="size-5 animate-spin" />
-                ) : (
-                  <ImagePlus className="size-5" />
-                )}
-                <input
-                  type="file"
-                  accept="image/*"
-                  multiple
-                  className="sr-only"
-                  disabled={photos.length >= MAX_PHOTOS}
-                  onChange={(e) => void addPhotos(e.target.files)}
-                />
-              </label>
-            </div>
-            {photos.length > 0 && (
-              <div className="sm-thumbs" style={{ borderBottom: "1px solid var(--line)" }}>
-                {photos.map((p) => (
-                  <div key={p.assetId} className="sm-thumb">
-                    {/* eslint-disable-next-line @next/next/no-img-element -- local object URL */}
-                    <img src={p.previewUrl} alt="" />
-                    <button
-                      type="button"
-                      aria-label={t("Remove photo", "फ़ोटो हटाएँ")}
-                      onClick={() => removePhoto(p.assetId)}
-                    >
-                      <X className="size-3.5" />
-                    </button>
-                    <input
-                      value={p.label}
-                      maxLength={60}
-                      placeholder={t("What is it?", "यह क्या है?")}
-                      aria-label={t("What is in this photo?", "इस फ़ोटो में क्या है?")}
-                      onChange={(e) =>
-                        setPhotos((all) =>
-                          all.map((x) =>
-                            x.assetId === p.assetId ? { ...x, label: e.target.value } : x,
-                          ),
-                        )
-                      }
-                    />
-                  </div>
-                ))}
-              </div>
-            )}
+            <ProductPhotos
+              projectId={projectId}
+              photos={photos}
+              onPhotos={setPhotos}
+              busy={busyPhotos}
+              onBusy={setBusyPhotos}
+              onError={setError}
+            />
             <div className="sm-row">
               <div className="flex items-center gap-3">
                 {logoUrl && (
@@ -690,7 +585,7 @@ function fmtClock(sec: number | null): string {
 }
 
 /** Slide the marigold knob to the end to start; Enter or Space on the knob does the same. */
-function SlideToMake({
+export function SlideToMake({
   disabled,
   busy,
   label,

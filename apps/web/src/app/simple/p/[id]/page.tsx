@@ -55,7 +55,9 @@ export default async function SimpleReel({ params }: { params: Promise<{ id: str
     ? assets.find((a) => a.id === project.thumbnailAssetId)
     : latest("thumbnail");
   const brief = project.styleOptions.source === "brief";
-  const editor = brief ? null : await getEditor(project.id, assets);
+  // an AI Studio Shoot is shot whole by the AI: no take to fix word by word, nothing to re-design
+  const shoot = project.styleOptions.source === "shoot";
+  const editor = brief || shoot ? null : await getEditor(project.id, assets);
   const status = job?.status ?? project.status;
 
   return (
@@ -64,6 +66,7 @@ export default async function SimpleReel({ params }: { params: Promise<{ id: str
       title={project.title}
       studioHref={studio}
       fromTopic={brief}
+      shoot={shoot}
       initial={{
         status,
         progress: job?.progress ?? 0,
@@ -75,12 +78,14 @@ export default async function SimpleReel({ params }: { params: Promise<{ id: str
       share={share?.url ?? null}
       poster={thumb?.url ?? null}
       planVersion={plan?.version ?? 0}
-      editable={Boolean(plan)}
+      editable={Boolean(plan) && !shoot}
       changesLeft={Math.max(0, 10 - data.changesUsed)}
       editor={editor}
       studioSound={Boolean(project.styleOptions.studioSound)}
       captions={
-        plan && transcript ? { version: transcript.version, words: transcript.words } : undefined
+        plan && transcript && !shoot
+          ? { version: transcript.version, words: transcript.words }
+          : undefined
       }
     />
   );
