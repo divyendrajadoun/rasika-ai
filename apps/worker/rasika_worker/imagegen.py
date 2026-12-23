@@ -105,6 +105,30 @@ class Higgsfield:
                 f"Higgsfield {e.code}: {e.read().decode(errors='replace')[:200]}"
             ) from e
 
+    def upload_file(self, path: Path, content_type: str) -> str:
+        """A local file made publicly reachable for a model (docs: concepts/file-uploads): ask for
+        an upload URL, PUT the bytes there with exactly the headers it names and NO Higgsfield
+        credentials, and return its public URL."""
+        r = self._call("POST", f"{API}/files/generate-upload-url", {"content_type": content_type})
+        upload_url, public_url = r.get("upload_url"), r.get("public_url")
+        if not upload_url or not public_url:
+            raise RuntimeError(f"Higgsfield gave no upload URL: {str(r)[:200]}")
+        headers = {str(k): str(v) for k, v in dict(r.get("upload_headers") or {}).items()}
+        if not any(k.lower() == "content-type" for k in headers):
+            # urllib would otherwise send a form content type the signed URL never asked for
+            headers["Content-Type"] = content_type
+        req = urllib.request.Request(
+            str(upload_url), data=path.read_bytes(), method="PUT", headers=headers
+        )
+        try:
+            with urllib.request.urlopen(req, timeout=300) as resp:
+                resp.read()
+        except urllib.error.HTTPError as e:
+            raise RuntimeError(
+                f"Higgsfield upload {e.code}: {e.read().decode(errors='replace')[:200]}"
+            ) from e
+        return str(public_url)
+
     def generate(
         self, prompt: str, dest: Path, aspect: str = "9:16", timeout_s: float = 240
     ) -> Path:
