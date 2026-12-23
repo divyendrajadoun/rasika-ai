@@ -1,0 +1,26 @@
+{
+  "name": "@rasika/remotion",
+  "version": "0.1.0",
+  "private": true,
+  "description": "Rasika styles rendered by Remotion (free licence for individuals and small companies): the KineticPop composition, its bundle and the render script the worker calls.",
+  "type": "module",
+  "scripts": {
+    "build": "node scripts/bundle.mjs && tsc -p tsconfig.json --noEmit",
+    "bundle": "node scripts/bundle.mjs",
+    "typecheck": "tsc -p tsconfig.json --noEmit",
+    "studio": "remotion studio src/index.ts --public-dir ../engine/fonts",
+    "render": "node scripts/render.mjs"
+  },
+  "dependencies": {
+    "@remotion/bundler": "4.0.551",
+    "@remotion/cli": "4.0.551",
+    "@remotion/renderer": "4.0.551",
+    "react": "19.1.0",
+    "react-dom": "19.1.0",
+    "remotion": "4.0.551"
+  },
+  "devDependencies": {
+    "@types/react": "19.1.8",
+    "typescript": "5.9.3"
+  }
+}

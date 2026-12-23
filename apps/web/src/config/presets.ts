@@ -173,6 +173,7 @@ const previewCopy: Record<string, PresetCard["preview"]> = {
   "ghost-cinematic": { kicker: "", big: "A quiet word", italic: "glows", caption: "glows" },
   "ghost-launch": { kicker: "v2.0", big: "Ship it", italic: "tonight", caption: "ship" },
   "ghost-kinetic": { kicker: "", big: "WORD", italic: "by word", caption: "word" },
+  "kinetic-remotion": { kicker: "STOP", big: "SCROLLING", italic: "pop pop pop", caption: "pop" },
   "ghost-pop": { kicker: "POP", big: "LOUD", italic: "and proud", caption: "loud" },
   "palavra": { kicker: "", big: "palavra", italic: "por palavra", caption: "palavra" },
   "kurgu-ink": { kicker: "// KICKER", big: "ONE MESSAGE", italic: "at a time", caption: "one" },
@@ -201,6 +202,7 @@ export const newLooks = new Set([
 const NEW_IDS = new Set([
   ...newLooks,
 
+  "kinetic-remotion",
   "kurz-explainer",
   "cut-paper-vivid",
   "paper-cut-red",
@@ -354,6 +356,8 @@ export const PRESET_SOURCE: Record<string, string> = {
   "clean-cut-mono": "Agentchengfeng/chengfeng-videocut-skills",
   "tier-list": "hypit-ai/hypit \u00b7 ranking",
   "podcast-glow": "hypit-ai/hypit \u00b7 podcast",
+  // drawn by Remotion (Free License) instead of the engine: packages/remotion, composition KineticPop
+  "kinetic-remotion": "Rasika \u00b7 rendered with Remotion (remotion.dev)",
 };
 
 /**
@@ -361,6 +365,14 @@ export const PRESET_SOURCE: Record<string, string> = {
  * style is picked). Styles that work with any talking take have no entry.
  */
 export const PRESET_HOW_TO: Record<string, { steps: string[]; cleanCut?: boolean }> = {
+  "kinetic-remotion": {
+    steps: [
+      "Upload a talking-head take; you stay full screen the whole reel.",
+      "Captions bounce in two or three words at a time, with emoji pops, punch-in zooms and one or two full-screen keyword slams on your biggest lines.",
+      "Add photos on the photos step if you like: they pop in on the word that names them. Your brand closes the reel.",
+    ],
+    cleanCut: true,
+  },
   "punchy-fun": {
     steps: [
       "Upload your raw talking-head clip (up to a minute); say it however it comes out.",

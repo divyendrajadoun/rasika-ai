@@ -14,6 +14,15 @@ RUN pnpm install --frozen-lockfile --filter @rasika/engine... \
 # render never fetches a script from the network
 # three.js for the 3D motion animations (map route, exploded view, the 3D what-if engine), pinned
 RUN npm install --no-audit --no-fund --prefix /opt/hyperframes hyperframes@0.8.206 gsap@3.14.2 three@0.169.0
+# Remotion styles (packages/remotion; Remotion Free License): a workspace of its own in /opt/rws so
+# its node_modules hold only Remotion's production deps (incl. the linux compositor), installed from
+# the lockfile; the composition is bundled once here (webpack, the engine's fonts as its public
+# folder) into packages/remotion/dist/bundle
+COPY packages/remotion /opt/rws/packages/remotion
+RUN cp package.json pnpm-lock.yaml pnpm-workspace.yaml tsconfig.base.json /opt/rws/ \
+ && cd /opt/rws \
+ && pnpm install --frozen-lockfile --prod --filter @rasika/remotion \
+ && pnpm --filter @rasika/remotion bundle -- --fonts /repo/packages/engine/fonts
 
 # ── stage 2: the worker ──
 FROM mcr.microsoft.com/playwright/python:v1.63.0-noble
@@ -43,6 +52,18 @@ COPY --from=engine /opt/hyperframes /opt/hyperframes
 # its own chrome-headless-shell (fetched once, at build): frame capture by BeginFrame, much faster
 RUN HYPERFRAMES_NO_TELEMETRY=1 node /opt/hyperframes/node_modules/hyperframes/bin/hyperframes.mjs browser ensure
 ENV HYPERFRAMES_CLI="node /opt/hyperframes/node_modules/hyperframes/bin/hyperframes.mjs"     HYPERFRAMES_GSAP=/opt/hyperframes/node_modules/gsap/dist/gsap.min.js     HYPERFRAMES_NO_TELEMETRY=1     HYPERFRAMES_NO_UPDATE_CHECK=1     DO_NOT_TRACK=1     MOTION_THREE_DIR=/opt/hyperframes/node_modules/three
+# Remotion: its workspace (the .pnpm store and the package's relative links, copied as they are),
+# the bundle, and its own Chrome Headless Shell fetched once at build: `remotion browser ensure`
+# keeps it in packages/remotion/node_modules/.remotion, where renderMedia looks when the worker runs
+# render.mjs from that folder. Colour emoji for the emoji pops.
+COPY --from=engine /opt/rws /opt/rws
+RUN cd /opt/rws/packages/remotion && node node_modules/@remotion/cli/remotion-cli.js browser ensure
+RUN apt-get update \
+ && apt-get install -y --no-install-recommends fonts-noto-color-emoji \
+ && rm -rf /var/lib/apt/lists/*
+ENV REMOTION_DIR=/opt/rws/packages/remotion \
+    REMOTION_BUNDLE=/opt/rws/packages/remotion/dist/bundle \
+    NODE_BIN=/usr/local/bin/node
 
 COPY apps/worker/pyproject.toml /app/pyproject.toml
 COPY apps/worker/rasika_worker /app/rasika_worker

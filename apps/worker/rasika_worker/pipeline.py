@@ -2576,6 +2576,17 @@ class Pipeline:
                 presenter,
             )
             return
+        from rasika_worker import remotion
+
+        composition = remotion.composition_for(style)
+        if composition:
+            # a Remotion style: no engine planner; the beats are written, a plan row is kept and
+            # the reel is drawn and published whole
+            self._render_remotion(
+                job, pub, words, duration, str(tr["language"]), style, brand, options, images,
+                composition, timings,
+            )  # fmt: skip
+            return
         inp = PlannerInput(
             duration_sec=round(duration, 2),
             language=str(tr["language"]),
@@ -2666,6 +2677,91 @@ class Pipeline:
             pub.update(
                 JobStatus.AWAITING_PLAN_REVIEW, 100, "Your edit is ready to preview", **timings
             )
+
+    def _render_remotion(
+        self,
+        job: JobMessage,
+        pub: Publisher,
+        words: list[dict[str, Any]],
+        duration: float,
+        language: str,
+        style: dict[str, Any],
+        brand: dict[str, Any],
+        options: dict[str, Any],
+        images: list[dict[str, Any]],
+        composition: str,
+        timings: dict[str, float],
+    ) -> None:
+        """A style drawn by Remotion (remotion.py): one call writes the beats, a minimal plan row
+        keeps the version history, then the reel is drawn with the voice and its effects and lands
+        where every film's outputs do (_publish_drawn)."""
+        from rasika_worker import remotion
+
+        work = self.work(job.project_id)
+        rdir = work / "remotion"
+        shutil.rmtree(rdir, ignore_errors=True)
+        (rdir / "img").mkdir(parents=True)
+        pub.update(JobStatus.PLANNING, 20, "Writing the beats…", **timings)
+        t0 = time.time()
+        client = self.anthropic() if self.s.anthropic_api_key else None
+        beats, usage, source = remotion.write_beats(
+            client, self.s.anthropic_planner_model, words, duration, images
+        )
+        timings["plan_sec"] = round(time.time() - t0, 2)
+        timings["plan_input_tokens"] = float(usage["input_tokens"])
+        timings["plan_output_tokens"] = float(usage["output_tokens"])
+        served: dict[str, str] = {}
+        for i in images:
+            dest = rdir / "img" / Path(str(i["path"])).name
+            shutil.copy(str(i["path"]), dest)
+            served[str(i["id"])] = f"img/{dest.name}"
+        logo_id = next((str(i["id"]) for i in images if i.get("logo")), None)
+        card = remotion.end_card(brand, duration, served.get(logo_id or ""))
+        plan = remotion.minimal_plan(style, words, duration, language, beats, card, logo_id)
+        report = {
+            "renderer": "remotion",
+            "composition": composition,
+            "beats": beats,
+            "beatsSource": source,
+            "elements": 0,
+            "errors": [],
+        }
+        version = self.repo.insert_plan(job.project_id, plan, created_by="remotion", report=report)
+        self.repo.audit(
+            job.user_id, "plan", "project", job.project_id, {"version": version, **report}
+        )
+        pub.update(JobStatus.RENDERING_FINAL, 2, "Drawing the reel…", **timings)
+        src, _ = self.source(job, work)
+        voice = rdir / "voice.wav"
+        media.run(
+            [self.s.ffmpeg_bin, "-v", "error", "-y", "-i", str(src), "-vn", "-ac", "2",
+             "-ar", "48000", str(voice)]
+        )  # fmt: skip
+        props = remotion.build_props(
+            style, words, duration, beats, self.s.fonts_dir, None, served, card
+        )
+
+        def prog(p: float, m: str) -> None:
+            pub.update(JobStatus.RENDERING_FINAL, int(5 + 80 * p), m)
+
+        try:
+            res = remotion.render_reel(
+                self.s,
+                rdir,
+                src,
+                voice,
+                props,
+                remotion.sfx_cues(beats, duration, card is not None),
+                composition=composition,
+                kit=str((style.get("motion") or {}).get("sfxKit") or "pop"),
+                derivatives=False,
+                studio_sound=bool(options.get("studioSound")),
+                on_progress=prog,
+            )
+        except (RuntimeError, subprocess.TimeoutExpired, media.MediaError) as exc:
+            raise PipelineError(f"The reel could not be drawn: {str(exc)[:400]}") from exc
+        timings.update(res.timings)
+        self._publish_drawn(job, pub, res.final, rdir, duration, timings, "remotion")
 
     def _all_presets(self) -> list[dict[str, Any]]:
         """Every house style (packages/schema/presets), for the editor to choose from."""

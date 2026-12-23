@@ -1,0 +1,56 @@
+{
+  "id": "kinetic-remotion",
+  "name": "Kinetic Pop",
+  "tagline": "You full screen with big bouncing word-by-word captions, punch-in zooms, emoji pops and full-screen keyword slams. Drawn with Remotion.",
+  "renderer": "remotion",
+  "remotion": {
+    "composition": "KineticPop"
+  },
+  "palette": {
+    "stage": "#111111",
+    "mar": "#1C1C1C",
+    "ter": "#FF3D7F",
+    "gold": "#FFD400",
+    "goldd": "#B38F00",
+    "iv": "#FFFFFF",
+    "ink": "#111111"
+  },
+  "fonts": {
+    "poster": "Anton",
+    "accent": "Bangers",
+    "ui": "Inter",
+    "devanagari": "Mukta",
+    "caption": "Poppins"
+  },
+  "grain": 0.0,
+  "pace": 0.95,
+  "captionStyle": "karaoke",
+  "captionSize": 104,
+  "captionAccent": "gold",
+  "endCardShape": "rounded",
+  "pattern": "none",
+  "preferredElements": ["posterText", "stamp"],
+  "motion": {
+    "family": "hype",
+    "caseStyle": "upper",
+    "enter": "pop",
+    "exit": "cut",
+    "easing": "spring",
+    "speed": 0.8,
+    "camera": "push",
+    "sfxKit": "pop",
+    "texture": "none",
+    "framing": "full",
+    "direction": "Kinetic Pop is drawn by Remotion (packages/remotion, composition KineticPop), not by the engine planner: the speaker stays full screen; Poppins 800 captions two or three words at a time, uppercase, with the spoken word lit yellow `gold` and bouncing in, stressed words pink `ter` and larger; quick punch-ins on stressed words; emoji pops tied to words; one or two full-screen Anton keyword slams on yellow or pink plates; a yellow progress bar; the brand end card. Whooshes and pops on every beat. If an engine plan is ever made for it: full framing, karaoke captions, `stamp` for the slams.",
+    "avoidElements": [
+      "imageCard",
+      "lockCard",
+      "ring",
+      "filmStrip",
+      "bleedPlate",
+      "patternCard",
+      "feedPhone",
+      "broll"
+    ]
+  }
+}
