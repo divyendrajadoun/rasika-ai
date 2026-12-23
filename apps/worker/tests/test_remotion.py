@@ -246,6 +246,7 @@ def plan_fixture(tmp_path: Path, style_preset: str) -> tuple[Mock, JobMessage]:
     pipe.repo.assets.return_value = []
     pipe.source.return_value = (tmp_path / "source.mp4", {})
     pipe._style_tokens.side_effect = lambda p, use_override=True: Pipeline._style_tokens(pipe, p)
+    pipe._voice_notes.side_effect = lambda job, opts: opts
     job = JobMessage(job_id="j", project_id="p", user_id="u", type=JobType.PLAN)
     return pipe, job
 
