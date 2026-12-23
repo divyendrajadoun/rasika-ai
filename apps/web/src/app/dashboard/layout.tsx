@@ -1,3 +1,4 @@
+import { Sparkles } from "lucide-react";
 import Link from "next/link";
 import { MobileTabs } from "@/components/dashboard/mobile-tabs";
 import { Wordmark } from "@/components/brand/wordmark";
@@ -34,10 +35,6 @@ export default async function DashboardLayout({ children }: { children: React.Re
               <Link href="/help" className="link">
                 Help
               </Link>
-              {/* eslint-disable-next-line @next/next/no-html-link-for-pages -- /mode sets a cookie: a full load, never prefetched */}
-              <a href="/mode/simple" className="link" title="The three-step maker">
-                Simple mode
-              </a>
               {isAdmin && (
                 <Link href="/admin" className="link">
                   Admin
@@ -46,9 +43,19 @@ export default async function DashboardLayout({ children }: { children: React.Re
             </nav>
           </div>
           <div className="flex items-center gap-5 text-[14px]">
+            {/* eslint-disable-next-line @next/next/no-html-link-for-pages -- /mode sets a cookie: a full load, never prefetched */}
+            <a
+              href="/mode/simple"
+              title="The three-step maker"
+              className="inline-flex h-8 shrink-0 items-center gap-1.5 rounded-full bg-[var(--gold)] px-3 text-[13px] font-semibold text-[var(--ink)] transition-opacity hover:opacity-90"
+            >
+              <Sparkles className="size-3.5" aria-hidden />
+              <span className="sm:hidden">Simple</span>
+              <span className="hidden sm:inline">Simple mode</span>
+            </a>
             <Link
               href="/dashboard/credits"
-              className="link opacity-80"
+              className="link hidden opacity-80 sm:inline"
               title="Credits left: buy more"
             >
               {user.unlimited ? (
