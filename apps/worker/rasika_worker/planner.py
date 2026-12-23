@@ -185,7 +185,8 @@ class Planner:
             "industry": inp.industry or "unknown — infer from the words",
             "styleText": inp.style_text or "",
             "brand": inp.brand,
-            "options": inp.options,
+            # the reference breakdown gets its own section below
+            "options": {k: v for k, v in inp.options.items() if k != "referenceBreakdown"},
         }
         parts.append(
             {
@@ -264,6 +265,11 @@ class Planner:
             )
             for still in inp.reference_stills[:4]:
                 parts.append(_b64_image(still))
+        breakdown = inp.options.get("referenceBreakdown")
+        if inp.options.get("source") == "reference" and isinstance(breakdown, dict) and breakdown:
+            from rasika_worker.reabreak import planner_brief
+
+            parts.append({"type": "text", "text": planner_brief(breakdown, inp.duration_sec)})
         if inp.images:
             parts.append(
                 {

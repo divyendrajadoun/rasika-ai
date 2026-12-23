@@ -2380,6 +2380,7 @@ class Pipeline:
             "reference_cuts": float(len(report.cuts)),
             "reference_mean_shot_sec": report.mean_shot_sec,
         }
+        breakdown = self._reference_breakdown(dest, work, pub, timings)
         pub.update(
             JobStatus.PLANNING,
             10,
@@ -2397,6 +2398,7 @@ class Pipeline:
                 preset,
                 fidelity,
                 project.get("style_text"),
+                breakdown,
             )
         except Exception as exc:
             raise PipelineError(f"Could not write a style from the reference: {exc}") from exc
@@ -2405,6 +2407,11 @@ class Pipeline:
         timings["reference_output_tokens"] = float(usage["output_tokens"])
         opts["referenceStyle"] = tokens
         opts["referenceReport"] = {k: v for k, v in report.as_dict().items() if k != "stills"}
+        # the planner reads it as its "reference breakdown" section (planner.py)
+        if breakdown:
+            opts["referenceBreakdown"] = breakdown
+        else:  # never leave an older reel's breakdown next to this reel's style
+            opts.pop("referenceBreakdown", None)
         self.repo.exec(
             "UPDATE projects SET style_options = %s::jsonb, updated_at = now() WHERE id = %s::uuid",
             (json.dumps(opts), job.project_id),
@@ -2420,6 +2427,34 @@ class Pipeline:
         self.enqueue(
             job, JobType.PLAN, {"transcript_version": job.payload.get("transcript_version")}
         )
+
+    def _reference_breakdown(
+        self, src: Path, work: Path, pub: Publisher, timings: dict[str, float]
+    ) -> dict[str, Any] | None:
+        """rea-video's shot-by-shot breakdown of the reference (reabreak.py), or None when it is
+        switched off, not installed, fails or runs out of time: never fails the job."""
+        if not self.s.rea_video_enabled:
+            return None
+        from rasika_worker import reabreak
+
+        pub.update(JobStatus.PLANNING, 5, "Breaking the reference down shot by shot…", **timings)
+        t0 = time.time()
+        try:
+            breakdown = reabreak.analyse(
+                src,
+                work,
+                python=self.s.rea_video_python or None,
+                timeout_sec=self.s.rea_video_timeout_sec,
+                models_dir=self.s.rea_video_models_dir,
+                ocr_lang=self.s.rea_video_ocr_lang,
+                threads=self.s.rea_video_threads,
+            )
+        except Exception as exc:  # analyse() already falls back; this is belt and braces
+            log.warning("reabreak_failed", error=str(exc)[:600])
+            breakdown = None
+        timings["reference_breakdown_sec"] = round(time.time() - t0, 2)
+        timings["reference_breakdown_ok"] = 1.0 if breakdown else 0.0
+        return breakdown
 
     # ── 7.4 planning ──
     def anthropic(self) -> Any:

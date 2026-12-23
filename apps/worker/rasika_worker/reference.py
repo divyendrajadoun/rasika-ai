@@ -4,7 +4,9 @@ Modelled on reelmimic's analyse → STYLE.md → plan loop, cut down to what Ras
 honour: cut cadence and shot lengths (pace), how shots arrive and move (camera / enter / exit),
 and the look (palette, type, texture, caption treatment). Everything is measured locally with
 ffmpeg + Pillow; one Claude vision call turns the numbers and eight stills into style tokens in
-Rasika's own vocabulary, validated with the generated pydantic models. Nothing is copied from the
+Rasika's own vocabulary, validated with the generated pydantic models. When rea-video is installed,
+its shot-by-shot breakdown (reabreak.py: captions, stickers, camera moves, beat sync, sound
+effects) goes into the same call as measured evidence. Nothing is copied from the
 reference — its footage is never reused; the owner's words stay the owner's.
 """
 
@@ -226,8 +228,11 @@ def propose_style(
     preset: dict[str, Any],
     fidelity: str,
     brief: str | None = None,
+    breakdown: dict[str, Any] | None = None,
 ) -> tuple[dict[str, Any], dict[str, int]]:
-    """Ask Claude for the matched style; returns (validated tokens, usage)."""
+    """Ask Claude for the matched style; returns (validated tokens, usage). `breakdown` is
+    rea-video's shot-by-shot summary (reabreak.py), when it ran."""
+    from rasika_worker import reabreak
     from rasika_worker.planner import _b64_image
 
     fidelity = fidelity if fidelity in FIDELITY else "camera"
@@ -246,6 +251,7 @@ def propose_style(
             + json.dumps(base, ensure_ascii=False)
             + ("\n\n## What the user said about the reference\n\n" + brief if brief else ""),
         },
+        *([{"type": "text", "text": reabreak.evidence(breakdown)}] if breakdown else []),
         {"type": "text", "text": f"## Stills ({len(report.stills)}, evenly spaced)"},
     ]
     for p in report.stills[:8]:

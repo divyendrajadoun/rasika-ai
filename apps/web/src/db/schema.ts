@@ -168,6 +168,8 @@ export interface StyleOptions {
   /** reference matching: the style the worker wrote from the reference (StyleTokens) */
   referenceStyle?: Record<string, unknown>;
   referenceReport?: Record<string, unknown>;
+  /** reference matching: rea-video's shot-by-shot breakdown (worker reabreak.py), when it ran */
+  referenceBreakdown?: Record<string, unknown>;
   /** "Let Rasika choose": the worker reads the take and picks the style and skills (autopick.py) */
   autoEdit?: boolean;
   /** what it chose and why (or `skipped` when the choice could not be made) */
