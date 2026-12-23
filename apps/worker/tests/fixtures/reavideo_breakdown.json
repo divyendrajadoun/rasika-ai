@@ -1,0 +1,1058 @@
+{
+ "schema": "rea_video.breakdown.v1",
+ "tool": {
+  "name": "rea-video",
+  "version": "0.1.0"
+ },
+ "lang": "en",
+ "source": {
+  "filename": "dual_role.mp4",
+  "width": 480,
+  "height": 854,
+  "fps": 24.0,
+  "duration": 19.042,
+  "aspect_ratio": "9:16",
+  "has_audio": true
+ },
+ "summary": {
+  "duration": 19.042,
+  "shots": 10,
+  "avg_shot_s": 1.9,
+  "transitions": {
+   "cut": 9,
+   "start": 1
+  }
+ },
+ "audio": {
+  "has_audio": true,
+  "tempo_bpm": 121.6,
+  "cuts_on_beat_ratio": 0.0,
+  "cuts_on_beat_chance": 0.11,
+  "beat_synced_edit": false,
+  "music": {
+   "present": true,
+   "tempo_bpm": 121.6,
+   "start": 0.0,
+   "end": 10.48,
+   "section_changes": [
+    4.5,
+    9.0
+   ],
+   "key": {
+    "tonic": "F",
+    "mode": "major",
+    "confidence": 0.787
+   }
+  },
+  "voice": {
+   "present": true,
+   "style": "speech",
+   "gender_hint": "female"
+  },
+  "sfx": {
+   "present": false,
+   "method": "salient transients in voice gaps (low confidence; VLM adds the full list)",
+   "count": 1,
+   "events": [
+    {
+     "t": 10.762,
+     "type": "pop",
+     "dur": 0.186,
+     "strength": 3.3,
+     "source": "deterministic",
+     "confidence": "low",
+     "sync_with_visual": false,
+     "on": {
+      "type": "subtitle_in",
+      "what": "subtitle \"连改法都给了？\" appears",
+      "dt": -0.162,
+      "ref": "text_049"
+     }
+    }
+   ]
+  }
+ },
+ "shots": [
+  {
+   "id": "shot_001",
+   "index": 1,
+   "start": 0.0,
+   "end": 1.375,
+   "duration": 1.375,
+   "transition_in": "start",
+   "aspects": {
+    "camera": {
+     "measured": {
+      "support": "moving",
+      "motion": "smooth_move",
+      "move": "push-in",
+      "trajectory": "push_in",
+      "shake": 0.304
+     }
+    },
+    "framing": {
+     "measured": {
+      "subject": "focus",
+      "subject_share": 1.0,
+      "center_x": 0.5,
+      "center_y": 0.508,
+      "area": 0.264,
+      "shot_size": "medium close-up",
+      "shot_size_rough": true,
+      "position": "centred"
+     }
+    }
+   },
+   "base": {
+    "label": "code_render",
+    "confidence": 0.522
+   }
+  },
+  {
+   "id": "shot_002",
+   "index": 2,
+   "start": 1.375,
+   "end": 2.833,
+   "duration": 1.458,
+   "transition_in": "cut",
+   "aspects": {
+    "camera": {
+     "measured": {
+      "support": "fixed",
+      "motion": "static_with_subject_motion",
+      "move": null,
+      "trajectory": "static",
+      "shake": 0.174
+     },
+     "result": {
+      "support": "fixed",
+      "support_zh": "fixed camera (tripod / mount / on the desk)",
+      "move": null
+     }
+    },
+    "framing": {
+     "measured": {
+      "subject": "face",
+      "subject_share": 1.0,
+      "center_x": 0.505,
+      "center_y": 0.347,
+      "area": 0.049,
+      "face_h": 0.191,
+      "face_h_spread": 0.003,
+      "shot_size": "medium close-up",
+      "headroom": 0.251,
+      "position": "centred"
+     },
+     "result": {
+      "shot_size": "medium close-up",
+      "camera_angle": null,
+      "position": "centred",
+      "subject": "face"
+     }
+    }
+   },
+   "base": {
+    "label": "ai_video",
+    "confidence": 0.574
+   }
+  },
+  {
+   "id": "shot_003",
+   "index": 3,
+   "start": 2.833,
+   "end": 3.875,
+   "duration": 1.042,
+   "transition_in": "cut",
+   "aspects": {
+    "camera": {
+     "measured": {
+      "support": "fixed",
+      "motion": "static_with_subject_motion",
+      "move": null,
+      "trajectory": "static",
+      "shake": 0.316
+     },
+     "result": {
+      "support": "fixed",
+      "support_zh": "fixed camera (tripod / mount / on the desk)",
+      "move": null
+     }
+    },
+    "framing": {
+     "measured": {
+      "subject": "face",
+      "subject_share": 1.0,
+      "center_x": 0.587,
+      "center_y": 0.36,
+      "area": 0.067,
+      "face_h": 0.217,
+      "face_h_spread": 0.009,
+      "shot_size": "medium close-up",
+      "headroom": 0.252,
+      "position": "centred"
+     },
+     "result": {
+      "shot_size": "medium close-up",
+      "camera_angle": null,
+      "position": "centred",
+      "subject": "face"
+     }
+    }
+   },
+   "base": {
+    "label": "ai_video",
+    "confidence": 0.567
+   }
+  },
+  {
+   "id": "shot_004",
+   "index": 4,
+   "start": 3.875,
+   "end": 5.833,
+   "duration": 1.958,
+   "transition_in": "cut",
+   "aspects": {
+    "camera": {
+     "measured": {
+      "support": "moving",
+      "motion": "smooth_move",
+      "move": "push-in",
+      "trajectory": "push_in",
+      "shake": 0.087
+     }
+    },
+    "framing": {
+     "measured": {
+      "subject": "focus",
+      "subject_share": 1.0,
+      "center_x": 0.506,
+      "center_y": 0.087,
+      "area": 0.069,
+      "shot_size": "full shot",
+      "shot_size_rough": true,
+      "position": "centred"
+     }
+    }
+   },
+   "base": {
+    "label": "code_render",
+    "confidence": 0.395
+   }
+  },
+  {
+   "id": "shot_005",
+   "index": 5,
+   "start": 5.833,
+   "end": 7.542,
+   "duration": 1.708,
+   "transition_in": "cut",
+   "aspects": {
+    "camera": {
+     "measured": {
+      "support": "fixed",
+      "motion": "static",
+      "move": null,
+      "trajectory": "static",
+      "shake": 0.13
+     },
+     "result": {
+      "support": "fixed",
+      "support_zh": "fixed camera (tripod / mount / on the desk)",
+      "move": null
+     }
+    },
+    "framing": {
+     "measured": {
+      "subject": "face",
+      "subject_share": 1.0,
+      "center_x": 0.502,
+      "center_y": 0.344,
+      "area": 0.051,
+      "face_h": 0.195,
+      "face_h_spread": 0.007,
+      "shot_size": "medium close-up",
+      "headroom": 0.247,
+      "position": "centred"
+     },
+     "result": {
+      "shot_size": "medium close-up",
+      "camera_angle": null,
+      "position": "centred",
+      "subject": "face"
+     }
+    }
+   },
+   "base": {
+    "label": "ai_video",
+    "confidence": 0.618
+   }
+  },
+  {
+   "id": "shot_006",
+   "index": 6,
+   "start": 7.542,
+   "end": 10.542,
+   "duration": 3.0,
+   "transition_in": "cut",
+   "aspects": {
+    "camera": {
+     "measured": {
+      "support": "moving",
+      "motion": "smooth_move",
+      "move": "push-in",
+      "trajectory": "push_in",
+      "shake": 0.217
+     }
+    },
+    "framing": {
+     "measured": {
+      "subject": "focus",
+      "subject_share": 1.0,
+      "center_x": 0.498,
+      "center_y": 0.499,
+      "area": 0.22,
+      "shot_size": "medium shot",
+      "shot_size_rough": true,
+      "position": "centred"
+     }
+    }
+   },
+   "base": {
+    "label": "code_render",
+    "confidence": 0.57
+   }
+  },
+  {
+   "id": "shot_007",
+   "index": 7,
+   "start": 10.542,
+   "end": 11.542,
+   "duration": 1.0,
+   "transition_in": "cut",
+   "aspects": {
+    "camera": {
+     "measured": {
+      "support": "fixed",
+      "motion": "static_with_subject_motion",
+      "move": null,
+      "trajectory": "static",
+      "shake": 0.278
+     },
+     "result": {
+      "support": "fixed",
+      "support_zh": "fixed camera (tripod / mount / on the desk)",
+      "move": null
+     }
+    },
+    "framing": {
+     "measured": {
+      "subject": "face",
+      "subject_share": 1.0,
+      "center_x": 0.513,
+      "center_y": 0.346,
+      "area": 0.053,
+      "face_h": 0.197,
+      "face_h_spread": 0.004,
+      "shot_size": "medium close-up",
+      "headroom": 0.248,
+      "position": "centred"
+     },
+     "result": {
+      "shot_size": "medium close-up",
+      "camera_angle": null,
+      "position": "centred",
+      "subject": "face"
+     }
+    }
+   },
+   "base": {
+    "label": "ai_video",
+    "confidence": 0.55
+   }
+  },
+  {
+   "id": "shot_008",
+   "index": 8,
+   "start": 11.542,
+   "end": 13.458,
+   "duration": 1.917,
+   "transition_in": "cut",
+   "aspects": {
+    "camera": {
+     "measured": {
+      "support": "moving",
+      "motion": "smooth_move",
+      "move": "push-in",
+      "trajectory": "push_in",
+      "shake": 0.522
+     }
+    },
+    "framing": {
+     "measured": {
+      "subject": "focus",
+      "subject_share": 1.0,
+      "center_x": 0.502,
+      "center_y": 0.493,
+      "area": 0.257,
+      "shot_size": "medium close-up",
+      "shot_size_rough": true,
+      "position": "centred"
+     }
+    }
+   },
+   "base": {
+    "label": "code_render",
+    "confidence": 0.516
+   }
+  },
+  {
+   "id": "shot_009",
+   "index": 9,
+   "start": 13.458,
+   "end": 16.125,
+   "duration": 2.667,
+   "transition_in": "cut",
+   "aspects": {
+    "camera": {
+     "measured": {
+      "support": "moving",
+      "motion": "smooth_move",
+      "move": null,
+      "trajectory": "static",
+      "shake": 0.304
+     },
+     "result": {
+      "support": "moving",
+      "support_zh": "moving camera (gimbal / handheld pan)",
+      "move": null
+     }
+    },
+    "framing": {
+     "measured": {
+      "subject": "face",
+      "subject_share": 1.0,
+      "center_x": 0.581,
+      "center_y": 0.364,
+      "area": 0.065,
+      "face_h": 0.207,
+      "face_h_spread": 0.007,
+      "shot_size": "medium close-up",
+      "headroom": 0.26,
+      "position": "centred"
+     },
+     "result": {
+      "shot_size": "medium close-up",
+      "camera_angle": null,
+      "position": "centred",
+      "subject": "face"
+     }
+    }
+   },
+   "base": {
+    "label": "ai_video",
+    "confidence": 0.7
+   }
+  },
+  {
+   "id": "shot_010",
+   "index": 10,
+   "start": 16.125,
+   "end": 19.042,
+   "duration": 2.917,
+   "transition_in": "cut",
+   "aspects": {
+    "camera": {
+     "measured": {
+      "support": "moving",
+      "motion": "smooth_move",
+      "move": "push-in",
+      "trajectory": "push_in",
+      "shake": 0.13
+     }
+    },
+    "framing": {
+     "measured": {
+      "subject": "focus",
+      "subject_share": 1.0,
+      "center_x": 0.443,
+      "center_y": 0.678,
+      "area": 0.363,
+      "shot_size": "medium close-up",
+      "shot_size_rough": true,
+      "position": "centred"
+     }
+    }
+   },
+   "base": {
+    "label": "code_render",
+    "confidence": 0.469
+   }
+  }
+ ],
+ "packaging": {
+  "text_cues": [
+   {
+    "t0": 0.0,
+    "t1": 1.4,
+    "text": "这条才发二十一分钟",
+    "bbox": [
+     0.2438,
+     0.8782,
+     0.5125,
+     0.0304
+    ],
+    "line_h": 0.0304,
+    "n_lines": 1,
+    "angle": 0.0,
+    "reveal": false,
+    "timing": "dense",
+    "anim_out": {
+     "kind": "cut_out",
+     "kind_zh": "hard out"
+    },
+    "style": {
+     "fill": "#f9fcfd",
+     "fill_name": "white",
+     "stroke": "#01090e",
+     "stroke_name": "black",
+     "stroke_ratio": 0.044,
+     "weight": 0.105
+    },
+    "kind": "subtitle",
+    "band": "bottom",
+    "shot": 1,
+    "part_of_picture": false
+   },
+   {
+    "t0": 0.0,
+    "t1": 19.0417,
+    "text": "笔记没人看，先别册",
+    "bbox": [
+     0.1688,
+     0.0656,
+     0.6625,
+     0.0422
+    ],
+    "line_h": 0.0375,
+    "n_lines": 1,
+    "angle": 0.0,
+    "reveal": false,
+    "timing": "dense",
+    "style": {
+     "fill": "#f6f4dd",
+     "fill_name": "white",
+     "stroke": "#060707",
+     "stroke_name": "black",
+     "stroke_ratio": 0.023,
+     "weight": 0.106
+    },
+    "kind": "title",
+    "band": "top",
+    "shot": 6,
+    "part_of_picture": true
+   },
+   {
+    "t0": 0.0,
+    "t1": 0.2,
+    "text": "3.冷启信号已经走弱一21分钟3赞1评2收藏，作者历史10条平均3.6赞（全是日报系列），账号",
+    "bbox": [
+     0.0271,
+     0.5726,
+     0.9354,
+     0.0152
+    ],
+    "line_h": 0.0152,
+    "n_lines": 1,
+    "angle": 0.0,
+    "reveal": false,
+    "timing": "dense",
+    "anim_out": {
+     "kind": "cut_out",
+     "kind_zh": "hard out"
+    },
+    "style": {
+     "fill": "#3c333a",
+     "fill_name": "grey",
+     "weight": 0.159
+    },
+    "kind": "label",
+    "band": "middle",
+    "shot": 1,
+    "part_of_picture": true
+   },
+   {
+    "t0": 0.0,
+    "t1": 0.6,
+    "text": "0.TL;DR一这条会爆吗？",
+    "bbox": [
+     0.0167,
+     0.3571,
+     0.4104,
+     0.048
+    ],
+    "line_h": 0.0216,
+    "n_lines": 1,
+    "angle": -0.1,
+    "reveal": false,
+    "timing": "dense",
+    "anim_out": {
+     "kind": "cut_out",
+     "kind_zh": "hard out"
+    },
+    "style": {
+     "fill": "#a42556",
+     "fill_name": "pink",
+     "weight": 0.047
+    },
+    "kind": "scene",
+    "band": "middle",
+    "shot": 1,
+    "part_of_picture": true
+   },
+   {
+    "t0": 0.0,
+    "t1": 1.1,
+    "text": "不会。9成扑街概率。预计24h数据",
+    "bbox": [
+     0.0188,
+     0.3724,
+     0.9791,
+     0.0738
+    ],
+    "line_h": 0.0246,
+    "n_lines": 1,
+    "angle": 0.0,
+    "reveal": false,
+    "timing": "dense",
+    "anim_out": {
+     "kind": "fade_out",
+     "kind_zh": "fade out"
+    },
+    "mid_motion": true,
+    "style": {
+     "fill": "#9d1b4b",
+     "fill_name": "pink",
+     "weight": 0.03
+    },
+    "kind": "scene",
+    "band": "middle",
+    "shot": 1,
+    "part_of_picture": true
+   },
+   {
+    "t0": 1.0,
+    "t1": 1.4,
+    "text": "0.TL;DR一这条会爆吗？",
+    "bbox": [
+     0.0375,
+     0.3021,
+     0.5667,
+     0.0304
+    ],
+    "line_h": 0.0304,
+    "n_lines": 1,
+    "angle": 0.0,
+    "reveal": false,
+    "timing": "dense",
+    "anim_in": {
+     "kind": "cut",
+     "kind_zh": "hard in"
+    },
+    "anim_out": {
+     "kind": "cut_out",
+     "kind_zh": "hard out"
+    },
+    "style": {
+     "fill": "#9e1145",
+     "fill_name": "pink",
+     "weight": 0.073
+    },
+    "kind": "label",
+    "band": "middle",
+    "shot": 1,
+    "part_of_picture": true
+   },
+   {
+    "t0": 1.4,
+    "t1": 2.9,
+    "text": "就被判九成扑街？",
+    "bbox": [
+     0.2708,
+     0.877,
+     0.4375,
+     0.0328
+    ],
+    "line_h": 0.0328,
+    "n_lines": 1,
+    "angle": 0.0,
+    "reveal": false,
+    "timing": "dense",
+    "anim_in": {
+     "kind": "cut",
+     "kind_zh": "hard in"
+    },
+    "anim_out": {
+     "kind": "cut_out",
+     "kind_zh": "hard out"
+    },
+    "style": {
+     "fill_name": "white",
+     "fill": "#f7fbfc",
+     "stroke_name": "black",
+     "stroke": "#01090e",
+     "stroke_ratio": 0.043,
+     "weight": 0.098
+    },
+    "kind": "subtitle",
+    "band": "bottom",
+    "shot": 2,
+    "part_of_picture": false
+   },
+   {
+    "t0": 2.9,
+    "t1": 3.9,
+    "text": "封面顺序反了",
+    "bbox": [
+     0.325,
+     0.8759,
+     0.3417,
+     0.0351
+    ],
+    "line_h": 0.0351,
+    "n_lines": 1,
+    "angle": 0.4,
+    "reveal": false,
+    "timing": "dense",
+    "anim_in": {
+     "kind": "cut",
+     "kind_zh": "hard in"
+    },
+    "anim_out": {
+     "kind": "cut_out",
+     "kind_zh": "hard out"
+    },
+    "style": {
+     "fill_name": "white",
+     "fill": "#f7fbfc",
+     "stroke_name": "black",
+     "stroke": "#01090e",
+     "stroke_ratio": 0.043,
+     "weight": 0.109
+    },
+    "kind": "subtitle",
+    "band": "bottom",
+    "shot": 3,
+    "part_of_picture": false
+   },
+   {
+    "t0": 3.9,
+    "t1": 5.9,
+    "text": "带钩子那张埋在第三张",
+    "bbox": [
+     0.2146,
+     0.8747,
+     0.5729,
+     0.0351
+    ],
+    "line_h": 0.0351,
+    "n_lines": 1,
+    "angle": 0.4,
+    "reveal": false,
+    "timing": "dense",
+    "anim_in": {
+     "kind": "cut",
+     "kind_zh": "hard in"
+    },
+    "anim_out": {
+     "kind": "cut_out",
+     "kind_zh": "hard out"
+    },
+    "style": {
+     "fill": "#f4f8f9",
+     "fill_name": "white",
+     "stroke": "#010308",
+     "stroke_name": "black",
+     "stroke_ratio": 0.03,
+     "weight": 0.091
+    },
+    "kind": "subtitle",
+    "band": "bottom",
+    "shot": 4,
+    "part_of_picture": false
+   },
+   {
+    "t0": 5.9,
+    "t1": 7.6,
+    "text": "它怎么知道哪张有钩子？",
+    "bbox": [
+     0.1896,
+     0.877,
+     0.6021,
+     0.0316
+    ],
+    "line_h": 0.0304,
+    "n_lines": 1,
+    "angle": 0.0,
+    "reveal": false,
+    "timing": "dense",
+    "anim_in": {
+     "kind": "cut",
+     "kind_zh": "hard in"
+    },
+    "anim_out": {
+     "kind": "cut_out",
+     "kind_zh": "hard out"
+    },
+    "style": {
+     "fill_name": "white",
+     "fill": "#f7fbfc",
+     "weight": 0.105,
+     "stroke_name": "black",
+     "stroke": "#01090e",
+     "stroke_ratio": 0.043
+    },
+    "kind": "subtitle",
+    "band": "bottom",
+    "shot": 5,
+    "part_of_picture": false
+   },
+   {
+    "t0": 7.6,
+    "t1": 9.2,
+    "text": "它对比了同赛道前九名",
+    "bbox": [
+     0.2188,
+     0.8782,
+     0.5646,
+     0.0305
+    ],
+    "line_h": 0.0304,
+    "n_lines": 1,
+    "angle": 0.0,
+    "reveal": false,
+    "timing": "dense",
+    "anim_in": {
+     "kind": "cut",
+     "kind_zh": "hard in"
+    },
+    "anim_out": {
+     "kind": "cut_out",
+     "kind_zh": "hard out"
+    },
+    "style": {
+     "fill": "#f9fcfd",
+     "fill_name": "white",
+     "stroke": "#05070c",
+     "stroke_name": "black",
+     "stroke_ratio": 0.038,
+     "weight": 0.101
+    },
+    "kind": "subtitle",
+    "band": "bottom",
+    "shot": 6,
+    "part_of_picture": false
+   },
+   {
+    "t0": 7.8,
+    "t1": 8.6,
+    "text": "2.明确身份锚定一设计师/老师/家长/品牌方/二次元一你的封面没有人群/3.反差/反认知一7/9（Altman直播/Al写试卷/Al仿官方海报.）一你只有「效果好/4.具体可见的「原型对比]一5/9用截图/海报/试卷做「AIVs真品]对照，你纯插画/5.垂直号沉淀一7/9是AI/设计/工具垂类号，标签明确，你是「AI资讯日报]杂牌",
+    "bbox": [
+     0.025,
+     0.4988,
+     0.9729,
+     0.0913
+    ],
+    "line_h": 0.0164,
+    "n_lines": 4,
+    "angle": 0.0,
+    "reveal": false,
+    "timing": "dense",
+    "anim_in": {
+     "kind": "fade",
+     "kind_zh": "fade in"
+    },
+    "anim_out": {
+     "kind": "cut_out",
+     "kind_zh": "hard out"
+    },
+    "style": {
+     "fill": "#242b33",
+     "fill_name": "black",
+     "box": true,
+     "box_color": "#fdfbfe",
+     "box_name": "white",
+     "weight": 0.024
+    },
+    "kind": "subtitle",
+    "band": "middle",
+    "shot": 6,
+    "part_of_picture": false
+   },
+   {
+    "t0": 9.0,
+    "t1": 9.2,
+    "text": "3.反差/反认知一7/9（Altman直播/AI写试卷/Al仿官方海报...）一",
+    "bbox": [
+     0.0354,
+     0.5304,
+     0.9583,
+     0.0199
+    ],
+    "line_h": 0.0199,
+    "n_lines": 1,
+    "angle": 0.0,
+    "reveal": false,
+    "timing": "dense",
+    "anim_in": {
+     "kind": "cut",
+     "kind_zh": "hard in"
+    },
+    "anim_out": {
+     "kind": "cut_out",
+     "kind_zh": "hard out"
+    },
+    "style": {
+     "fill": "#212224",
+     "fill_name": "black",
+     "box": true,
+     "box_color": "#ffffff",
+     "box_name": "white",
+     "weight": 0.112
+    },
+    "kind": "subtitle",
+    "band": "middle",
+    "shot": 6,
+    "part_of_picture": false
+   }
+  ],
+  "stickers": [
+   {
+    "kind": "static_sticker",
+    "t0": 0.1,
+    "t1": 2.7,
+    "bbox": [
+     0.6,
+     0.086,
+     0.2,
+     0.171
+    ],
+    "animated": false,
+    "loop_period_s": null,
+    "looping": false,
+    "activity": 1.4,
+    "appears_mid_shot": false,
+    "disappears_mid_shot": false,
+    "crosses_cut": true,
+    "confidence": "medium",
+    "id": "sticker_01",
+    "anchor": {
+     "line": "text_009",
+     "text": "这条才发二十一分钟",
+     "rel": "during",
+     "dt": 0.1,
+     "word": null
+    },
+    "persistent": {
+     "cuts": 1
+    }
+   }
+  ],
+  "sfx_anchored": [
+   {
+    "t": 4.423,
+    "type": "pop",
+    "dur": 0.824,
+    "strength": 3.3,
+    "source": "deterministic_anchored",
+    "confidence": "medium",
+    "anchor": "text label \"HRASS\" appears"
+   },
+   {
+    "t": 5.004,
+    "type": "ding",
+    "dur": 0.221,
+    "strength": 1.9,
+    "source": "deterministic_anchored",
+    "confidence": "medium",
+    "anchor": "text label \"要失业了」，被埋\" appears"
+   },
+   {
+    "t": 9.625,
+    "type": "ding",
+    "dur": 0.499,
+    "strength": 2.1,
+    "source": "deterministic_anchored",
+    "confidence": "medium",
+    "anchor": "text label \"6.共性总结一用户该抄什么\" appears"
+   },
+   {
+    "t": 12.469,
+    "type": "ding",
+    "dur": 0.151,
+    "strength": 2.1,
+    "source": "deterministic_anchored",
+    "confidence": "medium",
+    "anchor": "text label \"of British Indus\" appears"
+   },
+   {
+    "t": 17.043,
+    "type": "pop",
+    "dur": 0.093,
+    "strength": 1.7,
+    "source": "deterministic_anchored",
+    "confidence": "medium",
+    "anchor": "text label \"JuneYaooo2weeks \" appears"
+   },
+   {
+    "t": 17.415,
+    "type": "ding",
+    "dur": 0.244,
+    "strength": 2.6,
+    "source": "deterministic_anchored",
+    "confidence": "medium",
+    "anchor": "text label \"JuneYaooo/social\" appears"
+   },
+   {
+    "t": 18.402,
+    "type": "ding",
+    "dur": 0.093,
+    "strength": 2.2,
+    "source": "deterministic_anchored",
+    "confidence": "medium",
+    "anchor": "text label \"<>Code\" appears"
+   }
+  ],
+  "sfx_alignment": {
+   "sfx_on": {},
+   "sfx_on_possible": {
+    "subtitle_in": 2
+   },
+   "events_with_sfx": {
+    "subtitle_in": {
+     "with_sfx": 2,
+     "total": 16
+    },
+    "sticker_in": {
+     "with_sfx": 0,
+     "total": 1
+    }
+   }
+  },
+  "summary_zh": [
+   "16 subtitle lines (bottom/middle, up to 4 rows): white text, black outline, line height 3.2%; entrance: hard in×13, fade in×1",
+   "Stickers / GIFs: static sticker / image ×1",
+   "Possible SFX hits (unconfirmed signal candidates) on: subtitle in ×2",
+   "Placed by spoken line ×1 (with new wording they follow the line, not the old second): static sticker / image → 0.1s into \"这条才发二十一分钟\"",
+   "1 persistent layers (unchanged across cuts: lay each on once for its span, not per shot): static sticker / image 0.1–2.7s"
+  ],
+  "counts": {
+   "text": {
+    "title": 1,
+    "scene": 43,
+    "label": 69,
+    "subtitle": 16
+   },
+   "stickers": 1
+  }
+ }
+}

@@ -105,6 +105,20 @@ class Settings(BaseSettings):
     remotion_concurrency: int | None = Field(default=None, alias="REMOTION_CONCURRENCY")
     node_bin: str = Field(default="node", alias="NODE_BIN")
 
+    # "Copy a reel I like": rea-video's shot-by-shot breakdown of the reference (reabreak.py) —
+    # captions, stickers, cut timing, beat sync and sound effects as extra evidence. Off, missing,
+    # failed or out of time → the reference is matched from reference.py's measurements alone.
+    rea_video_enabled: bool = Field(default=True, alias="REA_VIDEO_ENABLED")
+    rea_video_timeout_sec: int = Field(default=600, alias="REA_VIDEO_TIMEOUT_SEC")
+    # the interpreter that has rea-video installed (blank = the worker's own)
+    rea_video_python: str = Field(default="", alias="REA_VIDEO_PYTHON")
+    # caption language for its OCR: en (English-only model, keeps word spaces) | zh (bundled
+    # Chinese + English) | ja | ko
+    rea_video_ocr_lang: str = Field(default="en", alias="REA_VIDEO_OCR_LANG")
+    # its first-use models (UVR MDX-Net, BandIt v2, OCR, face detector; ~250 MB); blank = its default
+    rea_video_models_dir: Path | None = Field(default=None, alias="REA_VIDEO_MODELS")
+    rea_video_threads: int | None = Field(default=None, alias="REA_VIDEO_THREADS")
+
     anthropic_api_key: str = Field(default="", alias="ANTHROPIC_API_KEY")
     anthropic_planner_model: str = Field(default="claude-opus-5-5", alias="ANTHROPIC_PLANNER_MODEL")
     anthropic_fast_model: str = Field(default="claude-haiku-5-5", alias="ANTHROPIC_FAST_MODEL")
@@ -137,6 +151,8 @@ class Settings(BaseSettings):
         "motion_three_dir",
         "remotion_bundle",
         "remotion_concurrency",
+        "rea_video_models_dir",
+        "rea_video_threads",
         mode="before",
     )
     @classmethod

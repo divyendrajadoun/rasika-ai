@@ -14,6 +14,8 @@ services:
     environment:
       WORKER_WORK_DIR: /work
       WHISPER_CACHE_DIR: /models
+      # rea-video's first-use models (~250 MB) live on the same persistent volume
+      REA_VIDEO_MODELS: /models/rea-video
       WHISPER_DEVICE: cuda
       WHISPER_COMPUTE_TYPE: float16
     volumes: ["worker-work:/work", "whisper-models:/models"]
