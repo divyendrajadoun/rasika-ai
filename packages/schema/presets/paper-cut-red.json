@@ -51,6 +51,10 @@
       "patternCard",
       "explainerWorld",
       "bleedPlate"
+    ],
+    "layouts": [
+      "torn",
+      "card"
     ]
   }
 }

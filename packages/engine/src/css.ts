@@ -209,6 +209,23 @@ export function engineCss(o: EngineCssOptions): string {
 .rk .rk-mat,.rk .rk-frame{position:absolute;inset:0;pointer-events:none}
 .rk .rk-broll{position:absolute;left:0;top:0;opacity:0}
 .rk .rk-broll-lb{position:absolute;left:48px;bottom:560px;opacity:0;font:600 30px/1 "${ui}";letter-spacing:.14em;text-transform:uppercase;color:#fff;background:rgba(0,0,0,.55);padding:12px 18px;border-radius:8px}
+.rk .rk-dz{position:absolute;left:0;top:0;width:1080px;height:1920px;transform-origin:50% 50%;pointer-events:none}
+.rk .rk-dz>div{position:absolute}
+.rk .rk-dz .dv-rule{top:0;bottom:0;width:12px;background:var(--gold)}
+.rk .rk-dz .pc{left:-30px;top:-30px;right:-30px;bottom:-30px;background:var(--iv);border-radius:12px;box-shadow:0 50px 110px rgba(0,0,0,.5)}
+.rk .rk-dz .tape{width:330px;height:96px;background:rgba(244,232,196,.84);box-shadow:0 4px 10px rgba(0,0,0,.16);transform-origin:50% 50%;
+  clip-path:polygon(0 0,100% 0,97% 25%,100% 50%,97% 75%,100% 100%,0 100%,3% 75%,0 50%,3% 25%)}
+.rk .rk-dz .paper-sh{inset:-40px;filter:drop-shadow(0 30px 44px rgba(0,0,0,.45))}
+.rk .rk-dz .paper{position:absolute;inset:0;background:var(--iv)}
+.rk .rk-dz .ink{inset:0;box-sizing:border-box;border:24px solid var(--ink)}
+.rk .rk-dz .ink-sh{inset:0;transform:translate(30px,30px);background:var(--ink)}
+.rk .rk-dz .pol{left:-54px;top:-54px;right:-54px;bottom:-300px;background:#fbfaf5;box-shadow:0 44px 100px rgba(0,0,0,.5)}
+.rk .rk-dz .pol-lb{left:40px;width:1000px;top:1950px;height:230px;display:flex;align-items:center;justify-content:center;
+  font:400 120px/1 "${accent}";font-style:${accentStyle};color:#262626;white-space:nowrap;overflow:hidden}
+.rk .rk-cut,.rk .rk-wall{pointer-events:none}
+.rk .rk-cutw{position:absolute;left:0;top:0;width:1080px;height:1920px;transform-origin:50% 50%}
+.rk .rk-cuti{display:block;width:1080px;height:1920px;object-fit:cover;transform-origin:50% 100%}
+.rk.faceless .rk-cut{display:none}
 .rk .rk-mat.tex-halftone{background-image:radial-gradient(circle,rgba(0,0,0,.6) 0 1.5px,transparent 2.4px);background-size:9px 9px;mix-blend-mode:multiply;opacity:.38}
 .rk .rk-mat.tex-paper{background-image:repeating-linear-gradient(0deg,rgba(0,0,0,.06) 0 1px,transparent 1px 3px),repeating-linear-gradient(90deg,rgba(255,255,255,.07) 0 1px,transparent 1px 4px),radial-gradient(ellipse at 50% 50%,transparent 55%,rgba(60,40,20,.45) 100%);mix-blend-mode:multiply;opacity:.75}
 .rk .rk-mat.tex-grain{background-image:radial-gradient(circle,rgba(0,0,0,.35) 0 .8px,transparent 1.4px),radial-gradient(circle,rgba(255,255,255,.25) 0 .8px,transparent 1.4px),radial-gradient(ellipse at 50% 45%,transparent 50%,rgba(0,0,0,.5) 100%);background-size:5px 5px,7px 7px,auto;background-position:0 0,2px 3px,0 0;opacity:.55}

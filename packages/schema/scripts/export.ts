@@ -49,6 +49,7 @@ const named: Record<string, z.ZodType> = {
   Reveal: S.Reveal,
   StrikeLine: S.StrikeLine,
   Chips: S.Chips,
+  Cutout: S.Cutout,
   Transcript: S.Transcript,
   TranscriptWord: S.TranscriptWord,
   StyleTokens,

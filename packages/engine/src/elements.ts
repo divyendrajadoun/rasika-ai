@@ -13,7 +13,13 @@ import type {
   TextLine,
   VideoModeName,
 } from "@rasika/schema";
-import { DEFAULT_MOTION, type EasingKind, type ExitKind, type Motion } from "@rasika/schema";
+import {
+  DEFAULT_MOTION,
+  FRAMED_MODES,
+  type EasingKind,
+  type ExitKind,
+  type Motion,
+} from "@rasika/schema";
 import { div, esc, nextId, px, rgba } from "./dom";
 import {
   browserCard,
@@ -86,7 +92,7 @@ const POP_LINE_HEIGHT: Record<TextFont, number> = {
   kicker: 1.2,
   devanagari: 1.2,
 };
-const DARK = new Set<VideoModeName>(["card", "pip", "arch"]);
+const DARK = new Set<VideoModeName>(FRAMED_MODES);
 
 export function applyTransform(el: HTMLElement, tr: Transform): void {
   const s = transformStyle(tr);
@@ -228,7 +234,8 @@ function lineExtra(line: TextLine): string {
 // ───────── element → items ─────────
 
 export function buildElement(el: PlanElement, ctx: BuildCtx): Item[] {
-  if (el.type === "broll") return [];
+  // B-roll rides in the video wrapper and cut-outs in their own layer (engine.ts draws both)
+  if (el.type === "broll" || el.type === "cutout") return [];
   const { C } = ctx;
   const dark = ctx.faceless ? ctx.stageDark : DARK.has(ctx.modeAt(el.t0 + 0.05)) && ctx.stageDark;
   const tok = (c: ColorToken | undefined, fallback: string) => (c ? C[c] : fallback);

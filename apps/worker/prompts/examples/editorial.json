@@ -1,0 +1,312 @@
+{
+ "version": 1,
+ "meta": {
+  "durationSec": 24.0,
+  "fps": 30,
+  "width": 1080,
+  "height": 1920,
+  "language": "en"
+ },
+ "style": "<the style tokens, verbatim>",
+ "subject": {
+  "faceBox": {
+   "x": 330,
+   "y": 640,
+   "w": 420,
+   "h": 520
+  },
+  "freeZone": {
+   "x": 60,
+   "y": 150,
+   "w": 960,
+   "h": 480
+  },
+  "prop": {
+   "label": "brochure",
+   "point": {
+    "x": 700,
+    "y": 1180
+   }
+  }
+ },
+ "videoModes": [
+  {
+   "t": 0,
+   "mode": "full"
+  },
+  {
+   "t": 2.2,
+   "mode": "polaroid",
+   "label": "Gurgaon, this year"
+  },
+  {
+   "t": 4.6,
+   "mode": "split"
+  },
+  {
+   "t": 10.2,
+   "mode": "taped"
+  },
+  {
+   "t": 13.0,
+   "mode": "full"
+  },
+  {
+   "t": 14.6,
+   "mode": "split"
+  },
+  {
+   "t": 17.4,
+   "mode": "taped"
+  },
+  {
+   "t": 19.8,
+   "mode": "full"
+  },
+  {
+   "t": 21.5,
+   "mode": "arch"
+  }
+ ],
+ "captions": {
+  "enabled": true,
+  "y": 1400,
+  "gold": [
+   "nobody",
+   "real"
+  ],
+  "accent": [
+   "gurgaon",
+   "three",
+   "twelve",
+   "brochure"
+  ]
+ },
+ "elements": [
+  {
+   "id": "t1",
+   "type": "posterText",
+   "t0": 0.3,
+   "t1": 2.1,
+   "anchorWordIndex": 0,
+   "top": 600,
+   "anim": "rise",
+   "lines": [
+    {
+     "text": "Buying your",
+     "font": "serif",
+     "size": 110,
+     "color": "goldd"
+    },
+    {
+     "text": "first flat?",
+     "font": "anton",
+     "size": 200,
+     "color": "ter"
+    }
+   ]
+  },
+  {
+   "id": "c1",
+   "type": "cutout",
+   "look": "behind",
+   "t0": 0.3,
+   "t1": 2.1,
+   "anchorWordIndex": 0
+  },
+  {
+   "id": "t2",
+   "type": "posterText",
+   "t0": 2.3,
+   "t1": 4.5,
+   "anchorWordIndex": 5,
+   "top": 190,
+   "anim": "rise",
+   "lines": [
+    {
+     "text": "In Gurgaon",
+     "font": "anton",
+     "size": 120,
+     "color": "iv"
+    },
+    {
+     "text": "this year",
+     "font": "serif",
+     "size": 90,
+     "color": "gold"
+    }
+   ]
+  },
+  {
+   "id": "s1",
+   "type": "posterText",
+   "t0": 4.7,
+   "t1": 6.6,
+   "anchorWordIndex": 11,
+   "top": 420,
+   "left": 40,
+   "w": 440,
+   "align": "left",
+   "anim": "rise",
+   "lines": [
+    {
+     "text": "Three numbers",
+     "font": "anton",
+     "size": 72,
+     "color": "iv"
+    },
+    {
+     "text": "nobody",
+     "font": "serif",
+     "size": 72,
+     "color": "gold"
+    },
+    {
+     "text": "shows you",
+     "font": "serif",
+     "size": 72,
+     "color": "gold"
+    }
+   ]
+  },
+  {
+   "id": "ch",
+   "type": "chips",
+   "t0": 6.7,
+   "t1": 10.1,
+   "anchorWordIndex": 16,
+   "x": 40,
+   "y": 520,
+   "size": 56,
+   "items": [
+    {
+     "text": "Maintenance",
+     "at": 0.8,
+     "bg": "gold",
+     "color": "ink"
+    },
+    {
+     "text": "Loading",
+     "at": 2.0,
+     "bg": "gold",
+     "color": "ink"
+    },
+    {
+     "text": "Lock-in",
+     "at": 3.2,
+     "bg": "goldd",
+     "color": "iv"
+    }
+   ]
+  },
+  {
+   "id": "lk",
+   "type": "lockCard",
+   "t0": 11.1,
+   "t1": 12.9,
+   "anchorWordIndex": 27,
+   "word": "LOADING",
+   "kicker": "THE REAL ONE",
+   "sub": "AT THE END",
+   "blurred": true
+  },
+  {
+   "id": "p3",
+   "type": "posterText",
+   "t0": 14.7,
+   "t1": 17.3,
+   "anchorWordIndex": 36,
+   "top": 300,
+   "left": 40,
+   "w": 440,
+   "align": "left",
+   "anim": "rise",
+   "lines": [
+    {
+     "text": "12%",
+     "font": "anton",
+     "size": 200,
+     "color": "gold"
+    },
+    {
+     "text": "more than",
+     "font": "serif",
+     "size": 80,
+     "color": "iv"
+    },
+    {
+     "text": "the brochure",
+     "font": "serif",
+     "size": 80,
+     "color": "iv"
+    }
+   ]
+  },
+  {
+   "id": "c2",
+   "type": "cutout",
+   "look": "popout",
+   "t0": 15.5,
+   "t1": 17.3,
+   "anchorWordIndex": 38,
+   "scale": 1.2
+  },
+  {
+   "id": "p4",
+   "type": "posterText",
+   "t0": 17.5,
+   "t1": 19.7,
+   "anchorWordIndex": 43,
+   "top": 230,
+   "anim": "rise",
+   "lines": [
+    {
+     "text": "The brochure price",
+     "font": "anton",
+     "size": 100,
+     "color": "iv"
+    }
+   ]
+  },
+  {
+   "id": "i1",
+   "type": "imageCard",
+   "t0": 17.5,
+   "t1": 19.7,
+   "anchorWordIndex": 43,
+   "imageId": "brochure",
+   "label": "BROCHURE",
+   "x": 40,
+   "y": 640,
+   "w": 230,
+   "h": 320,
+   "tilt": -5
+  },
+  {
+   "id": "p5",
+   "type": "posterText",
+   "t0": 19.9,
+   "t1": 21.4,
+   "anchorWordIndex": 49,
+   "top": 300,
+   "anim": "rise",
+   "lines": [
+    {
+     "text": "How you avoid it",
+     "font": "anton",
+     "size": 120,
+     "color": "ter"
+    }
+   ]
+  }
+ ],
+ "sfx": {
+  "auto": true,
+  "intensity": 0.5
+ },
+ "endCard": {
+  "brand": "HOMEWISE",
+  "line1": "Buy with the numbers.",
+  "handle": "@homewise"
+ }
+}

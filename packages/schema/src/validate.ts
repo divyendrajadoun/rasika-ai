@@ -9,6 +9,8 @@
 import { z } from "zod";
 import {
   ColorToken,
+  FRAMED_MODES,
+  FRAMED_TEXT_ZONES,
   Plan,
   type PlanElement,
   type PlanInput,
@@ -47,7 +49,6 @@ export interface ValidateResult {
 }
 
 const STAGE_W = 1080;
-const CARD_TOP_LIMIT = 680;
 const SIDE_MARGIN = 40;
 const MIN_FONT = 24;
 
@@ -77,7 +78,14 @@ export function heuristicTextWidth(
   return em * size;
 }
 
-const DARK_MODES = new Set<VideoModeName>(["card", "pip", "arch"]);
+/** The framed modes put the style's stage behind the text (a dark context on a dark stage). */
+const DARK_MODES = new Set<VideoModeName>(FRAMED_MODES);
+/** Layouts every style may use, whatever its `motion.layouts` says (the end card hangs from arch). */
+const ALWAYS_ALLOWED = new Set<VideoModeName>(["full", "zoom", "arch"]);
+/** Cut-outs of the speaker: how long one may run, and how many a reel may hold. */
+const CUTOUT_MIN = 0.8;
+const CUTOUT_MAX = 4;
+const CUTOUT_LIMIT = 4;
 
 /** Relative luma 0..1 of a #rrggbb colour. A light stage makes the framed modes a *light* context. */
 export function hexLuma(hex: string): number {
@@ -491,7 +499,25 @@ export function validatePlan(
     }
   }
 
-  // ── text fits its box; card-mode text ends above the card ──
+  // ── split: poster text without its own column moves into the free half (then fits below) ──
+  const splitSide = FRAMED_TEXT_ZONES.split?.side ?? { x0: 0, x1: STAGE_W / 2 };
+  for (const el of plan.elements) {
+    if (el.type !== "posterText" || modeAt(plan, el.t0 + 0.05) !== "split") continue;
+    const x = el.left ?? 0;
+    const w = el.w ?? STAGE_W;
+    if (x >= splitSide.x0 && x + w <= splitSide.x1) continue;
+    el.left = splitSide.x0 + SIDE_MARGIN;
+    el.w = splitSide.x1 - splitSide.x0 - 2 * SIDE_MARGIN;
+    el.align ??= "left";
+    issues.push({
+      level: "fixed",
+      code: "split.textNarrowed",
+      elementId: el.id,
+      message: `poster text moved into the free half (x ${el.left}–${el.left + el.w}) beside the speaker`,
+    });
+  }
+
+  // ── text fits its box; text in a framed layout stays clear of the window ──
   for (const el of plan.elements) {
     if (el.type === "posterText") {
       const avail = el.w ?? STAGE_W - 2 * SIDE_MARGIN;
@@ -549,9 +575,14 @@ export function validatePlan(
         }
       }
     }
-    if (TEXT_ZONE_TYPES.has(el.type) && DARK_MODES.has(modeAt(plan, el.t0 + 0.05))) {
+    const framedMode = modeAt(plan, el.t0 + 0.05);
+    const room = FRAMED_TEXT_ZONES[framedMode];
+    if (TEXT_ZONE_TYPES.has(el.type) && room) {
       const zone = elementZone(el);
-      if (zone && zone.y + zone.h > CARD_TOP_LIMIT) {
+      const CARD_TOP_LIMIT = room.top;
+      const beside =
+        zone && room.side && zone.x >= room.side.x0 && zone.x + zone.w <= room.side.x1;
+      if (zone && !beside && room.top > 0 && zone.y + zone.h > CARD_TOP_LIMIT) {
         if (el.type === "posterText") {
           const k = (CARD_TOP_LIMIT - zone.y) / zone.h;
           if (k > 0.5) {
@@ -560,14 +591,14 @@ export function validatePlan(
               level: "fixed",
               code: "card.textShrunk",
               elementId: el.id,
-              message: `poster text ended at y≈${Math.round(zone.y + zone.h)} in card mode; scaled ×${k.toFixed(2)} to stay above ${CARD_TOP_LIMIT}`,
+              message: `poster text ended at y≈${Math.round(zone.y + zone.h)} in ${framedMode} mode; scaled ×${k.toFixed(2)} to stay above ${CARD_TOP_LIMIT}`,
             });
           } else {
             issues.push({
               level: "error",
               code: "card.textLow",
               elementId: el.id,
-              message: `poster text reaches y≈${Math.round(zone.y + zone.h)} in card mode (limit ${CARD_TOP_LIMIT})`,
+              message: `poster text reaches y≈${Math.round(zone.y + zone.h)} in ${framedMode} mode (limit ${CARD_TOP_LIMIT})`,
             });
           }
         } else {
@@ -575,9 +606,17 @@ export function validatePlan(
             level: "warn",
             code: "card.textLow",
             elementId: el.id,
-            message: `${el.type} reaches y≈${Math.round(zone.y + zone.h)} in card mode (limit ${CARD_TOP_LIMIT})`,
+            message: `${el.type} reaches y≈${Math.round(zone.y + zone.h)} in ${framedMode} mode (limit ${CARD_TOP_LIMIT})`,
           });
         }
+      } else if (zone && !beside && room.top <= 0 && room.side) {
+        // split: the speaker has the right half to the top of the frame; only the side column is free
+        issues.push({
+          level: el.type === "posterText" ? "error" : "warn",
+          code: "split.textWide",
+          elementId: el.id,
+          message: `${el.type} spans x ${Math.round(zone.x)}–${Math.round(zone.x + zone.w)} in split mode; keep it within x ${room.side.x0}–${room.side.x1}`,
+        });
       }
     }
   }
@@ -682,6 +721,102 @@ export function validatePlan(
           message: `overlaps "${first.id}" in time (${overlap.toFixed(2)}s) and zone`,
         });
       }
+    }
+  }
+
+  // ── the style's layouts: framed modes it does not list (full / zoom / arch always allowed) ──
+  const layouts = plan.style.motion?.layouts;
+  if (layouts?.length) {
+    const allowed = new Set<VideoModeName>([...layouts, ...ALWAYS_ALLOWED]);
+    for (const vm of plan.videoModes) {
+      if (!allowed.has(vm.mode)) {
+        issues.push({
+          level: "warn",
+          code: "modes.layout",
+          message: `${vm.mode} at ${vm.t}s is not one of this style's layouts (${layouts.join(", ")})`,
+        });
+      }
+    }
+  }
+
+  // ── cut-outs of the speaker: a few short moments, never over the end card ──
+  {
+    const cuts = plan.elements
+      .filter((e): e is Extract<PlanElement, { type: "cutout" }> => e.type === "cutout")
+      .sort((a, b) => a.t0 - b.t0);
+    const endT0 = plan.endCard
+      ? (plan.endCard.t0 ??
+        [...plan.videoModes].reverse().find((m) => m.mode === "arch")?.t ??
+        Math.max(0, D - 2.5))
+      : Infinity;
+    if (cuts.length > CUTOUT_LIMIT) {
+      issues.push({
+        level: "error",
+        code: "cutout.many",
+        message: `${cuts.length} cut-outs; keep it to ${CUTOUT_LIMIT} or fewer short moments`,
+      });
+    }
+    let lastEnd = -Infinity;
+    for (const c of cuts) {
+      if (plan.meta.faceless === true) {
+        issues.push({
+          level: "error",
+          code: "cutout.faceless",
+          elementId: c.id,
+          message: "a cut-out needs a speaker on screen; this film has none",
+        });
+        continue;
+      }
+      if (c.t0 >= endT0) {
+        issues.push({
+          level: "error",
+          code: "cutout.endCard",
+          elementId: c.id,
+          message: "a cut-out may not run over the end card",
+        });
+      } else if (c.t1 > endT0) {
+        c.t1 = endT0;
+        issues.push({
+          level: "fixed",
+          code: "cutout.endCard",
+          elementId: c.id,
+          message: `ends at ${endT0.toFixed(2)}s, before the end card`,
+        });
+      }
+      if (c.t1 - c.t0 > CUTOUT_MAX) {
+        c.t1 = c.t0 + CUTOUT_MAX;
+        issues.push({
+          level: "fixed",
+          code: "cutout.long",
+          elementId: c.id,
+          message: `cut-out capped at ${CUTOUT_MAX} s`,
+        });
+      }
+      if (c.t1 - c.t0 < CUTOUT_MIN) {
+        issues.push({
+          level: "error",
+          code: "cutout.short",
+          elementId: c.id,
+          message: `cut-out shorter than ${CUTOUT_MIN} s`,
+        });
+      }
+      if (c.t0 < lastEnd - 1e-6) {
+        issues.push({
+          level: "error",
+          code: "cutout.overlap",
+          elementId: c.id,
+          message: "two cut-outs overlap in time",
+        });
+      }
+      if (c.look === "popout" && !DARK_MODES.has(modeAt(plan, c.t0 + 0.05))) {
+        issues.push({
+          level: "warn",
+          code: "cutout.popoutUnframed",
+          elementId: c.id,
+          message: "a popout breaks out of a window: put the speaker in a framed layout for it",
+        });
+      }
+      lastEnd = Math.max(lastEnd, c.t1);
     }
   }
 

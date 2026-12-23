@@ -42,13 +42,14 @@
     "camera": "push",
     "sfxKit": "hype",
     "texture": "none",
-    "direction": "Punchy and fun: boxed word-by-word subtitles with the spoken word lit yellow, punch-in zooms on every joke or key point, stickers (chips) and stamps for reactions, a counter for any number, short poster slams on the hook and the payoff, a sound on every visual beat. Something new every 1.5–2 s.",
+    "direction": "Punchy and fun: boxed word-by-word subtitles with the spoken word lit yellow, punch-in zooms on every joke or key point, stickers (chips) and stamps for reactions, a counter for any number, short poster slams on the hook and the payoff, a sound on every visual beat. Something new every 1.5–2 s. Layouts: stay full bleed. `full` with `zoom` punch-ins on every joke (zoomScale 1.6–2.2); no windows. Cut-outs: a `behind` cut-out on the hook and on the payoff, so the big word (160–220 px, set across the head's height) sits behind the head; at most one `sticker` reaction (tilt −8…8, wall `ter`). Beat recipe: hook full + behind cut-out → zoom punch-ins with chips / stamps every 1.5–2 s → behind cut-out on the payoff → arch end.",
     "avoidElements": [
       "lockCard",
       "patternCard",
       "filmStrip",
       "equation"
     ],
-    "framing": "any"
+    "framing": "full",
+    "layouts": []
   }
 }

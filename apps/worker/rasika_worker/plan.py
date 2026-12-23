@@ -145,19 +145,13 @@ class Framing(StrEnum):
     framed = "framed"
 
 
-class Motion(BaseModel):
-    family: Family | None = "editorial"
-    caseStyle: CaseStyle | None = "auto"
-    enter: Enter | None = "rise"
-    exit: Exit | None = "lift"
-    easing: Easing | None = "spring"
-    speed: float | None = Field(1, ge=0.5, le=1.6)
-    camera: Camera | None = "glide"
-    sfxKit: SfxKit | None = "pop"
-    texture: Texture | None = "none"
-    direction: str | None = Field("", max_length=4000)
-    avoidElements: list[str] | None = []
-    framing: Framing | None = "any"
+class Renderer(StrEnum):
+    engine = "engine"
+    remotion = "remotion"
+
+
+class Remotion(BaseModel):
+    composition: str = Field(..., max_length=120, min_length=1)
 
 
 class Palette(BaseModel):
@@ -168,6 +162,19 @@ class Palette(BaseModel):
     goldd: str = Field(..., pattern="^#[0-9a-fA-F]{6}$")
     iv: str = Field(..., pattern="^#[0-9a-fA-F]{6}$")
     ink: str = Field(..., pattern="^#[0-9a-fA-F]{6}$")
+
+
+class VideoModeName(StrEnum):
+    full = "full"
+    zoom = "zoom"
+    card = "card"
+    pip = "pip"
+    arch = "arch"
+    split = "split"
+    taped = "taped"
+    torn = "torn"
+    panel = "panel"
+    polaroid = "polaroid"
 
 
 class Rect(BaseModel):
@@ -182,12 +189,18 @@ class Point(BaseModel):
     y: float = Field(..., ge=-4000.0, le=4000.0)
 
 
-class VideoModeName(StrEnum):
-    full = "full"
-    zoom = "zoom"
-    card = "card"
-    pip = "pip"
-    arch = "arch"
+class VideoMode(BaseModel):
+    t: float = Field(..., ge=0.0, le=600.0)
+    mode: VideoModeName
+    zoomPoint: Point | None = Field(
+        None, description="zoom only — the stage point (px) the punch-in centres on"
+    )
+    zoomScale: float | None = Field(None, ge=1.2, le=3.5)
+    label: str | None = Field(
+        None,
+        description="polaroid / taped only — the handwritten caption on the photo's strip",
+        max_length=32,
+    )
 
 
 class Captions(BaseModel):
@@ -1000,6 +1013,46 @@ class Chips(BaseModel):
     size: int | None = Field(76, ge=30, le=160)
 
 
+class Look1(StrEnum):
+    behind = "behind"
+    sticker = "sticker"
+    popout = "popout"
+
+
+class Cutout(BaseModel):
+    id: str = Field(..., max_length=64, min_length=1)
+    t0: float = Field(..., ge=0.0, le=600.0)
+    t1: float = Field(..., ge=0.0, le=600.0)
+    anchorWordIndex: int | None = Field(None, ge=0, le=9007199254740991)
+    type: Literal["cutout"]
+    look: Look1
+    x: float | None = Field(
+        None,
+        description="sticker: the centre (stage px, default 540); popout: shift (default 0)",
+        ge=-4000.0,
+        le=4000.0,
+    )
+    y: float | None = Field(
+        None,
+        description="sticker: the centre (stage px, default 1060); popout: shift (default 0)",
+        ge=-4000.0,
+        le=4000.0,
+    )
+    scale: float | None = Field(
+        None,
+        description="sticker: size against the frame (default 0.62); popout: growth (default 1.25)",
+        ge=0.2,
+        le=2.0,
+    )
+    tilt: float | None = Field(None, description="sticker: degrees (default −5)", ge=-30.0, le=30.0)
+    outline: ColorToken | None = Field(
+        None, description="sticker: the outline colour (default white)"
+    )
+    wall: ColorToken | None = Field(
+        None, description="sticker: a flat colour behind it (default the stage)"
+    )
+
+
 class SfxType(StrEnum):
     whoosh = "whoosh"
     pop = "pop"
@@ -1039,6 +1092,22 @@ class TranscriptWord(BaseModel):
     conf: float | None = Field(None, ge=0.0, le=1.0)
 
 
+class Motion(BaseModel):
+    family: Family | None = "editorial"
+    caseStyle: CaseStyle | None = "auto"
+    enter: Enter | None = "rise"
+    exit: Exit | None = "lift"
+    easing: Easing | None = "spring"
+    speed: float | None = Field(1, ge=0.5, le=1.6)
+    camera: Camera | None = "glide"
+    sfxKit: SfxKit | None = "pop"
+    texture: Texture | None = "none"
+    direction: str | None = Field("", max_length=4000)
+    avoidElements: list[str] | None = []
+    framing: Framing | None = "any"
+    layouts: list[VideoModeName] | None = Field(None, max_length=10)
+
+
 class StyleTokens(BaseModel):
     id: str = Field(..., min_length=1)
     name: str = Field(..., min_length=1)
@@ -1054,6 +1123,8 @@ class StyleTokens(BaseModel):
     pattern: Pattern
     preferredElements: list[str]
     motion: Motion | None = Field({}, validate_default=True)
+    renderer: Renderer | None = None
+    remotion: Remotion | None = None
 
 
 class FaceSample(BaseModel):
@@ -1072,15 +1143,6 @@ class Subject(BaseModel):
     wallLuma: float | None = Field(None, ge=0.0, le=255.0)
     freeZone: Rect = Field(..., description="where poster type may go — the wall above the head")
     prop: Prop | None = None
-
-
-class VideoMode(BaseModel):
-    t: float = Field(..., ge=0.0, le=600.0)
-    mode: VideoModeName
-    zoomPoint: Point | None = Field(
-        None, description="zoom only — the stage point (px) the punch-in centres on"
-    )
-    zoomScale: float | None = Field(None, ge=1.2, le=3.5)
 
 
 class PlanElement5(BaseModel):
@@ -1228,6 +1290,7 @@ class Plan(BaseModel):
         | PlanElement14
         | PlanElement15
         | PlanElement16
+        | Cutout
     ]
     sfx: Sfx
     endCard: EndCard | None = None

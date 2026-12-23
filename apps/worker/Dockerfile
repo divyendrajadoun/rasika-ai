@@ -36,7 +36,7 @@ ENV PYTHONDONTWRITEBYTECODE=1 \
     WHISPER_CACHE_DIR=/models
 
 RUN apt-get update \
- && apt-get install -y --no-install-recommends ffmpeg fonts-noto-core \
+ && apt-get install -y --no-install-recommends ffmpeg fonts-noto-core curl ca-certificates \
  && rm -rf /var/lib/apt/lists/*
 
 WORKDIR /app
@@ -76,6 +76,17 @@ COPY reference/mikku/references/style-guide.md /app/prompts/style-guide.md
 RUN pip install --no-cache-dir -e ".[ml]" \
  && pip install --no-cache-dir "nvidia-cublas-cu12" "nvidia-cudnn-cu12==9.*" \
  && mkdir -p /work /models
+# Speaker cut-outs: Robust Video Matting (MobileNetV3, fp32 ONNX, GPL-3.0) from the official
+# v1.0.0 release, checked against a pinned sha256. It goes into /models (CUTOUT_MODEL_PATH) and
+# a copy into /opt/rasika/models, because an existing `whisper-models:/models` volume hides
+# whatever a newer image puts in /models (cutout.py falls back to the copy).
+ARG RVM_URL=https://github.com/PeterL1n/RobustVideoMatting/releases/download/v1.0.0/rvm_mobilenetv3_fp32.onnx
+ARG RVM_SHA256=88d4531297118f595bf2fd60f6f566aec2e559393802d1f436c380f0cbbd2828
+RUN mkdir -p /opt/rasika/models \
+ && curl -fsSL --retry 3 -o /opt/rasika/models/rvm_mobilenetv3_fp32.onnx "$RVM_URL" \
+ && echo "$RVM_SHA256  /opt/rasika/models/rvm_mobilenetv3_fp32.onnx" | sha256sum -c - \
+ && cp /opt/rasika/models/rvm_mobilenetv3_fp32.onnx /models/rvm_mobilenetv3_fp32.onnx
+ENV CUTOUT_MODEL_PATH=/models/rvm_mobilenetv3_fp32.onnx
 # CUDA runtime libraries for faster-whisper on a GPU host (docker compose passes the GPU through);
 # without a GPU the worker falls back to CPU int8 automatically.
 ENV LD_LIBRARY_PATH=/usr/local/lib/python3.12/dist-packages/nvidia/cublas/lib:/usr/local/lib/python3.12/dist-packages/nvidia/cudnn/lib:/usr/local/lib/python3.12/dist-packages/nvidia/cuda_nvrtc/lib

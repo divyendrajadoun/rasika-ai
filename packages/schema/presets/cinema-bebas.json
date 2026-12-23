@@ -46,6 +46,10 @@
       "chips",
       "stamp",
       "feedPhone"
+    ],
+    "layouts": [
+      "card",
+      "split"
     ]
   }
 }

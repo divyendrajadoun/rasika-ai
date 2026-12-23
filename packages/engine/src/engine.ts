@@ -27,6 +27,7 @@ import {
 import { captionTop, faceBand, fitTitle } from "./readability";
 import { createGrain } from "./grain";
 import { buildSegments, modeAt, videoWrapperStyle, vstate, type Segment } from "./modes";
+import { cutoutPose, updateDressing, type CutoutEl, type DressingSlot } from "./layouts";
 import type { Colors } from "./patterns";
 import { clamp, hexLuma } from "./toolkit";
 
@@ -41,6 +42,11 @@ export interface EngineAssets {
   frames?: { url: (n: number) => string; count: number };
   /** stock B-roll per `broll` element id: frames of the clip's window (frames mode only) */
   broll?: Record<string, { url: (n: number) => string; count: number }>;
+  /**
+   * the speaker matted out (RGBA PNGs, same numbering as `frames`, present only inside `cutout`
+   * windows; frames mode only). Without it a cut-out is simply the plain footage.
+   */
+  cutout?: { url: (n: number) => string; count: number };
 }
 
 export interface EngineOptions {
@@ -109,6 +115,22 @@ export function createEngine(root: HTMLElement, opts: EngineOptions): Engine {
   const bl = div("L rk-bleed", { zIndex: "0", isolation: "isolate" });
   const vw = div("rk-vw", { zIndex: "1" });
   const fx = div("L rk-fx", { zIndex: "2" });
+  // sticker cut-outs may lay a flat colour over the stage where the footage was
+  const wall = div("L rk-wall", { zIndex: "1", display: "none" });
+  // the framed layouts' dressing: two slots each (the outgoing layout fades as the next arrives)
+  const slots: DressingSlot[] = [0, 1].map(() => ({
+    back: div("rk-dz back", { zIndex: "1", display: "none" }),
+    front: div("rk-dz front", { zIndex: "1", display: "none" }),
+    key: "",
+  }));
+  // the cut-out person: over the poster text, under the captions
+  const cut = div("L rk-cut", { zIndex: "2", visibility: "hidden" });
+  const cutw = div("rk-cutw");
+  const cuti = document.createElement("img");
+  cuti.className = "rk-cuti";
+  cuti.alt = "";
+  cutw.appendChild(cuti);
+  cut.appendChild(cutw);
   const cap = div("rk-cap", { top: `${plan.captions.y}px` });
   const capi = document.createElement("span");
   capi.className = "rk-capi";
@@ -142,7 +164,18 @@ export function createEngine(root: HTMLElement, opts: EngineOptions): Engine {
   const frameEl = div("rk-frame");
   vw.append(broll, brollLb, mat, frameEl);
   const grain = createGrain(STAGE_W, STAGE_H, fps);
-  stage.append(pattern, bl, vw, fx, cap, grain.canvas);
+  stage.append(
+    pattern,
+    bl,
+    wall,
+    ...slots.map((sl) => sl.back),
+    vw,
+    ...slots.map((sl) => sl.front),
+    fx,
+    cut,
+    cap,
+    grain.canvas,
+  );
   root.appendChild(stage);
 
   // ── plan-derived state ──
@@ -152,6 +185,7 @@ export function createEngine(root: HTMLElement, opts: EngineOptions): Engine {
   let C: Colors;
   const pendingTitles = new Map<Item, Extract<Plan["elements"][number], { type: "posterText" | "counter" }>>();
   let lastCaption: CaptionWindow | undefined;
+  let cutouts: CutoutEl[] = [];
 
   function build() {
     fx.replaceChildren();
@@ -168,7 +202,11 @@ export function createEngine(root: HTMLElement, opts: EngineOptions): Engine {
       stage: p.stage,
       ink: p.ink,
     } satisfies Record<ColorToken, string>;
-    segs = buildSegments(plan.videoModes);
+    const fb = plan.subject.faceBox;
+    segs = buildSegments(plan.videoModes, fb.w > 1 ? fb.x + fb.w / 2 : undefined);
+    cutouts = plan.meta.faceless
+      ? []
+      : plan.elements.filter((e): e is CutoutEl => e.type === "cutout");
     const ctx: BuildCtx = {
       styleId: plan.style.id,
       C,
@@ -182,7 +220,7 @@ export function createEngine(root: HTMLElement, opts: EngineOptions): Engine {
       faceless: plan.meta.faceless === true,
     };
     items = buildElements(
-      plan.elements.filter((e) => e.type !== "broll"),
+      plan.elements.filter((e) => e.type !== "broll" && e.type !== "cutout"),
       ctx,
     );
     pendingTitles.clear();
@@ -262,6 +300,26 @@ export function createEngine(root: HTMLElement, opts: EngineOptions): Engine {
     brollLb.style.opacity = live.label ? String(fade) : "0";
   }
 
+  /** The live cut-out's matte for t, decoded; undefined when there is none (or it is missing). */
+  async function loadCutout(t: number): Promise<CutoutEl | undefined> {
+    const src = assets.cutout;
+    const live = src ? cutouts.find((e) => t >= e.t0 && t < e.t1) : undefined;
+    if (!src || !live) return undefined;
+    const n = clamp(Math.round(quant(t) * fps) + 1, 1, src.count);
+    const url = src.url(n);
+    if (cuti.src.endsWith(url) || cuti.src === url) return cutOk ? live : undefined;
+    cuti.src = url;
+    try {
+      await cuti.decode();
+      cutOk = true;
+    } catch {
+      // the worker had no matte for this frame: show the plain footage instead
+      cutOk = false;
+    }
+    return cutOk ? live : undefined;
+  }
+  let cutOk = false;
+
   async function showFrame(t0: number, seek: boolean) {
     const t = quant(t0);
     await showBroll(t0);
@@ -304,9 +362,32 @@ export function createEngine(root: HTMLElement, opts: EngineOptions): Engine {
     await showFrame(t, o.seek ?? true);
     const v = vstate(segs, t, motion.camera);
     const vs = videoWrapperStyle(v, t, C.gold, motion.camera);
-    vw.style.transform = vs.transform + boil(t);
+    const wrapT = vs.transform + boil(t);
+    vw.style.transform = wrapT;
     vw.style.borderRadius = vs.borderRadius;
     vw.style.boxShadow = vs.boxShadow;
+    if (vw.style.clipPath !== vs.clipPath) vw.style.clipPath = vs.clipPath;
+    const dz = v.dz ?? [];
+    slots.forEach((sl, k) => updateDressing(sl, dz[k], wrapT, v));
+    // the cut-out: behind / popout ride on the wrapper; a sticker replaces the footage
+    const live = await loadCutout(t);
+    const sticker = live?.look === "sticker";
+    vw.style.visibility = sticker ? "hidden" : "";
+    for (const sl of slots) sl.back.style.visibility = sl.front.style.visibility = sticker ? "hidden" : "";
+    wall.style.display = sticker && live.wall ? "" : "none";
+    if (sticker && live.wall) wall.style.background = C[live.wall];
+    if (live) {
+      const pose = cutoutPose(live, t, { ...vs, transform: wrapT, s: v.s }, C);
+      cutw.style.transform = pose.transform;
+      cutw.style.borderRadius = pose.borderRadius;
+      cutw.style.clipPath = pose.clipPath;
+      cutw.style.overflow = pose.overflow;
+      cutw.style.filter = pose.filter;
+      cuti.style.transform = pose.innerTransform;
+      cut.style.visibility = "visible";
+    } else {
+      cut.style.visibility = "hidden";
+    }
     // the dot pattern drifts; textures are static backdrops
     pattern.style.transform =
       motion.texture === "none" ? `translateY(${(-t * 14) % 60}px)` : "none";
@@ -316,7 +397,11 @@ export function createEngine(root: HTMLElement, opts: EngineOptions): Engine {
       const title = pendingTitles.get(it);
       if (title) {
         const node = it.el.matches(".it") ? it.el : it.el.querySelector<HTMLElement>(".it");
-        if (node) fitTitle(node, title, plan, segs, motion.camera);
+        // a `behind` cut-out over this title puts the head in front of it: let it overlap the face
+        const behind =
+          assets.cutout !== undefined &&
+          cutouts.some((c) => c.look === "behind" && c.t0 < title.t1 && c.t1 > title.t0);
+        if (node) fitTitle(node, title, plan, segs, motion.camera, behind);
         pendingTitles.delete(it);
       }
     }

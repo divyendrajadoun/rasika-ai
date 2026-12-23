@@ -1,0 +1,292 @@
+{
+ "version": 1,
+ "meta": {
+  "durationSec": 24.0,
+  "fps": 30,
+  "width": 1080,
+  "height": 1920,
+  "language": "en"
+ },
+ "style": "<the style tokens, verbatim>",
+ "subject": {
+  "faceBox": {
+   "x": 330,
+   "y": 640,
+   "w": 420,
+   "h": 520
+  },
+  "freeZone": {
+   "x": 60,
+   "y": 150,
+   "w": 960,
+   "h": 480
+  },
+  "prop": {
+   "label": "brochure",
+   "point": {
+    "x": 700,
+    "y": 1180
+   }
+  }
+ },
+ "videoModes": [
+  {
+   "t": 0,
+   "mode": "full"
+  },
+  {
+   "t": 3.4,
+   "mode": "zoom",
+   "zoomPoint": {
+    "x": 540,
+    "y": 900
+   }
+  },
+  {
+   "t": 4.6,
+   "mode": "taped"
+  },
+  {
+   "t": 8.6,
+   "mode": "torn"
+  },
+  {
+   "t": 12.2,
+   "mode": "full"
+  },
+  {
+   "t": 14.6,
+   "mode": "taped"
+  },
+  {
+   "t": 17.4,
+   "mode": "zoom",
+   "zoomPoint": {
+    "x": 700,
+    "y": 1180
+   },
+   "zoomScale": 2.2
+  },
+  {
+   "t": 19.0,
+   "mode": "torn"
+  },
+  {
+   "t": 21.5,
+   "mode": "arch"
+  }
+ ],
+ "captions": {
+  "enabled": true,
+  "y": 1400,
+  "gold": [
+   "stop",
+   "nobody",
+   "real"
+  ],
+  "accent": [
+   "gurgaon",
+   "three",
+   "twelve",
+   "brochure"
+  ]
+ },
+ "elements": [
+  {
+   "id": "h1",
+   "type": "posterText",
+   "t0": 0.3,
+   "t1": 3.4,
+   "anchorWordIndex": 0,
+   "top": 600,
+   "anim": "pop",
+   "lines": [
+    {
+     "text": "FIRST FLAT?",
+     "font": "anton",
+     "size": 210,
+     "color": "ter"
+    }
+   ]
+  },
+  {
+   "id": "c1",
+   "type": "cutout",
+   "look": "behind",
+   "t0": 0.3,
+   "t1": 3.3,
+   "anchorWordIndex": 0
+  },
+  {
+   "id": "i1",
+   "type": "imageCard",
+   "t0": 1.5,
+   "t1": 3.3,
+   "anchorWordIndex": 3,
+   "imageId": "flat",
+   "label": "FLAT",
+   "x": 610,
+   "y": 150,
+   "w": 400,
+   "h": 300,
+   "tilt": 6
+  },
+  {
+   "id": "s1",
+   "type": "stamp",
+   "t0": 3.5,
+   "t1": 4.5,
+   "anchorWordIndex": 8,
+   "text": "STOP"
+  },
+  {
+   "id": "k1",
+   "type": "counter",
+   "t0": 4.7,
+   "t1": 6.6,
+   "anchorWordIndex": 11,
+   "from": 0,
+   "to": 3,
+   "label": "NUMBERS THEY HIDE",
+   "top": 190,
+   "size": 300,
+   "duration": 0.4,
+   "color": "gold"
+  },
+  {
+   "id": "ch",
+   "type": "chips",
+   "t0": 6.7,
+   "t1": 12.1,
+   "anchorWordIndex": 16,
+   "x": 60,
+   "y": 200,
+   "size": 64,
+   "items": [
+    {
+     "text": "MAINTENANCE",
+     "at": 0.8,
+     "bg": "gold",
+     "color": "ink"
+    },
+    {
+     "text": "LOADING",
+     "at": 2.0,
+     "bg": "gold",
+     "color": "ink"
+    },
+    {
+     "text": "LOCK-IN",
+     "at": 3.2,
+     "bg": "ter",
+     "color": "iv"
+    }
+   ]
+  },
+  {
+   "id": "p2",
+   "type": "posterText",
+   "t0": 12.3,
+   "t1": 14.2,
+   "anchorWordIndex": 30,
+   "top": 220,
+   "anim": "pop",
+   "lines": [
+    {
+     "text": "THE REAL ONE",
+     "font": "anton",
+     "size": 150,
+     "color": "iv"
+    },
+    {
+     "text": "at the end",
+     "font": "serif",
+     "size": 90,
+     "color": "ink"
+    }
+   ]
+  },
+  {
+   "id": "c2",
+   "type": "cutout",
+   "look": "sticker",
+   "t0": 12.3,
+   "t1": 14.2,
+   "anchorWordIndex": 30,
+   "x": 560,
+   "y": 1120,
+   "scale": 0.6,
+   "tilt": -6,
+   "wall": "gold"
+  },
+  {
+   "id": "k2",
+   "type": "counter",
+   "t0": 15.5,
+   "t1": 17.3,
+   "anchorWordIndex": 38,
+   "from": 0,
+   "to": 12,
+   "label": "% OVER THE BROCHURE",
+   "top": 170,
+   "size": 280,
+   "duration": 0.5,
+   "color": "gold"
+  },
+  {
+   "id": "pp",
+   "type": "propPunchIn",
+   "t0": 17.5,
+   "t1": 18.9,
+   "anchorWordIndex": 43,
+   "label": "THE BROCHURE",
+   "ring": {
+    "cx": 700,
+    "cy": 1180,
+    "rx": 230,
+    "ry": 150
+   },
+   "labelTop": 300
+  },
+  {
+   "id": "p4",
+   "type": "posterText",
+   "t0": 19.1,
+   "t1": 20.6,
+   "anchorWordIndex": 47,
+   "top": 200,
+   "anim": "pop",
+   "lines": [
+    {
+     "text": "HERE IS HOW",
+     "font": "anton",
+     "size": 130,
+     "color": "iv"
+    },
+    {
+     "text": "YOU AVOID IT",
+     "font": "anton",
+     "size": 130,
+     "color": "gold"
+    }
+   ]
+  },
+  {
+   "id": "s2",
+   "type": "stamp",
+   "t0": 20.7,
+   "t1": 21.4,
+   "anchorWordIndex": 51,
+   "text": "SAVE THIS"
+  }
+ ],
+ "sfx": {
+  "auto": true,
+  "intensity": 0.9
+ },
+ "endCard": {
+  "brand": "HOMEWISE",
+  "line1": "Buy with the numbers.",
+  "handle": "@homewise"
+ }
+}

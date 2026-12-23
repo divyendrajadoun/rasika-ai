@@ -47,6 +47,10 @@
       "filmStrip",
       "bleedPlate",
       "patternCard"
+    ],
+    "layouts": [
+      "panel",
+      "split"
     ]
   }
 }

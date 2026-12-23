@@ -47,6 +47,11 @@
       "filmStrip",
       "feedPhone",
       "bleedPlate"
+    ],
+    "layouts": [
+      "taped",
+      "polaroid",
+      "card"
     ]
   }
 }

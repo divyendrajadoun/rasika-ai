@@ -55,6 +55,10 @@
       "focusRing",
       "strikeLine",
       "broll"
+    ],
+    "layouts": [
+      "torn",
+      "split"
     ]
   }
 }

@@ -54,6 +54,11 @@
       "feedPhone",
       "propPunchIn",
       "focusRing"
+    ],
+    "layouts": [
+      "taped",
+      "torn",
+      "polaroid"
     ]
   }
 }

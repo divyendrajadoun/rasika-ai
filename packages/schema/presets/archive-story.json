@@ -43,8 +43,13 @@
     "camera": "push",
     "sfxKit": "cinematic",
     "texture": "grain",
-    "direction": "Use filmStrip with supplied images in narrative order, show dates as static labels and place the speaker back on screen for each interpretation. No invented dates.",
+    "direction": "Use filmStrip with supplied images in narrative order, show dates as static labels and place the speaker back on screen for each interpretation. No invented dates. Layouts: an archive on the table. `polaroid` for each remembered moment (its `label` the place or year the speaker says, never invented), `taped` for documents and before / after, `split` when the speaker interprets (speaker right, the date or the claim on the left half). Cut-outs: one `behind` cut-out on the title line; at most one `popout` from a polaroid at the turning point. Beat recipe: title full + behind cut-out → polaroid (place / year) → split interpretation → taped document → polaroid → split conclusion → arch end.",
     "avoidElements": [],
-    "framing": "any"
+    "framing": "any",
+    "layouts": [
+      "polaroid",
+      "taped",
+      "split"
+    ]
   }
 }

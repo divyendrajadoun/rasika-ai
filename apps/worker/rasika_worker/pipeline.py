@@ -19,6 +19,7 @@ import redis
 import structlog
 
 from rasika_worker import assemble, cleancut, media, notify, shots
+from rasika_worker.cutout import prepare_cutouts
 from rasika_worker.db import Repo
 from rasika_worker.face import subject_from_keyframes
 from rasika_worker.planner import ChromiumValidator, Planner, PlannerInput
@@ -3700,6 +3701,14 @@ class Pipeline:
         broll = self._prepare_broll(plan, work, preview)
         if broll:
             timings["broll_frames_sec"] = round(time.time() - t0, 2)
+        # speaker cut-outs: matte just their windows (dropped from the plan if that fails)
+        cutout = None
+        if any(e.get("type") == "cutout" for e in plan.get("elements") or []):
+            t0 = time.time()
+            plan, cutout = prepare_cutouts(
+                self.s, plan, frames_dir, n_frames, work / ("cutout_540" if preview else "cutout")
+            )
+            timings["cutout_sec"] = round(time.time() - t0, 2)
         spec = RenderSpec(
             plan,
             words,
@@ -3710,6 +3719,7 @@ class Pipeline:
             preview=preview,
             music_bed=music,
             broll=broll,
+            cutout=cutout,
             cache_source=cache_source,
             studio_sound=bool(options.get("studioSound")),
         )
@@ -3766,6 +3776,8 @@ class Pipeline:
             res = render(self.s, work, spec, prog)
         finally:
             shutil.rmtree(spec.frames_dir, ignore_errors=True)
+            if spec.cutout:
+                shutil.rmtree(spec.cutout[0], ignore_errors=True)
         timings.update(res.timings)
         pub.update(status, 90, "Uploading your reel…", **timings)
 

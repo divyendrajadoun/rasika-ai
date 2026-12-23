@@ -53,6 +53,10 @@
       "patternCard",
       "feedPhone",
       "propPunchIn"
+    ],
+    "layouts": [
+      "split",
+      "card"
     ]
   }
 }

@@ -44,7 +44,7 @@
     "camera": "push",
     "sfxKit": "hype",
     "texture": "halftone",
-    "direction": "ravyn `collage`. A zine diorama: halftone over everything, walls in `mar` / `goldd` / `ter`, Anton MEGA numbers (up to 600 px) as `counter`s, Montserrat 800 caps captions on a yellow `gold` pill 154 px tall at y 1458. Hard cuts about every 0.6 s; the camera never stops (slow pull-back); every move lands in held poses (stop-motion). Taped `imageCard`s, a `stamp` on verdicts, a `bleedPlate` for the big claim. Loud and physical; nothing fades.",
+    "direction": "ravyn `collage`. A zine diorama: halftone over everything, walls in `mar` / `goldd` / `ter`, Anton MEGA numbers (up to 600 px) as `counter`s, Montserrat 800 caps captions on a yellow `gold` pill 154 px tall at y 1458. Hard cuts about every 0.6 s; the camera never stops (slow pull-back); every move lands in held poses (stop-motion). Taped `imageCard`s, a `stamp` on verdicts, a `bleedPlate` for the big claim. Loud and physical; nothing fades. Layouts: the speaker lives on paper. `taped` (a photo card taped lower right: words in the top band, a short note in the left column) and `torn` (a ripped strip across the middle, the mega number above it), cutting between them every 3–4 s with `full` punch-ins between; `card` only as a breather. Cut-outs: a `behind` cut-out on the hook so the first word slams in behind the head, and a `sticker` of the speaker (tilt ±6, `wall` `gold` or `ter`) on the verdict. Beat recipe: hook full + behind cut-out → taped + counter → torn + stamp → sticker on the verdict → taped + chips → arch end.",
     "avoidElements": [
       "lockCard",
       "ring",
@@ -53,6 +53,11 @@
       "feedPhone",
       "focusRing",
       "chapterCard"
+    ],
+    "layouts": [
+      "taped",
+      "torn",
+      "card"
     ]
   }
 }
