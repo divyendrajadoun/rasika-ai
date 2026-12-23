@@ -24,10 +24,12 @@ ENV PYTHONDONTWRITEBYTECODE=1 \
     WORKER_WORK_DIR=/work \
     ENGINE_DIR=/app/engine \
     FONTS_DIR=/app/fonts \
-    WHISPER_CACHE_DIR=/models
+    WHISPER_CACHE_DIR=/models \
+    REA_VIDEO_MODELS=/models/rea-video
 
+# git: pip fetches rea-video from its repository at a pinned commit (below)
 RUN apt-get update \
- && apt-get install -y --no-install-recommends ffmpeg fonts-noto-core \
+ && apt-get install -y --no-install-recommends ffmpeg fonts-noto-core git \
  && rm -rf /var/lib/apt/lists/*
 
 WORKDIR /app
@@ -55,6 +57,27 @@ COPY reference/mikku/references/style-guide.md /app/prompts/style-guide.md
 RUN pip install --no-cache-dir -e ".[ml]" \
  && pip install --no-cache-dir "nvidia-cublas-cu12" "nvidia-cudnn-cu12==9.*" \
  && mkdir -p /work /models
+# rea-video (Apache-2.0) breaks a reference reel down shot by shot for "Copy a reel I like"
+# (rasika_worker/reabreak.py): captions, stickers, cut timing, beat sync, sound effects; offline, no
+# vision model. Pinned to a commit and installed against the worker's own versions (a constraints
+# file of the installed numpy, OpenCV, onnxruntime, faster-whisper, av, ... from pip freeze), so numpy 2.x, opencv-python-headless, onnxruntime, faster-whisper and av<19
+# cannot move. Its OCR extra (rapidocr-onnxruntime) declares the GUI `opencv-python`, which would
+# overwrite cv2 from opencv-python-headless (and pull OpenCV 5): it goes in with --no-deps, then
+# its pure dependencies. First use downloads ~250 MB of models into $REA_VIDEO_MODELS, a folder of
+# the persistent /models volume.
+ARG REA_VIDEO_COMMIT=80deb2b46c09242aa3bf20fcd2ba65beb84c0345
+RUN pip freeze --exclude-editable \
+      | grep -iE '^(numpy|opencv-python-headless|onnxruntime|faster-whisper|ctranslate2|av|pillow|anthropic)==' \
+      > /tmp/worker-pins.txt \
+ && test "$(grep -ciE '^(numpy|onnxruntime|av)==' /tmp/worker-pins.txt)" = 3 \
+ && pip install --no-cache-dir -c /tmp/worker-pins.txt \
+      "rea-video @ git+https://github.com/JuneYaooo/rea-video@${REA_VIDEO_COMMIT}" \
+ && pip install --no-cache-dir -c /tmp/worker-pins.txt --no-deps "rapidocr-onnxruntime==1.4.4" \
+ && pip install --no-cache-dir -c /tmp/worker-pins.txt \
+      "pyclipper>=1.2" "shapely>=1.7.1,!=2.0.4" "six>=1.15" tqdm \
+ && ! pip show opencv-python >/dev/null 2>&1 \
+ && python -I -c "import cv2, numpy, onnxruntime, rapidocr_onnxruntime, rea_video; assert numpy.__version__.startswith('2.')" \
+ && rm /tmp/worker-pins.txt
 # CUDA runtime libraries for faster-whisper on a GPU host (docker compose passes the GPU through);
 # without a GPU the worker falls back to CPU int8 automatically.
 ENV LD_LIBRARY_PATH=/usr/local/lib/python3.12/dist-packages/nvidia/cublas/lib:/usr/local/lib/python3.12/dist-packages/nvidia/cudnn/lib:/usr/local/lib/python3.12/dist-packages/nvidia/cuda_nvrtc/lib
