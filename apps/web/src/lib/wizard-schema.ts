@@ -1,6 +1,7 @@
 import { z } from "zod";
-import { presetIds } from "@rasika/schema";
+import { presetIds as schemaPresetIds } from "@rasika/schema";
 import { creditsForDuration } from "@/config/pricing";
+import { isPresetId } from "@/config/presets";
 import { estimateSpokenSeconds, voiceIds } from "@/config/voices";
 
 /** What the "Create my edit" step submits. Shared by the client wizard and the server action. */
@@ -20,10 +21,31 @@ export const MAX_ANIMATED = 4;
  *  when asked, the key-moment pictures drawn automatically (all within MAX_ANIMATED) */
 export function animatedCost(
   photos: ReadonlyArray<{ animate?: string }>,
-  ai?: { aiImages?: boolean; aiImageAnimate?: boolean; aiImageCount?: number },
+  ai?: {
+    aiImages?: boolean;
+    aiImageAnimate?: boolean;
+    aiImageCount?: number;
+    aiVideoCount?: number;
+  },
 ): number {
   const drawn = ai?.aiImages && ai.aiImageAnimate ? (ai.aiImageCount ?? 0) : 0;
-  return Math.min(MAX_ANIMATED, photos.filter((p) => p.animate === "ai").length + drawn);
+  const shown = Math.min(MAX_ANIMATED, photos.filter((p) => p.animate === "ai").length + drawn);
+  return shown + aiVideoCost(ai);
+}
+
+/** at most this many drawn pictures turned into AI videos (Simple mode's "Turn into AI videos") */
+export const MAX_AI_VIDEOS = 10;
+
+/** Simple mode's AI videos: the first `aiVideoCount` drawn pictures are animated, one credit each
+ *  (never more than the pictures drawn). Separate from aiImageAnimate, which animates them all. */
+export function aiVideoCost(ai?: {
+  aiImages?: boolean;
+  aiImageAnimate?: boolean;
+  aiImageCount?: number;
+  aiVideoCount?: number;
+}): number {
+  if (!ai?.aiImages || ai.aiImageAnimate) return 0;
+  return Math.max(0, Math.min(ai.aiVideoCount ?? 0, ai.aiImageCount ?? 0, MAX_AI_VIDEOS));
 }
 
 export const WizardSubmission = z.object({
@@ -35,7 +57,8 @@ export const WizardSubmission = z.object({
   fidelity: z.enum(["pace", "camera", "look"]).default("camera"),
   durationSec: z.number().positive().max(180),
   photos: z.array(WizardPhoto).max(20).default([]),
-  stylePreset: z.string().refine((id) => presetIds.includes(id), {
+  /** schema presets, and the ones the engine adds beside them (config/presets.ts isPresetId) */
+  stylePreset: z.string().refine((id) => isPresetId(id), {
     message: "Unknown style preset",
   }),
   styleText: z.string().max(300).default(""),
@@ -50,6 +73,8 @@ export const WizardSubmission = z.object({
     aiImageStyle: z.string().max(120).default(""),
     /** turn the drawn pictures into AI videos too (one credit each, within MAX_ANIMATED) */
     aiImageAnimate: z.boolean().default(false),
+    /** Simple mode: animate only the first N drawn pictures (one credit each, aiVideoCost) */
+    aiVideoCount: z.number().int().min(0).max(MAX_AI_VIDEOS).optional(),
     animated: z.boolean().default(false),
     animatedCount: z.number().int().min(1).max(4).default(2),
     animatedLook: z.string().max(160).default(""),
@@ -97,7 +122,7 @@ export const ScriptSubmission = z.object({
     .max(6000, "Keep the script under 6 000 characters."),
   voice: z.string().refine((id) => voiceIds.includes(id), { message: "Unknown voice" }),
   photos: z.array(WizardPhoto).max(20).default([]),
-  stylePreset: z.string().refine((id) => presetIds.includes(id), {
+  stylePreset: z.string().refine((id) => schemaPresetIds.includes(id), {
     message: "Unknown style preset",
   }),
   styleText: z.string().max(300).default(""),
@@ -302,7 +327,7 @@ export const PresenterSubmission = z.object({
   lookId: z.string().min(1).nullable().default(null),
   photoAssetId: z.string().uuid().nullable().default(null),
   photos: z.array(WizardPhoto).max(20).default([]),
-  stylePreset: z.string().refine((id) => presetIds.includes(id), {
+  stylePreset: z.string().refine((id) => schemaPresetIds.includes(id), {
     message: "Unknown style preset",
   }),
   styleText: z.string().max(300).default(""),

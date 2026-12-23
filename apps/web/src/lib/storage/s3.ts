@@ -48,6 +48,9 @@ export const storageKey = {
   /** the account's logo (Simple mode): copied into each reel that shows it */
   logo: (userId: string, ext: string) => `u/${userId}/brand/logo-${Date.now()}.${ext}`,
   thumbnail: (userId: string, projectId: string) => `u/${userId}/p/${projectId}/thumb.jpg`,
+  /** Simple mode's spoken notes ("Tell Rasika more"): transcribed by the worker as context */
+  voiceNote: (userId: string, projectId: string, assetId: string, ext: string) =>
+    `u/${userId}/p/${projectId}/voice/${assetId}.${ext}`,
 };
 
 export async function createMultipart(key: string, contentType: string) {

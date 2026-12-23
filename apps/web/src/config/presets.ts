@@ -1,4 +1,4 @@
-import { presets as schemaPresets, type StyleTokens } from "@rasika/schema";
+import { presetIds, presets as schemaPresets, type StyleTokens } from "@rasika/schema";
 
 /** Style presets come from packages/schema; this adds landing-page preview copy. */
 export interface PresetCard {
@@ -183,6 +183,7 @@ const previewCopy: Record<string, PresetCard["preview"]> = {
   "clean-cut-mono": { kicker: "", big: "No ums.", italic: "Just the point.", caption: "point" },
   "tier-list": { kicker: "S TIER", big: "RANKED", italic: "every pick, on the word", caption: "ranked" },
   "podcast-glow": { kicker: "EP. 12", big: "HOT TAKE", italic: "in caps, lit word by word", caption: "take" },
+  "kinetic-remotion": { kicker: "", big: "WORD BY WORD", italic: "and a pop", caption: "pop" },
 };
 
 export const newLooks = new Set([
@@ -440,8 +441,37 @@ export const SFX_LABEL: Record<StyleTokens["motion"]["sfxKit"], string> = {
   none: "Silent",
 };
 
+/**
+ * "Kinetic Pop": a Remotion-rendered full-screen talking head with word-by-word kinetic captions,
+ * punch-ins and emoji pops. The engine team adds its preset to packages/schema; until that lands,
+ * these stand-in tokens (Punchy Fun's, renamed) let the card be shown and picked.
+ */
+export const KINETIC_REMOTION_ID = "kinetic-remotion";
+function kineticRemotionTokens(): StyleTokens {
+  const own = schemaPresets.find((p) => p.id === KINETIC_REMOTION_ID);
+  if (own) return own;
+  const base = schemaPresets.find((p) => p.id === "punchy-fun") ?? schemaPresets[0]!;
+  return {
+    ...base,
+    id: KINETIC_REMOTION_ID,
+    name: "Kinetic Pop",
+    tagline:
+      "Your talking head full screen, with word-by-word kinetic captions, punch-ins and emoji pops.",
+    motion: { ...base.motion, family: "kinetic" },
+  };
+}
+/** Preset ids the web accepts on top of packages/schema's (made by another part of the engine). */
+const EXTRA_PRESET_IDS = [KINETIC_REMOTION_ID];
+/** A style id an edit may be made in. */
+export function isPresetId(id: string): boolean {
+  return presetIds.includes(id) || EXTRA_PRESET_IDS.includes(id);
+}
+
 /** Every preset, for lookups (a project's style, a brief film's look). */
-export const allPresetCards: PresetCard[] = schemaPresets.map((tokens) => ({
+export const allPresetCards: PresetCard[] = [
+  ...schemaPresets.filter((t) => t.id !== KINETIC_REMOTION_ID),
+  kineticRemotionTokens(),
+].map((tokens) => ({
   tokens,
   preview: previewCopy[tokens.id] ?? {
     kicker: "YOUR STORY",
@@ -449,7 +479,12 @@ export const allPresetCards: PresetCard[] = schemaPresets.map((tokens) => ({
     italic: "your style",
     caption: "style",
   },
-  badge: tokens.id === "mikku-royal" ? "Default" : NEW_IDS.has(tokens.id) ? "New" : undefined,
+  badge:
+    tokens.id === "mikku-royal"
+      ? "Default"
+      : NEW_IDS.has(tokens.id) || tokens.id === KINETIC_REMOTION_ID
+        ? "New"
+        : undefined,
 }));
 
 /**
@@ -472,7 +507,11 @@ export function demoSrc(id: string, ext: "mp4" | "jpg"): string {
   return film ? `/demo/briefs/${film}.${ext}` : `/demo/styles/${id}.${ext}`;
 }
 /** Styles whose demo render (public/demo/styles/<id>.mp4) is not made yet: not offered in a grid until it is. */
-const DEMO_PENDING = new Set<string>([]);
+const DEMO_PENDING = new Set<string>([KINETIC_REMOTION_ID]);
+/** Whether a style has a demo render to play (else its card shows a "no demo yet" poster). */
+export function hasDemo(id: string): boolean {
+  return !DEMO_PENDING.has(id);
+}
 
 /** The styles offered for an edit (a take, a script, a presenter): every one has a real demo render. */
 export const presetCards: PresetCard[] = allPresetCards.filter(

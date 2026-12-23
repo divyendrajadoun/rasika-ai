@@ -262,13 +262,13 @@ export async function abortUpload(session: UploadSession) {
   forgetSession(session.fingerprint);
 }
 
-/** Single PUT for photos / thumbnails. */
+/** Single PUT for photos / thumbnails / voice notes (a voice note passes its durationSec). */
 export async function uploadSmall(
   projectId: string,
-  kind: "image" | "thumbnail" | "presenter_image",
+  kind: "image" | "thumbnail" | "presenter_image" | "voice_note",
   file: Blob,
   filename: string,
-  dims?: { width: number; height: number },
+  dims?: { width: number; height: number } | { durationSec: number },
 ) {
   const { assetId, url } = await api<{ assetId: string; url: string }>("/api/uploads/image", {
     method: "POST",

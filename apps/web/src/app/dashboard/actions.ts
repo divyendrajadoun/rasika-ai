@@ -8,8 +8,20 @@ import { applyCaptionEdits } from "@/lib/caption-edit";
 import { db, schema } from "@/db";
 import { plans } from "@/config/pricing";
 import { requireUser } from "@/lib/auth";
-import { enqueueJob } from "@/lib/jobs/queue";
-import { deleteObject } from "@/lib/storage/s3";
+import { enqueueJob, redis } from "@/lib/jobs/queue";
+import { deleteObject, headObject, presignGet } from "@/lib/storage/s3";
+import { isPresetId } from "@/config/presets";
+import {
+  PREVIEW_COUNT_TTL_SEC,
+  PREVIEW_LIMIT,
+  PREVIEW_SECONDS,
+  PREVIEW_STATUS_TTL_SEC,
+  isProjectKey,
+  parsePreviewStatus,
+  previewCountKey,
+  previewStatusKey,
+  previewsLeft,
+} from "@/lib/style-preview";
 import { canRetry } from "@/lib/recovery";
 import { ACTIVE_STATUSES } from "@/lib/projects";
 import { briefKind } from "@/config/briefs";
@@ -1251,4 +1263,117 @@ export async function exportReel(input: unknown): Promise<ActionResult> {
   });
   revalidatePath(`/dashboard/p/${r.projectId}`);
   return { ok: true, projectId: r.projectId };
+}
+
+const PreviewInput = z.object({
+  projectId: z.string().uuid(),
+  preset: z
+    .string()
+    .max(80)
+    .refine((id) => isPresetId(id), { message: "Unknown style" }),
+});
+export type PreviewStartResult =
+  | { ok: true; previewId: string; left: number }
+  | { ok: false; error: string; left?: number };
+
+/** "Preview on my video" (Simple mode): the first seconds of the take in one style, rendered by
+ *  the worker from the queue alone (no jobs row, no credit). PREVIEW_LIMIT per project; the Redis
+ *  contract is in lib/style-preview.ts. */
+export async function previewStyle(projectId: string, preset: string): Promise<PreviewStartResult> {
+  const user = await requireUser("/simple/new");
+  const parsed = PreviewInput.safeParse({ projectId, preset });
+  if (!parsed.success) return { ok: false, error: "Pick a style to preview" };
+  const [project] = await db
+    .select({ id: schema.projects.id, deletedAt: schema.projects.deletedAt })
+    .from(schema.projects)
+    .where(and(eq(schema.projects.id, projectId), eq(schema.projects.userId, user.id)));
+  if (!project || project.deletedAt) return { ok: false, error: "Project not found" };
+  const [source] = await db
+    .select({ storageKey: schema.assets.storageKey })
+    .from(schema.assets)
+    .where(and(eq(schema.assets.projectId, projectId), eq(schema.assets.kind, "source_video")))
+    .orderBy(desc(schema.assets.createdAt))
+    .limit(1);
+  if (!source || !(await headObject(source.storageKey)))
+    return { ok: false, error: "Upload your video first" };
+
+  const r = redis();
+  const countKey = previewCountKey(projectId);
+  const used = await r.incr(countKey);
+  if (used === 1) await r.expire(countKey, PREVIEW_COUNT_TTL_SEC);
+  if (used > PREVIEW_LIMIT)
+    return {
+      ok: false,
+      error: `You've used the ${PREVIEW_LIMIT} free previews for this video.`,
+      left: 0,
+    };
+  const previewId = crypto.randomUUID();
+  try {
+    // a first status, so the first poll has something to show; the worker overwrites it
+    await r.set(
+      previewStatusKey(previewId),
+      JSON.stringify({ status: "working", progress: 0, message: "Queued" }),
+      "EX",
+      PREVIEW_STATUS_TTL_SEC,
+    );
+    await enqueueJob({
+      job_id: previewId,
+      project_id: projectId,
+      user_id: user.id,
+      type: "style_preview",
+      payload: {
+        source_key: source.storageKey,
+        preset: parsed.data.preset,
+        preview_id: previewId,
+        seconds: PREVIEW_SECONDS,
+      },
+    });
+  } catch (e) {
+    await r.decr(countKey).catch(() => {});
+    throw e;
+  }
+  return { ok: true, previewId, left: previewsLeft(used) };
+}
+
+export type PreviewStatusResult =
+  | {
+      ok: true;
+      status: "working" | "done" | "failed";
+      progress: number;
+      message: string;
+      url?: string;
+      error?: string;
+    }
+  | { ok: false; error: string };
+
+/** The worker's progress on one preview; a finished one comes with a signed link to play it. */
+export async function stylePreviewStatus(
+  projectId: string,
+  previewId: string,
+): Promise<PreviewStatusResult> {
+  const user = await requireUser("/simple/new");
+  const ids = z.object({ projectId: z.string().uuid(), previewId: z.string().uuid() });
+  if (!ids.safeParse({ projectId, previewId }).success)
+    return { ok: false, error: "Unknown preview" };
+  const [project] = await db
+    .select({ userId: schema.projects.userId, deletedAt: schema.projects.deletedAt })
+    .from(schema.projects)
+    .where(and(eq(schema.projects.id, projectId), eq(schema.projects.userId, user.id)));
+  if (!project || project.deletedAt) return { ok: false, error: "Project not found" };
+  const s = parsePreviewStatus(await redis().get(previewStatusKey(previewId)));
+  // not written yet (or expired): still queued as far as the page can tell; the page times out
+  if (!s) return { ok: true, status: "working", progress: 0, message: "Queued" };
+  if (s.status === "working")
+    return { ok: true, status: "working", progress: s.progress, message: s.message };
+  if (s.status === "failed")
+    return { ok: true, status: "failed", progress: s.progress, message: s.message, error: s.error };
+  if (!s.key || !isProjectKey(s.key, project.userId, projectId))
+    return { ok: true, status: "failed", progress: 0, message: "", error: "Preview not found" };
+  return {
+    ok: true,
+    status: "done",
+    progress: 100,
+    message: s.message,
+    url: await presignGet(s.key),
+  };
 }

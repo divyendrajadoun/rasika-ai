@@ -54,8 +54,20 @@ export function extensionFor(name: string, mime: string): string {
     "image/png": "png",
     "image/webp": "webp",
     "image/heic": "heic",
+    "audio/webm": "webm",
+    "audio/mp4": "m4a",
+    "audio/x-m4a": "m4a",
+    "audio/mpeg": "mp3",
+    "audio/wav": "wav",
+    "audio/x-wav": "wav",
+    "audio/ogg": "ogg",
   };
-  return map[mime] ?? "bin";
+  return map[baseMime(mime)] ?? "bin";
+}
+
+/** "audio/webm;codecs=opus" → "audio/webm" (what MediaRecorder reports carries its codec). */
+export function baseMime(mime: string): string {
+  return mime.split(";")[0]!.trim().toLowerCase();
 }
 
 export const ACCEPTED_VIDEO = [
@@ -67,6 +79,26 @@ export const ACCEPTED_VIDEO = [
   "",
 ];
 export const ACCEPTED_IMAGE = ["image/jpeg", "image/png", "image/webp", "image/heic", "image/heif"];
+/** voice notes only (asset kind "voice_note"); x-m4a and x-wav are what some systems call m4a/wav */
+export const ACCEPTED_AUDIO = [
+  "audio/webm",
+  "audio/mp4",
+  "audio/mpeg",
+  "audio/wav",
+  "audio/ogg",
+  "audio/x-m4a",
+  "audio/x-wav",
+];
+/** voice notes per reel, and the longest one recorded in the browser */
+export const MAX_VOICE_NOTES = 3;
+export const MAX_VOICE_NOTE_SEC = 120;
+/** an uploaded audio file (the fallback when the browser cannot record) */
+export const MAX_VOICE_NOTE_BYTES = 25 * 1024 * 1024;
+
+/** Whether a file may be uploaded as a voice note. */
+export function isVoiceNoteMime(mime: string): boolean {
+  return ACCEPTED_AUDIO.includes(baseMime(mime));
+}
 
 export function formatBytes(n: number): string {
   if (n < 1024) return `${n} B`;

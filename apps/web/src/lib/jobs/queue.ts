@@ -7,7 +7,8 @@ declare global {
   var __rasikaRedis: Redis | undefined;
 }
 
-function redis(): Redis {
+/** The one Redis connection (REDIS_URL): the job queue and the short-lived keys beside it. */
+export function redis(): Redis {
   globalThis.__rasikaRedis ??= new Redis(env.redisUrl, {
     maxRetriesPerRequest: 2,
     lazyConnect: true,
@@ -15,13 +16,16 @@ function redis(): Redis {
   return globalThis.__rasikaRedis;
 }
 
+/** Queue-only job types: they run on the worker but have no `jobs` row (no project status). */
+export type QueueOnlyJobType = "style_preview";
+
 /** Message shape shared with apps/worker/rasika_worker/protocol.py (docs/job-protocol.md). */
 export interface JobMessage {
   v: 1;
   job_id: string;
   project_id: string;
   user_id: string;
-  type: JobType;
+  type: JobType | QueueOnlyJobType;
   attempt: number;
   payload: Record<string, unknown>;
   enqueued_at: string;

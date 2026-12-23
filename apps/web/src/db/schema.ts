@@ -61,6 +61,9 @@ export const ASSET_KINDS = [
   "qa_sheet",
   /** an AI-chosen edit: a motion-graphics cut-in rendered from the speaker's words (autopick.py) */
   "motion_clip",
+  /** Simple mode's "Tell Rasika more": a spoken note in any language, up to 3 per reel; the worker
+   *  transcribes it and uses it as context for the edit (never shown or heard in the reel) */
+  "voice_note",
 ] as const;
 export type AssetKind = (typeof ASSET_KINDS)[number];
 
