@@ -230,7 +230,7 @@ def analyse(
                 log.warning("reabreak_failed", error=str(exc))
                 return None
             except Exception as exc:  # any failure falls back to the measured stills
-                log.warning("reabreak_failed", error=str(exc)[:600], stems=stems)
+                log.warning("reabreak_failed", error=str(exc)[-600:], stems=stems)
                 continue
             try:
                 return summarise(raw)
