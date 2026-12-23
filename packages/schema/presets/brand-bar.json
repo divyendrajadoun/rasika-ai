@@ -53,6 +53,10 @@
       "lockCard",
       "reveal",
       "propPunchIn"
+    ],
+    "layouts": [
+      "split",
+      "card"
     ]
   }
 }

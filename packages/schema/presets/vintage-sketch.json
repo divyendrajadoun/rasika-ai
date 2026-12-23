@@ -53,6 +53,10 @@
       "feedPhone",
       "propPunchIn",
       "ring"
+    ],
+    "layouts": [
+      "taped",
+      "polaroid"
     ]
   }
 }

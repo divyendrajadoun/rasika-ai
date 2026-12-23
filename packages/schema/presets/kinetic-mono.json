@@ -53,6 +53,9 @@
       "splitCards",
       "lockCard",
       "reveal"
+    ],
+    "layouts": [
+      "split"
     ]
   }
 }

@@ -50,6 +50,10 @@
       "counter",
       "broll"
     ],
-    "framing": "any"
+    "framing": "any",
+    "layouts": [
+      "polaroid",
+      "card"
+    ]
   }
 }

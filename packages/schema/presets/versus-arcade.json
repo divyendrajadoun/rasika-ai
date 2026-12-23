@@ -49,6 +49,10 @@
       "equation",
       "broll"
     ],
-    "framing": "any"
+    "framing": "any",
+    "layouts": [
+      "split",
+      "panel"
+    ]
   }
 }

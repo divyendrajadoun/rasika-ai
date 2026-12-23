@@ -45,7 +45,7 @@
     "camera": "cut",
     "sfxKit": "hype",
     "texture": "halftone",
-    "direction": "code-video `comic`. Cream newsprint with Ben-Day halftone; Bangers shout words in red `ter` with hard 4 px ink borders and offset shadows, yellow `gold` speech-bubble captions (spoken word boxed), blue `goldd` for the calm panel. Panels cut hard; every landing is held poses (on twos); a `stamp` POW / NOPE / TRUE on verdicts, `strikeLine` as a marker scratch, `counter`s in a burst; `bleedPlate` for the splash page. Loud, flat, no gradients; one gag per panel.",
+    "direction": "code-video `comic`. Cream newsprint with Ben-Day halftone; Bangers shout words in red `ter` with hard 4 px ink borders and offset shadows, yellow `gold` speech-bubble captions (spoken word boxed), blue `goldd` for the calm panel. Panels cut hard; every landing is held poses (on twos); a `stamp` POW / NOPE / TRUE on verdicts, `strikeLine` as a marker scratch, `counter`s in a burst; `bleedPlate` for the splash page. Loud, flat, no gradients; one gag per panel. Layouts: the speaker is drawn into comic `panel`s (lower left, the shout above it, a caption box in the right column) and a `split` (speaker right, the gag or a list on the left half) for comparisons; `full` only for the splash page. Cut-outs: a `popout` on the punchline (the speaker leans out of the panel) and one `sticker` reaction (outline `ink`, wall `gold`). Beat recipe: splash full + POW → panel + shout → split for the list → panel + popout on the punchline → stamp → arch end.",
     "avoidElements": [
       "lockCard",
       "ring",
@@ -54,6 +54,11 @@
       "feedPhone",
       "chapterCard",
       "focusRing"
+    ],
+    "layouts": [
+      "panel",
+      "split",
+      "card"
     ]
   }
 }

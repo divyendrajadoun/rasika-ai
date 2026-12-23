@@ -54,6 +54,10 @@
       "feedPhone",
       "chapterCard",
       "focusRing"
+    ],
+    "layouts": [
+      "panel",
+      "split"
     ]
   }
 }

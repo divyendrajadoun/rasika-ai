@@ -53,6 +53,11 @@
       "feedPhone",
       "propPunchIn",
       "ring"
+    ],
+    "layouts": [
+      "polaroid",
+      "split",
+      "card"
     ]
   }
 }

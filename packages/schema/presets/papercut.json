@@ -53,6 +53,10 @@
       "feedPhone",
       "focusRing",
       "propPunchIn"
+    ],
+    "layouts": [
+      "torn",
+      "taped"
     ]
   }
 }

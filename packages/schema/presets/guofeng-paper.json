@@ -53,6 +53,10 @@
       "feedPhone",
       "propPunchIn",
       "strikeLine"
+    ],
+    "layouts": [
+      "polaroid",
+      "torn"
     ]
   }
 }

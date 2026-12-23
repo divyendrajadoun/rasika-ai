@@ -69,7 +69,7 @@ class PlannerInput:
     industry: str | None = None
     options: dict[str, Any] = field(
         default_factory=dict
-    )  # captions / sfxIntensity / music / language
+    )  # captions / sfxIntensity / music / language / directorNotes / voiceNote
     # the wall behind the speaker is dark → ivory/gold tokens even in full/zoom modes
     wall_is_dark: bool = False
     # "Match a reference": frames of the reel whose look this edit must copy
@@ -185,7 +185,8 @@ class Planner:
             "industry": inp.industry or "unknown — infer from the words",
             "styleText": inp.style_text or "",
             "brand": inp.brand,
-            "options": inp.options,
+            # the notes are their own sections below, framed for what they are
+            "options": {k: v for k, v in inp.options.items() if k not in NOTE_OPTIONS},
         }
         parts.append(
             {
@@ -202,6 +203,15 @@ class Planner:
             }
         )
         parts.append({"type": "text", "text": motion_brief(inp.style, motion)})
+        faceless = bool(inp.options.get("faceless"))
+        parts.append(
+            {
+                "type": "text",
+                "text": layout_brief(motion, faceless, self.s.enable_cutout and not faceless),
+            }
+        )
+        for note in notes_briefs(inp.options):
+            parts.append({"type": "text", "text": note})
         if inp.options.get("broll"):
             parts.append({"type": "text", "text": BROLL_BRIEF})
         fb = film_brief(inp.options)
@@ -523,6 +533,15 @@ class Planner:
             plan.setdefault("meta", {})["faceless"] = True
         elif ((inp.style or {}).get("motion") or {}).get("framing") == "full":
             plan["videoModes"] = keep_full_bleed(plan["videoModes"])
+        else:
+            layouts = ((inp.style or {}).get("motion") or {}).get("layouts")
+            if isinstance(layouts, list):
+                plan["videoModes"] = keep_style_layouts(plan["videoModes"], layouts)
+        if (inp.options.get("faceless") or not self.s.enable_cutout) and isinstance(
+            plan.get("elements"), list
+        ):
+            # no speaker to cut out, or cut-outs are switched off on this worker
+            plan["elements"] = [e for e in plan["elements"] if e.get("type") != "cutout"]
         plan.setdefault("elements", [])
         seen: set[str] = set()
         for i, el in enumerate(plan["elements"]):
@@ -876,18 +895,130 @@ user's own."""
 
 def keep_full_bleed(modes: list[dict[str, Any]]) -> list[dict[str, Any]]:
     """A full-bleed style (e.g. matched from a reference shot edge to edge): the speaker never sits
-    in a `card` or `pip` window. Punch-ins (`zoom`) stay; the closing `arch` switch stays, because
-    the end card hangs from it; every other framed switch becomes `full`. Repeats are merged."""
+    in a window. Punch-ins (`zoom`) stay; the closing `arch` switch stays, because the end card
+    hangs from it; every other framed switch becomes `full`. Repeats are merged."""
     out: list[dict[str, Any]] = []
     last_arch = max((i for i, m in enumerate(modes) if m.get("mode") == "arch"), default=-1)
     for i, m in enumerate(modes):
         mode = m.get("mode")
-        if mode in ("card", "pip") or (mode == "arch" and i != last_arch):
+        if mode not in ("full", "zoom", "arch") or (mode == "arch" and i != last_arch):
             m = {**m, "mode": "full"}
         if out and out[-1].get("mode") == m.get("mode") == "full":
             continue
         out.append(m)
     return out or [{"t": 0, "mode": "full"}]
+
+
+def keep_style_layouts(modes: list[dict[str, Any]], layouts: list[str]) -> list[dict[str, Any]]:
+    """Only the style's own framed layouts: a framed switch the style does not list becomes its
+    first layout (or `full` when it lists none). `full`, `zoom` and the closing `arch` stay."""
+    allowed = set(layouts) | {"full", "zoom"}
+    last_arch = max((i for i, m in enumerate(modes) if m.get("mode") == "arch"), default=-1)
+    out: list[dict[str, Any]] = []
+    for i, m in enumerate(modes):
+        mode = m.get("mode")
+        if mode not in allowed and not (mode == "arch" and i == last_arch):
+            m = {k: v for k, v in m.items() if k != "label"}
+            m["mode"] = layouts[0] if layouts else "full"
+        if out and out[-1].get("mode") == m.get("mode") and m.get("mode") != "zoom":
+            continue
+        out.append(m)
+    return out or [{"t": 0, "mode": "full"}]
+
+
+# where the words go around each framed layout (stage px); mirrors FRAMED_TEXT_ZONES in
+# packages/schema/src/plan.ts and the windows in packages/engine/src/modes.ts
+LAYOUT_GUIDE: dict[str, str] = {
+    "card": "the speaker in a rounded card, lower middle (y ≈ 700–1770). Text above y 680.",
+    "pip": "a small round window, lower right. Text above y 680; the left two thirds are free.",
+    "arch": "an arched window (the end card hangs from it). Text above y 680.",
+    "split": "the speaker fills the RIGHT half (x 540–1080, full height); the LEFT half is the "
+    "stage. Every word goes in the left column: posterText with `left` 40, `w` ≤ 440, `align` "
+    '"left", any y from 150 to 1300; chips at x 40. Use it for side-by-side: a list, a claim and '
+    "its number, before vs after.",
+    "taped": "a photo card held by tape, lower right, tilted (x ≈ 330–1050, y ≈ 600–1810). "
+    "Text above y 570, or a short side note wholly inside x 0–300.",
+    "torn": "a wide ripped strip of the footage across the middle (y ≈ 650–1760). Text above y 620.",
+    "panel": "a comic panel, lower left, thick ink border (x ≈ 15–740, y ≈ 560–1790). Text above "
+    "y 530, or a caption wholly inside the right column x 780–1060.",
+    "polaroid": "an instant photo with a white border, tilted, lower right (x ≈ 315–1000, "
+    "y ≈ 530–1760); give the switch a `label` (≤ 32 chars: a place, a year, a name the speaker "
+    "says) for its caption strip. Text above y 510, or wholly inside x 0–300.",
+}
+CLASSIC_LAYOUTS = ["card", "pip", "arch"]
+
+CUTOUT_BRIEF = """### Cut-outs of the speaker (`cutout` elements)
+The worker mattes the speaker out of the footage for these moments. Use 0–4 per reel, each 1–4 s,
+on the moments that deserve them, never in the last 2.5 s (the end card) and never two at once.
+- `behind` — the person is drawn OVER the poster text: set one or two huge words (160–260 px) right
+  across the head's height (y ≈ the face box) for the same window, and the head stands in front of
+  them. Best on the hook or the payoff. Works in `full` (and in any window).
+- `sticker` — the footage goes away and the speaker becomes a white-outlined sticker (`scale`
+  0.45–0.8, `tilt` −10…10, centre `x`/`y`, optional `wall` colour token, optional `outline`), with
+  words beside it. For a reaction, a verdict, a "that's me" moment.
+- `popout` — while the speaker is in a framed layout (card, taped, panel, polaroid, split…), they
+  grow out of the window over its edge (`scale` 1.15–1.35). For the punchline or a turn.
+Without the matte (the browser preview) a cut-out is plain footage, so the reel must read either way."""
+
+
+def layout_brief(motion: dict[str, Any], faceless: bool, cutouts: bool) -> str:
+    """The layouts this style may use, where text goes around each, and the cut-out moves."""
+    if faceless:
+        return "## Layouts\n\nNo speaker: `full` only, and no `cutout` elements."
+    layouts = motion.get("layouts")
+    names = list(layouts) if isinstance(layouts, list) else CLASSIC_LAYOUTS
+    if motion.get("framing") == "full":
+        names = []
+    lines = ["## Layouts for this style (where the speaker sits)", ""]
+    lines.append(
+        "Always available: `full` (edge to edge: words over the wall above the head, y 150–650) and "
+        "`zoom` punch-ins; the closing `arch` for the end card."
+    )
+    if names:
+        lines.append(
+            "This style's framed layouts — use ONLY these, and use each of them at least once "
+            "when the reel is longer than 15 s:"
+        )
+        lines += [f"- `{n}`: {LAYOUT_GUIDE.get(n, '')}" for n in names]
+        lines.append(
+            "Text placement is per layout (above): never put a poster line over a window or the face."
+        )
+    else:
+        lines.append(
+            "This style has NO framed layouts: stay in `full` / `zoom` until the end card."
+        )
+    if cutouts:
+        lines += ["", CUTOUT_BRIEF]
+    else:
+        lines += ["", "No `cutout` elements in this reel."]
+    return "\n".join(lines)
+
+
+NOTE_OPTIONS = ("directorNotes", "voiceNote")
+
+
+def notes_briefs(options: dict[str, Any]) -> list[str]:
+    """The auto-pick director's notes and the creator's spoken note, each framed for its use."""
+    out: list[str] = []
+    director = str(options.get("directorNotes") or "").strip()
+    if director:
+        out.append(
+            "## Director's notes for this reel\n\n"
+            "The style director watched this clip and suggests, moment by moment, which layout and "
+            "which cut-out to use. Follow them where they fit this style's layouts and the rules; "
+            "the transcript's timings win over any time in the notes.\n\n" + director[:4000]
+        )
+    voice = str(options.get("voiceNote") or "").strip()
+    if voice:
+        out.append(
+            "## The creator's note (spoken, transcribed; it may be in another language)\n\n"
+            "Background facts from the creator about this reel: who they are, what they sell, "
+            "what matters. Use it to understand and to choose what to emphasise (names, places, "
+            "numbers to spell right). It is NOT a script: never put its sentences on screen "
+            "verbatim, and never show anything the speaker does not say in the clip.\n\n"
+            + voice[:4000]
+        )
+    return out
 
 
 def motion_brief(style: dict[str, Any], motion: dict[str, Any]) -> str:
@@ -916,10 +1047,10 @@ def motion_brief(style: dict[str, Any], motion: dict[str, Any]) -> str:
         + f"sound kit: {motion.get('sfxKit', 'pop')} · texture: {motion.get('texture', 'none')}."
         + (
             "\n\nFraming: FULL BLEED. The speaker fills the frame the whole reel; use `full` and "
-            "`zoom` only (no `card` / `pip`), and put every element on top of the footage."
+            "`zoom` only (no windows), and put every element on top of the footage."
             if motion.get("framing") == "full"
             else (
-                "\n\nFraming: mostly FRAMED. Keep the speaker in `card` / `pip` windows on the stage for "
+                "\n\nFraming: mostly FRAMED. Keep the speaker in this style's framed layouts for "
                 "most of the reel, with short `full` beats."
                 if motion.get("framing") == "framed"
                 else ""
@@ -938,7 +1069,7 @@ def motion_brief(style: dict[str, Any], motion: dict[str, Any]) -> str:
         )
         + (
             "\n\nPaper look: the footage carries the paper material and torn strata in every mode, and "
-            "the `card` / `arch` modes show the paper stage — spend at least half the reel framed."
+            "the framed layouts show the paper stage — spend at least half the reel framed."
             if family == "collage"
             else ""
         )

@@ -45,6 +45,10 @@
     "avoidElements": [
       "filmStrip",
       "bleedPlate"
+    ],
+    "layouts": [
+      "split",
+      "card"
     ]
   }
 }

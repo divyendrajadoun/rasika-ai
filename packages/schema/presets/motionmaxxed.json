@@ -53,6 +53,10 @@
       "lockCard",
       "reveal",
       "splitCards"
+    ],
+    "layouts": [
+      "split",
+      "pip"
     ]
   }
 }

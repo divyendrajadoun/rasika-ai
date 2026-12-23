@@ -43,7 +43,7 @@
     "camera": "still",
     "sfxKit": "click",
     "texture": "none",
-    "direction": "ravyn `paper`. A faceless-friendly explainer on `#F6F6F6`: Inter 900 hook at 126 px, bullets ≈56 px as `chips`, karaoke words landing grey `goldd` → ink within 0.1 s, the one terracotta `ter` only on decoration (underline, pill, index). Entries 0.5–0.7 s back.out(1.1–1.4); idle drift 4–9 px; a refocus transition (blur 16 px + scale 1.045 over 0.5 s) between ideas. No music; ~45 soft clicks a minute.",
+    "direction": "ravyn `paper`. A faceless-friendly explainer on `#F6F6F6`: Inter 900 hook at 126 px, bullets ≈56 px as `chips`, karaoke words landing grey `goldd` → ink within 0.1 s, the one terracotta `ter` only on decoration (underline, pill, index). Entries 0.5–0.7 s back.out(1.1–1.4); idle drift 4–9 px; a refocus transition (blur 16 px + scale 1.045 over 0.5 s) between ideas. No music; ~45 soft clicks a minute. Layouts: `split` carries the explanation (speaker right; the idea's words, chips and counters on the left half, left 40, w ≤ 440) and `card` holds the summary; `full` for the hook only. Cut-outs: at most one `sticker` of the speaker beside the key point (scale 0.5, tilt −4, outline `ink`). Beat recipe: hook full → split per idea (one claim + chips) → card for the summary → arch end.",
     "avoidElements": [
       "stamp",
       "strikeLine",
@@ -53,6 +53,10 @@
       "feedPhone",
       "propPunchIn",
       "ring"
+    ],
+    "layouts": [
+      "split",
+      "card"
     ]
   }
 }

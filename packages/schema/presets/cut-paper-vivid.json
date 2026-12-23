@@ -50,6 +50,11 @@
       "filmStrip",
       "patternCard",
       "explainerWorld"
+    ],
+    "layouts": [
+      "torn",
+      "taped",
+      "card"
     ]
   }
 }
