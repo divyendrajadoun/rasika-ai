@@ -3919,6 +3919,48 @@ class Pipeline:
         take = media.head_clip(ff, head, folder / "take.mp4", duration)
         media.extract_audio(ff, take, folder / "voice.wav", folder / "audio16k.wav")
 
+        from rasika_worker import remotion
+
+        composition = remotion.composition_for(style)
+        if composition:
+            # a Remotion style is tried as Remotion draws it: the beats, then a small render
+            say(35, "Trying the style on your video…")
+            client = self.anthropic() if self.s.anthropic_api_key else None
+            beats, _, _ = remotion.write_beats(
+                client, self.s.anthropic_planner_model, words, duration, []
+            )
+            props = remotion.build_props(
+                style, words, duration, beats, self.s.fonts_dir, None, {}, None
+            )
+
+            def rprog(p: float, m: str) -> None:
+                say(45 + int(48 * p), "Rendering the preview…")
+
+            try:
+                res = remotion.render_reel(
+                    self.s,
+                    folder / "remotion",
+                    take,
+                    folder / "voice.wav",
+                    props,
+                    remotion.sfx_cues(beats, duration, False),
+                    composition=composition,
+                    kit=str((style.get("motion") or {}).get("sfxKit") or "pop"),
+                    preview=True,
+                    derivatives=False,
+                    on_progress=rprog,
+                )
+            except (RuntimeError, subprocess.TimeoutExpired, media.MediaError) as exc:
+                log.warning("style_preview_remotion_failed", error=str(exc)[:300])
+                raise PipelineError(
+                    "This style could not be tried on your video. Try another style."
+                ) from exc
+            say(95, "Saving the preview…")
+            key = sp.storage_key(prefix, req.preview_id)
+            self.storage.upload(res.final, key, "video/mp4")
+            log.info("style_preview_done", preview=req.preview_id, preset=req.preset, sec=duration)
+            return key
+
         say(30, "Finding you in the frame…")
         keyframes = media.extract_keyframes(ff, take, folder / "keyframes", duration, n=3)
         subject = subject_from_keyframes(keyframes, duration=duration)
