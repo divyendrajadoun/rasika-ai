@@ -3115,7 +3115,7 @@ class Pipeline:
         timings: dict[str, float],
     ) -> dict[str, Any]:
         """Photos the user asked to bring to life with AI: each becomes a 5 s Higgsfield clip
-        (Kling image-to-video) that plays full frame where the plan shows that photo, in place of
+        (Happy Wan image-to-video, 480p) that plays full frame where the plan shows that photo, in place of
         its card. A photo the plan does not show alone, or a clip that fails, stays a still card."""
         from concurrent.futures import ThreadPoolExecutor
 

@@ -20,7 +20,9 @@ from rasika_worker.reference import parse_json
 MAX_PER_REEL = 20
 API = "https://api.higgsfield.ai"
 MODEL_PATH = "higgsfield-ai/soul/v2/standard"
-VIDEO_PATH = "kling-video/v2.6/pro/image-to-video"
+#: AI videos: always Happy Wan (Alibaba) image-to-video, always 480p, no sound
+VIDEO_PATH = "alibaba/happy-wan/image-to-video"
+VIDEO_RESOLUTION = "480p"
 # photos the user asked to bring to life with AI (each clip is paid for: one credit to the user)
 MAX_ANIMATED = 4
 # AI images turned into AI videos (option `aiVideoCount`, 0..10): the first N of them move
@@ -129,7 +131,8 @@ class Higgsfield:
         raise RuntimeError("Higgsfield took too long")
 
     def animate(self, image_url: str, prompt: str, dest: Path, timeout_s: float = 600) -> Path:
-        """A 5 s vertical clip of a still (Kling 2.6 image-to-video, no sound): the photo moves."""
+        """A 5 s vertical clip of a still (Happy Wan image-to-video, 480p, no sound): the photo
+        moves."""
         r = self._call(
             "POST",
             f"{API}/{VIDEO_PATH}",
@@ -137,8 +140,9 @@ class Higgsfield:
                 "prompt": prompt[:1500],
                 "image_url": image_url,
                 "duration": 5,
+                "resolution": VIDEO_RESOLUTION,
                 "aspect_ratio": "9:16",
-                "sound": "off",
+                "generate_audio": False,
             },
         )
         url = str(r.get("status_url") or "")

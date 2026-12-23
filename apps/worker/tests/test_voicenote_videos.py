@@ -6,6 +6,8 @@ from pathlib import Path
 from types import SimpleNamespace
 from typing import Any
 
+import pytest
+
 from rasika_worker import imagegen, voicenote
 from rasika_worker.pipeline import Pipeline
 from rasika_worker.protocol import JobMessage, JobType
@@ -109,3 +111,24 @@ def test_to_animate_old_switch_shares_the_web_limit() -> None:
     ]
     got = [a["id"] for a in imagegen.to_animate([*ai, *own], separate=False)]
     assert got == ["o0", "o1", "a0", "a1"]
+
+
+def test_ai_videos_are_happy_wan_at_480p_without_sound(monkeypatch: Any, tmp_path: Path) -> None:
+    calls: list[tuple[str, str, dict[str, Any] | None]] = []
+
+    def call(method: str, url: str, body: dict[str, Any] | None = None) -> dict[str, Any]:
+        calls.append((method, url, body))
+        if method == "POST":
+            return {"status_url": "https://status"}
+        return {"status": "failed"}
+
+    hf = imagegen.Higgsfield("k", "s")
+    monkeypatch.setattr(hf, "_call", call)
+    monkeypatch.setattr(imagegen.time, "sleep", lambda s: None)
+    with pytest.raises(RuntimeError):
+        hf.animate("https://img", "move", tmp_path / "clip.mp4")
+    method, url, body = calls[0]
+    assert url.endswith("/alibaba/happy-wan/image-to-video")
+    assert body is not None
+    assert body["resolution"] == "480p" and body["generate_audio"] is False
+    assert body["image_url"] == "https://img" and body["aspect_ratio"] == "9:16"
