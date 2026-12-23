@@ -916,6 +916,56 @@
   border-color: #191813;
 }
 
+/* AI Studio Shoot: its way in, and its consent and cost rows */
+.sm-shoot-card {
+  border-style: solid;
+  border-color: var(--sun);
+  background: linear-gradient(135deg, #fff8e6 0%, #fff 70%);
+}
+.sm-shoot-icon {
+  display: grid;
+  place-items: center;
+  flex: none;
+  width: 42px;
+  height: 42px;
+  border-radius: 999px;
+  background: #191813;
+  color: var(--sun);
+}
+.sm-shoot-tag {
+  display: inline-block;
+  margin-bottom: 4px;
+  padding: 1px 8px;
+  border-radius: 99px;
+  background: var(--sun);
+  font-size: 11px;
+  font-weight: 700;
+  letter-spacing: 0.02em;
+}
+.sm-shoot-line {
+  display: block;
+  margin-top: 2px;
+  color: var(--ink2);
+  font-size: 14px;
+}
+.sm-consent {
+  display: flex;
+  align-items: flex-start;
+  gap: 12px;
+  padding: 16px 0;
+  border-bottom: 1px solid var(--line);
+  font-size: 15px;
+  line-height: 1.4;
+  cursor: pointer;
+}
+.sm-consent input {
+  flex: none;
+  width: 22px;
+  height: 22px;
+  margin-top: 1px;
+  accent-color: #191813;
+}
+
 /* AI pictures and AI videos */
 .sm-stepper {
   display: flex;

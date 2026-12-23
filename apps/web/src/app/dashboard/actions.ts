@@ -6,7 +6,7 @@ import { redirect } from "next/navigation";
 import { revalidatePath } from "next/cache";
 import { applyCaptionEdits } from "@/lib/caption-edit";
 import { db, schema } from "@/db";
-import { plans } from "@/config/pricing";
+import { SHOOT_CREDITS, SHOOT_MAX_SECONDS, plans, shootLengthError } from "@/config/pricing";
 import { requireUser } from "@/lib/auth";
 import { enqueueJob, redis } from "@/lib/jobs/queue";
 import { deleteObject, headObject, presignGet } from "@/lib/storage/s3";
@@ -139,7 +139,16 @@ export async function createEdit(input: unknown): Promise<ActionResult> {
       error: `Your ${plan.name} plan allows reels up to ${plan.maxSeconds} s. This one is ${Math.round(w.durationSec)} s.`,
     };
   }
-  const cost = creditCost(w.durationSec) + animatedCost(w.photos, w.options);
+  if (w.shoot) {
+    // the browser measured the clip; the upload recorded what it measured too (the worker checks
+    // the file itself again at probe)
+    const tooLong = shootLengthError(Math.max(w.durationSec, source.meta.durationSec ?? 0));
+    if (tooLong) return { ok: false, error: tooLong };
+    if (w.referenceAssetId) return { ok: false, error: "An AI Studio Shoot has no reference reel." };
+  }
+  const cost = w.shoot
+    ? SHOOT_CREDITS
+    : creditCost(w.durationSec) + animatedCost(w.photos, w.options);
   if (user.credits < cost)
     return { ok: false, error: `This edit needs ${cost} credit(s); you have ${user.credits}.` };
 
@@ -151,9 +160,23 @@ export async function createEdit(input: unknown): Promise<ActionResult> {
         status: "uploaded",
         stylePreset: w.referenceAssetId ? REFERENCE_BASE_PRESET : w.stylePreset,
         styleText: w.styleText || null,
-        styleOptions: w.referenceAssetId
-          ? { ...w.options, source: "reference", fidelity: w.fidelity }
-          : { ...w.options, source: "take" },
+        styleOptions: w.shoot
+          ? // the take stays whole and in time: the AI picture is laid under the original voice
+            {
+              ...w.options,
+              source: "shoot",
+              cleanCut: false,
+              hookFirst: false,
+              autoEdit: false,
+              aiImages: false,
+              animated: false,
+              broll: false,
+              music: false,
+              captions: false,
+            }
+          : w.referenceAssetId
+            ? { ...w.options, source: "reference", fidelity: w.fidelity }
+            : { ...w.options, source: "take" },
         brand: w.brand,
         durationSec: w.durationSec,
         creditsCost: cost,
@@ -182,7 +205,7 @@ export async function createEdit(input: unknown): Promise<ActionResult> {
       action: "project.create_edit",
       entity: "project",
       entityId: w.projectId,
-      meta: { cost, preset: w.stylePreset, photos: w.photos.length },
+      meta: { cost, preset: w.stylePreset, photos: w.photos.length, shoot: w.shoot },
     });
     await enqueueJob({
       job_id: job!.id,
@@ -192,7 +215,7 @@ export async function createEdit(input: unknown): Promise<ActionResult> {
       payload: {
         source_key: source.storageKey,
         language_hint: w.options.language,
-        max_duration_sec: plan.maxSeconds,
+        max_duration_sec: w.shoot ? Math.min(plan.maxSeconds, SHOOT_MAX_SECONDS) : plan.maxSeconds,
       },
     });
   });
@@ -774,20 +797,27 @@ export async function retryEdit(formData: FormData) {
       payload: {
         ...(source ? { source_key: source.storageKey } : {}),
         ...(type === "synth" ? { script: opts.narrationScript, voice: opts.voice } : {}),
-        language_hint: opts.language, max_duration_sec: plan.maxSeconds,
+        language_hint: opts.language,
+        // an AI Studio Shoot runs from probe again (the worker reuses a result already paid for)
+        max_duration_sec: opts.source === "shoot"
+          ? Math.min(plan.maxSeconds, SHOOT_MAX_SECONDS) : plan.maxSeconds,
       },
     });
   });
   revalidatePath(`/dashboard/p/${id}`);
 }
 
-/** The project, when it is the user's and nothing is running on it (one job at a time). */
-async function idleProject(userId: string, projectId: string) {
+/** The project, when it is the user's and nothing is running on it (one job at a time). A re-edit
+ *  (recut, revise, captions) renders the plan with the engine, which would put the original take
+ *  back in place of an AI Studio Shoot's picture, so those are refused for a shoot. */
+async function idleProject(userId: string, projectId: string, reEdit = false) {
   const [project] = await db
     .select()
     .from(schema.projects)
     .where(and(eq(schema.projects.id, projectId), eq(schema.projects.userId, userId)));
   if (!project || project.deletedAt) return { error: "Project not found" } as const;
+  if (reEdit && project.styleOptions.source === "shoot")
+    return { error: "An AI Studio Shoot can't be edited this way. Make a new shoot instead." } as const;
   const [job] = await db
     .select({ status: schema.jobs.status })
     .from(schema.jobs)
@@ -816,7 +846,7 @@ export async function recutEdit(input: unknown): Promise<ActionResult> {
   const parsed = RecutInput.safeParse(input);
   if (!parsed.success) return { ok: false, error: "Invalid edit" };
   const r = parsed.data;
-  const got = await idleProject(user.id, r.projectId);
+  const got = await idleProject(user.id, r.projectId, true);
   if ("error" in got) return { ok: false, error: got.error! };
   const [t] = await db
     .select({ words: schema.transcripts.words })
@@ -900,7 +930,7 @@ export async function reviseReel(input: unknown): Promise<ActionResult> {
   if (!parsed.success)
     return { ok: false, error: parsed.error.issues[0]?.message ?? "Say what to change" };
   const r = parsed.data;
-  const got = await idleProject(user.id, r.projectId);
+  const got = await idleProject(user.id, r.projectId, true);
   if ("error" in got) return { ok: false, error: got.error! };
   const [[plan], [{ n } = { n: 0 }]] = await Promise.all([
     db
@@ -986,7 +1016,7 @@ export async function saveCaptions(input: unknown): Promise<ActionResult> {
   const parsed = CaptionInput.safeParse(input);
   if (!parsed.success) return { ok: false, error: "Invalid captions" };
   const r = parsed.data;
-  const got = await idleProject(user.id, r.projectId);
+  const got = await idleProject(user.id, r.projectId, true);
   if ("error" in got) return { ok: false, error: got.error! };
   const [[tr], [plan]] = await Promise.all([
     db

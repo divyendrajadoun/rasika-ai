@@ -45,8 +45,22 @@ const TOPIC_STEPS: Array<[string, string]> = [
   ["Adding the voice, captions and sound", "आवाज़, कैप्शन और साउंड जोड़ रहे हैं"],
   ["Ready", "तैयार"],
 ];
-function stepOf(status: string, progress: number): number {
+/** An AI Studio Shoot: the worker plans the scenes, the AI shoots them (rendering_final up to
+ *  about 80 %), then the original voice goes back under the picture. */
+const SHOOT_STEPS: Array<[string, string]> = [
+  ["Listening to you", "आपकी बात सुन रहे हैं"],
+  ["Planning your scenes", "आपके सीन प्लान कर रहे हैं"],
+  ["Shooting with AI", "AI से शूट कर रहे हैं"],
+  ["Putting your voice back", "आपकी आवाज़ वापस जोड़ रहे हैं"],
+  ["Ready", "तैयार"],
+];
+function stepOf(status: string, progress: number, shoot = false): number {
   if (status === "done") return 4;
+  if (shoot) {
+    if (status === "rendering_preview" || status === "rendering_final")
+      return progress < 82 ? 2 : 3;
+    return status === "planning" ? 1 : 0;
+  }
   if (status === "rendering_preview" || status === "rendering_final") return 3;
   if (status === "planning") return progress < 20 ? 1 : 2;
   return 0;
@@ -59,6 +73,7 @@ export function ReelView({
   title,
   studioHref,
   fromTopic = false,
+  shoot = false,
   initial,
   attempt,
   output,
@@ -76,6 +91,8 @@ export function ReelView({
   studioHref: string;
   /** a brief film (e.g. "No video? Type a topic"): its own checklist, no take to fix */
   fromTopic?: boolean;
+  /** an AI Studio Shoot: its own checklist (it takes longer: most of it is the AI shooting) */
+  shoot?: boolean;
   initial: { status: string; progress: number; message: string; updatedAt: string | null };
   attempt?: string;
   output: string | null;
@@ -133,8 +150,8 @@ export function ReelView({
 
   const steps = (
     <ol className="sm-steps">
-      {(fromTopic ? TOPIC_STEPS : STEPS).map(([en, hi], i) => {
-        const at = stepOf(s.status, s.progress);
+      {(shoot ? SHOOT_STEPS : fromTopic ? TOPIC_STEPS : STEPS).map(([en, hi], i) => {
+        const at = stepOf(s.status, s.progress, shoot);
         const state = i < at || s.status === "done" ? "done" : i === at ? "now" : "next";
         return (
           <li
@@ -229,6 +246,14 @@ export function ReelView({
         )}
         {busy && (
           <p className="sm-sub sm-center mt-6">
+            {shoot && (
+              <>
+                <T
+                  en="An AI shoot takes 10 to 20 minutes."
+                  hi="AI शूट में 10 से 20 मिनट लगते हैं।"
+                />{" "}
+              </>
+            )}
             <T
               en="You can close this page. We'll email you when your reel is ready."
               hi="आप यह पेज बंद कर सकते हैं। रील तैयार होने पर हम ईमेल करेंगे।"
@@ -297,9 +322,11 @@ export function ReelView({
       </div>
       {shareNote && <p className="sm-note">{shareNote}</p>}
 
-      <h2 className="sm-h2 mt-10">
-        <T en="Want to change something?" hi="कुछ बदलना है?" />
-      </h2>
+      {(editor || editable) && (
+        <h2 className="sm-h2 mt-10">
+          <T en="Want to change something?" hi="कुछ बदलना है?" />
+        </h2>
+      )}
       <div className="sm-fixes" role="group">
         {editor && (
           <button

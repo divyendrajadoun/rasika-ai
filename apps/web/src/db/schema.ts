@@ -117,7 +117,7 @@ export interface StyleOptions {
   music: boolean;
   language: "auto" | "en" | "hi" | "hinglish";
   /** where the reel came from (default "take": an uploaded clip) */
-  source?: "take" | "clips" | "script" | "reference" | "presenter" | "brief";
+  source?: "take" | "clips" | "script" | "reference" | "presenter" | "brief" | "shoot";
   /** many clips: the script the clips follow (worker assemble.arrange_by_script) */
   clipScript?: string;
   /** one messy video (clips from a single file the worker cuts back into its shots, worker

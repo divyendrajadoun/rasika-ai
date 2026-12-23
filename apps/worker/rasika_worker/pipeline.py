@@ -18,7 +18,7 @@ from typing import TYPE_CHECKING, Any
 import redis
 import structlog
 
-from rasika_worker import assemble, cleancut, media, notify, shots
+from rasika_worker import assemble, cleancut, media, notify, sceneshift, shots
 from rasika_worker.cutout import prepare_cutouts
 from rasika_worker.db import Repo
 from rasika_worker.face import subject_from_keyframes
@@ -1428,6 +1428,17 @@ class Pipeline:
         info = media.probe(self.s.ffprobe_bin, src)
         t_probe = round(time.time() - t0, 2)
         max_dur = float(str(job.payload.get("max_duration_sec") or MAX_DURATION_DEFAULT))
+        if sceneshift.is_shoot(project.get("style_options") or {}):
+            # one AI generation covers the whole clip, and the model stops at 45 s
+            if info.duration_sec > sceneshift.MAX_SEC + 0.5:
+                raise PipelineError(
+                    f"This video is {info.duration_sec:.0f} s; an AI Studio Shoot takes up to "
+                    f"{sceneshift.MAX_SEC:.0f} s. Trim it and try again."
+                )
+            if info.duration_sec < sceneshift.MIN_SEC:
+                raise PipelineError(
+                    "This video is too short for an AI Studio Shoot (2 s at least)."
+                )
         if info.duration_sec > max_dur + 0.5:
             raise PipelineError(
                 f"This video is {info.duration_sec:.0f} s; your plan allows {max_dur:.0f} s. Trim it or upgrade."
@@ -1606,6 +1617,13 @@ class Pipeline:
 
         self._remember_transcript(job, version, words)
         opts = self._voice_notes(job, dict(project.get("style_options") or {}))
+        if sceneshift.is_shoot(opts):
+            # an AI Studio Shoot keeps the take whole (the generated picture must line up with the
+            # original voice): no clean cut, no hook-first, no auto picks or AI images; it always
+            # goes on to the shoot, which plans itself
+            pub.update(JobStatus.PLANNING, 0, "Planning your scenes…", **timings)
+            self.enqueue(job, JobType.PLAN, {"transcript_version": version})
+            return
         if opts.get("autoEdit") and not opts.get("autoPicked") and words:
             opts = self._auto_pick(job, pub, {**project, "style_options": opts}, words, timings)
         if (
@@ -2528,6 +2546,13 @@ class Pipeline:
             raise PipelineError("Project not found.")
         project["style_options"] = self._voice_notes(job, dict(project.get("style_options") or {}))
         tr = self.repo.latest_transcript(job.project_id)
+        if sceneshift.is_shoot(project["style_options"]):
+            # the scenes are planned on the phrase times, which exist even when no word was heard
+            self._studio_shoot(
+                job, pub, project, list((tr or {}).get("words") or []),
+                str((tr or {}).get("language") or "en"),
+            )  # fmt: skip
+            return
         if not tr or not tr["words"]:
             raise PipelineError("No transcript to plan from.")
         words = list(tr["words"])
@@ -2798,6 +2823,172 @@ class Pipeline:
             raise PipelineError(f"The reel could not be drawn: {str(exc)[:400]}") from exc
         timings.update(res.timings)
         self._publish_drawn(job, pub, res.final, rdir, duration, timings, "remotion")
+
+    def _studio_shoot(
+        self,
+        job: JobMessage,
+        pub: Publisher,
+        project: dict[str, Any],
+        words: list[dict[str, Any]],
+        language: str,
+    ) -> None:
+        """AI Studio Shoot (sceneshift.py): the scenes are planned on the phrase times, a minimal
+        plan row keeps the version history, the whole clip is reshot by one Happy Wan generation
+        on Higgsfield (at most one automatic retry) and laid back under the original voice, then
+        published like every film (_publish_drawn)."""
+        from rasika_worker import autopick
+        from rasika_worker.imagegen import Higgsfield
+
+        if not (self.s.higgsfield_api_key and self.s.higgsfield_api_secret):
+            raise PipelineError("AI Studio Shoot is not switched on here yet.")
+        timings: dict[str, float] = {}
+        work = self.work(job.project_id)
+        sdir = work / "shoot"
+        sdir.mkdir(exist_ok=True)
+        src, _ = self.source(job, work)
+        duration = float(project.get("duration_sec") or 0.0)
+        if duration <= 0:
+            duration = media.probe(self.s.ffprobe_bin, src).duration_sec
+        if duration > sceneshift.MAX_SEC + 0.5:
+            raise PipelineError(
+                f"This video is {duration:.0f} s; an AI Studio Shoot takes up to "
+                f"{sceneshift.MAX_SEC:.0f} s. Trim it and try again."
+            )
+        if duration < sceneshift.MIN_SEC:
+            raise PipelineError("This video is too short for an AI Studio Shoot (2 s at least).")
+        options = dict(project.get("style_options") or {})
+
+        # the plan: the phrases, the stills, the products, the voice notes and the business
+        pub.update(JobStatus.PLANNING, 10, "Planning your scenes…")
+        t0 = time.time()
+        frames, photos = self._director_inputs(job, work, 6, sceneshift.MAX_PRODUCTS)
+        try:
+            business = autopick.business_text(self.repo.business_profile(job.user_id))
+        except Exception as exc:  # the profile helps; it is not needed
+            log.warning("business_profile_failed", error=str(exc))
+            business = ""
+        phr = sceneshift.phrases(words, duration)
+        client = self.anthropic() if self.s.anthropic_api_key else None
+        shoot_plan, usage, origin = sceneshift.write_plan(
+            client,
+            self.s.anthropic_planner_model,
+            phr,
+            duration,
+            words,
+            frames,
+            [(p.label, p.thumb) for p in photos],
+            str(options.get("voiceNote") or ""),
+            business,
+        )
+        prompt = sceneshift.build_prompt(shoot_plan, words, duration, [p.label for p in photos])
+        timings["plan_sec"] = round(time.time() - t0, 2)
+        timings["plan_input_tokens"] = float(usage["input_tokens"])
+        timings["plan_output_tokens"] = float(usage["output_tokens"])
+        timings["shoot_worlds"] = float(len(shoot_plan.worlds))
+        report = {
+            "renderer": "sceneshift",
+            "planSource": origin,
+            "shoot": shoot_plan.model_dump(),
+            "prompt": prompt,
+            "phrases": [p.__dict__ for p in phr],
+            "elements": 0,
+            "errors": [],
+        }
+        plan = sceneshift.minimal_plan(self._style_tokens(project), duration, language)
+        version = self.repo.insert_plan(
+            job.project_id, plan, created_by="sceneshift", report=report
+        )
+        self.repo.audit(
+            job.user_id,
+            "plan",
+            "project",
+            job.project_id,
+            {"version": version, "renderer": "sceneshift", "planSource": origin, **usage},
+        )
+        log.info("shoot_planned", version=version, worlds=len(shoot_plan.worlds), source=origin)
+
+        # the shoot; a result already made for this take (a retry after a later step failed) is
+        # reused rather than paid for again
+        generated, made_from = sdir / "generated.mp4", sdir / "generated.src"
+        take_key = f"{src.stat().st_size}:{duration:.2f}"
+        tries = 0
+        reuse = (
+            generated.exists()
+            and generated.stat().st_size >= 1000
+            and made_from.exists()
+            and made_from.read_text(encoding="utf-8") == take_key
+        )
+        if not reuse:
+            pub.update(JobStatus.RENDERING_FINAL, 2, "Shooting your scenes with AI…", **timings)
+            t0 = time.time()
+            products = [
+                f
+                for p in photos
+                for f in sorted((work / "img").glob(f"{p.id}.*"))[:1]
+                if f.is_file()
+            ]
+            refs = sceneshift.prepare_refs(
+                self.s.ffmpeg_bin, src, duration, sdir / "refs", products
+            )
+            hf = Higgsfield(self.s.higgsfield_api_key, self.s.higgsfield_api_secret)
+            try:
+                video_url, face_url, voice_url, product_urls = sceneshift.upload_refs(hf, refs)
+            except (RuntimeError, OSError) as exc:
+                raise PipelineError(
+                    "Your video could not be sent to the AI studio. Please try again."
+                ) from exc
+            body = sceneshift.request_body(
+                prompt, duration, video_url, face_url, voice_url, product_urls
+            )
+
+            def tick(elapsed: float, status: str) -> None:
+                # most of a generation is waiting: the bar creeps to 80 % over about 15 minutes
+                pub.update(
+                    JobStatus.RENDERING_FINAL,
+                    int(5 + min(75.0, elapsed / 12)),
+                    "Shooting your scenes with AI…",
+                )
+
+            def check(video: Path) -> bool | None:
+                """One rerun at most on a clear identity mismatch (within the one-retry budget)."""
+                if client is None:
+                    return None
+                stills = [
+                    media.still(
+                        self.s.ffmpeg_bin, video, duration * f, sdir / f"check_{k}.jpg", 360
+                    )
+                    for k, f in enumerate((0.2, 0.5, 0.8))
+                ]
+                return sceneshift.same_person(
+                    client, self.s.anthropic_planner_model, refs.face, stills
+                )
+
+            try:
+                got, tries = sceneshift.shoot(
+                    hf, body, sdir / "take.mp4", check=check, on_tick=tick
+                )
+            except sceneshift.ShootError as exc:
+                raise PipelineError(str(exc)) from exc
+            got.replace(generated)
+            made_from.write_text(take_key, encoding="utf-8")
+            timings["shoot_sec"] = round(time.time() - t0, 2)
+        timings["shoot_tries"] = float(tries)
+        timings["shoot_cost_usd"] = round(sceneshift.cost_usd(duration) * tries, 2)
+
+        # the original voice back under the new picture
+        pub.update(JobStatus.RENDERING_FINAL, 85, "Putting your voice back…", **timings)
+        t0 = time.time()
+        got_sec = media.probe(self.s.ffprobe_bin, generated).duration_sec
+        note = sceneshift.length_note(got_sec, duration)
+        if note:
+            log.warning("shoot_length_off", note=note)
+        final = sdir / "final_1080.mp4"
+        try:
+            media.run(sceneshift.assemble_cmd(self.s.ffmpeg_bin, generated, src, final, duration))
+        except media.MediaError as exc:
+            raise PipelineError(f"The reel could not be put together: {str(exc)[:300]}") from exc
+        timings["assemble_sec"] = round(time.time() - t0, 2)
+        self._publish_drawn(job, pub, final, sdir, duration, timings, "sceneshift")
 
     def _all_presets(self) -> list[dict[str, Any]]:
         """Every house style (packages/schema/presets), for the editor to choose from."""

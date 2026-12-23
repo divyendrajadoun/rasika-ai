@@ -6,6 +6,7 @@ import { requireUser } from "@/lib/auth";
 import { ACTIVE_STATUSES, listProjects } from "@/lib/projects";
 import { fmtDuration } from "@/components/dashboard/project-card";
 import { T } from "@/components/simple/lang";
+import { ShootCard } from "@/components/simple/shoot-card";
 import { simpleProfile } from "./profile";
 
 export const metadata: Metadata = { title: "Your reels", robots: { index: false } };
@@ -69,7 +70,8 @@ export default async function SimpleHome() {
           <T en="Start" hi="शुरू करें" /> →
         </u>
       </Link>
-      <Link href="/simple/topic" className="sm-alt-card mt-4">
+      <ShootCard className="mt-4" />
+      <Link href="/simple/topic" className="sm-alt-card mt-3">
         <span>
           <b>
             <T en="No video?" hi="वीडियो नहीं है?" />

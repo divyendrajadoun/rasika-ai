@@ -55,6 +55,9 @@ export const WizardSubmission = z.object({
   /** reference matching: the uploaded reference reel */
   referenceAssetId: z.string().uuid().optional(),
   fidelity: z.enum(["pace", "camera", "look"]).default("camera"),
+  /** AI Studio Shoot (/simple/shoot): the take reshot by AI in new places, at SHOOT_CREDITS, up to
+   *  SHOOT_MAX_SECONDS; the edit options below are then ignored (the take stays whole) */
+  shoot: z.boolean().default(false),
   durationSec: z.number().positive().max(180),
   photos: z.array(WizardPhoto).max(20).default([]),
   /** schema presets, and the ones the engine adds beside them (config/presets.ts isPresetId) */
@@ -100,6 +103,7 @@ export const ClipsSubmission = WizardSubmission.omit({
   sourceAssetId: true,
   referenceAssetId: true,
   fidelity: true,
+  shoot: true,
   durationSec: true,
 }).extend({
   /** the clips in the order the user left them (the worker reorders by what is said) */

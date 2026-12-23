@@ -36,11 +36,14 @@ export function StepUpload({
   onFile,
   kind = "source_video",
   projectId,
+  tooLong,
 }: {
   onFile?: (file:File|null)=>void;
   value: UploadResult | null;
   maxSeconds: number;
   planName: string;
+  /** the message for a clip over maxSeconds (default: what the plan allows) */
+  tooLong?: (seconds: number) => string;
   onChange: (v: UploadResult | null) => void;
   /** the reel itself, or the reference reel the edit should match */
   kind?: "source_video" | "reference_video";
@@ -73,7 +76,8 @@ export function StepUpload({
         const thumbUrl = probe.thumbnail ? URL.createObjectURL(probe.thumbnail) : null;
         if (probe.durationSec && probe.durationSec > maxSeconds) {
           setError(
-            `This clip is ${Math.round(probe.durationSec)} s. Your ${planName} plan allows up to ${maxSeconds} s.`,
+            tooLong?.(probe.durationSec) ??
+              `This clip is ${Math.round(probe.durationSec)} s. Your ${planName} plan allows up to ${maxSeconds} s.`,
           );
         }
         const { session, remaining, complete } = await openSession(
@@ -132,7 +136,7 @@ export function StepUpload({
         setPhase("error");
       }
     },
-    [maxSeconds, onFile, onChange, planName, value?.projectId, projectId, kind, isRef],
+    [maxSeconds, onFile, onChange, planName, value?.projectId, projectId, kind, isRef, tooLong],
   );
 
   const pick = (file: File | undefined) => {

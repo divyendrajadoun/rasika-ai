@@ -1,5 +1,13 @@
 import { describe, expect, it } from "vitest";
-import { creditsForDuration, formatPrice, packs, plans } from "./pricing";
+import {
+  SHOOT_CREDITS,
+  SHOOT_MAX_SECONDS,
+  creditsForDuration,
+  formatPrice,
+  packs,
+  plans,
+  shootLengthError,
+} from "./pricing";
 import { presetCards } from "./presets";
 import { brand } from "./brand";
 import * as landing from "@/content/landing";
@@ -26,6 +34,16 @@ describe("pricing config", () => {
   it("formats rupees", () => {
     expect(formatPrice(2999)).toBe("₹2,999");
     expect(formatPrice(8000)).toBe("₹8,000");
+  });
+
+  it("prices an AI Studio Shoot at a flat 2 credits for clips up to 45 s", () => {
+    expect(SHOOT_CREDITS).toBe(2);
+    expect(SHOOT_MAX_SECONDS).toBe(45);
+    expect(shootLengthError(30)).toBeNull();
+    expect(shootLengthError(45.4)).toBeNull();
+    expect(shootLengthError(46)).toMatch(/up to 45 s/);
+    expect(shootLengthError(1)).toMatch(/too short/);
+    expect(shootLengthError(null)).toMatch(/length/);
   });
 });
 

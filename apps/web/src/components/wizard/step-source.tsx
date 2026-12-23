@@ -9,6 +9,7 @@ import {
   Sparkles,
   UserRound,
 } from "lucide-react";
+import Link from "next/link";
 import { cn } from "@/lib/utils";
 
 /**
@@ -217,6 +218,17 @@ export function SourceSwitch({
                 </button>
               );
             })}
+            {row.ids.includes("take") && (
+              // AI Studio Shoot lives in Simple mode's screens (its own upload, products and voice notes)
+              <Link
+                href="/simple/shoot"
+                title="Your phone video reshot by AI in new places, studio light and camera angles; your voice stays."
+                className="bg-surface hover:bg-raised inline-flex h-10 items-center gap-2 rounded-full px-4 text-[14px] transition-colors"
+              >
+                <Clapperboard className="size-4" aria-hidden />
+                AI Studio Shoot
+              </Link>
+            )}
           </div>
         ))}
       </div>
