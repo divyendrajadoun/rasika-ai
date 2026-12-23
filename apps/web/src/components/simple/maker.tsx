@@ -1,25 +1,36 @@
 "use client";
 
-import { ArrowLeft, ArrowRight, ChevronRight, ImagePlus, Loader2, Sparkles, X } from "lucide-react";
+import {
+  ArrowLeft,
+  ArrowRight,
+  ChevronRight,
+  ImagePlus,
+  Loader2,
+  Minus,
+  Plus,
+  X,
+} from "lucide-react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
-import { useMemo, useRef, useState, useTransition } from "react";
+import { useRef, useState, useTransition } from "react";
 import { createEdit } from "@/app/dashboard/actions";
 import { attachLogo, logoUploadUrl, saveSimpleProfile } from "@/app/simple/profile";
 import { StepUpload, type UploadResult } from "@/components/wizard/step-upload";
-import { FAMILY_LABEL, allPresetCards, demoSrc, presetCards } from "@/config/presets";
+import { allPresetCards } from "@/config/presets";
 import { chipsFor, type BusinessType } from "@/config/simple";
 import { readImageSize } from "@/lib/media/probe-client";
 import { safeAction } from "@/lib/safe-action";
 import { uploadSmall } from "@/lib/upload/multipart-client";
 import { ACCEPTED_IMAGE } from "@/lib/upload/plan";
-import { creditCost } from "@/lib/wizard-schema";
+import { MAX_AI_VIDEOS, animatedCost, creditCost } from "@/lib/wizard-schema";
 import { T, useT } from "./lang";
+import { StyleCarousel } from "./style-carousel";
+import { VoiceNotes, type VoiceNote } from "./voice-notes";
 
 /** Photos in Simple mode: "up to 6", each with an optional word to show it on. */
 const MAX_PHOTOS = 6;
-/** "Draw pictures for me": the worker draws this many key-moment pictures (imagegen.py). */
-const DRAWN_PICTURES = 3;
+/** "AI pictures": the worker draws this many key-moment pictures at most (imagegen.py). */
+const MAX_AI_PICTURES = 20;
 
 interface Photo {
   assetId: string;
@@ -57,7 +68,10 @@ export function Maker({
   const [logoUrl, setLogoUrl] = useState(profile.logoUrl);
   const [logoBusy, setLogoBusy] = useState(false);
   const [useLogo, setUseLogo] = useState(Boolean(profile.logoUrl));
-  const [draw, setDraw] = useState(false);
+  const [aiPictures, setAiPictures] = useState(0);
+  const [aiVideos, setAiVideos] = useState(0);
+  const [voiceNotes, setVoiceNotes] = useState<VoiceNote[]>([]);
+  const [voiceBusy, setVoiceBusy] = useState(false);
   const chips = chipsFor(profile.type);
   const known = (id?: string) => Boolean(id && allPresetCards.some((c) => c.tokens.id === id));
   const [style, setStyle] = useState<string>(known(initialStyle) ? initialStyle! : "auto");
@@ -67,26 +81,26 @@ export function Maker({
   const [error, setError] = useState<string | null>(null);
   const [pending, start] = useTransition();
 
+  // AI pictures and the first few of them turned into AI videos (one credit each)
+  const aiOptions =
+    aiImagesEnabled && aiPictures > 0
+      ? {
+          aiImages: true,
+          aiImageCount: aiPictures,
+          aiImageStyle: "",
+          aiImageAnimate: false,
+          aiVideoCount: Math.min(aiVideos, aiPictures),
+        }
+      : {};
   const duration = upload?.durationSec ?? null;
   const tooLong = duration !== null && duration > maxSeconds;
-  const cost = duration ? creditCost(Math.max(1, duration)) : 1;
+  const videoCost = animatedCost([], aiOptions);
+  const cost = (duration ? creditCost(Math.max(1, duration)) : 1) + videoCost;
   const short = !unlimited && credits < cost;
   const projectId = upload?.projectId ?? null;
-
-  // "More styles": every style with a demo, grouped by how it moves
-  const groups = useMemo(() => {
-    const by = new Map<string, Array<{ id: string; name: string }>>();
-    for (const c of presetCards) {
-      const g = FAMILY_LABEL[c.tokens.motion.family] ?? "Other";
-      by.set(g, [...(by.get(g) ?? []), { id: c.tokens.id, name: c.tokens.name }]);
-    }
-    return [...by.entries()];
-  }, []);
-  const styleName = (id: string) =>
-    id === "auto"
-      ? t("Let Rasika choose", "Rasika चुने")
-      : (allPresetCards.find((c) => c.tokens.id === id)?.tokens.name ?? id);
-  const shown = chips.includes(style) || style === "auto" ? chips : [style, ...chips.slice(0, 2)];
+  const costText = unlimited
+    ? t("included", "शामिल")
+    : t(`${cost} credit${cost === 1 ? "" : "s"}`, `${cost} क्रेडिट`);
 
   const addPhotos = async (files: FileList | null) => {
     if (!files || !projectId) return;
@@ -194,14 +208,7 @@ export function Maker({
           animated: false,
           animatedCount: 2,
           animatedLook: "",
-          ...(aiImagesEnabled && draw
-            ? {
-                aiImages: true,
-                aiImageCount: DRAWN_PICTURES,
-                aiImageStyle: "",
-                aiImageAnimate: false,
-              }
-            : {}),
+          ...aiOptions,
           // pauses, fillers and retakes always come out in Simple mode
           cleanCut: true,
           hookFirst: false,
@@ -253,6 +260,20 @@ export function Maker({
               onChange={(u) => setUpload(u)}
             />
           </div>
+          {!upload && (
+            <Link href="/simple/topic" className="sm-alt-card mt-6">
+              <span>
+                <b>
+                  <T en="No video?" hi="वीडियो नहीं है?" />
+                </b>{" "}
+                <T
+                  en="Type a topic and a cartoon host explains it."
+                  hi="एक विषय लिखें, कार्टून होस्ट उसे समझाएगा।"
+                />
+              </span>
+              <ChevronRight className="size-5 flex-none" aria-hidden />
+            </Link>
+          )}
         </>
       )}
 
@@ -372,25 +393,61 @@ export function Maker({
               )}
             </div>
             {aiImagesEnabled && (
-              <div className="sm-row">
-                <div>
-                  <p className="sm-row-title">
-                    <T en="Draw pictures for me" hi="मेरे लिए तस्वीरें बनाएँ" />
-                  </p>
-                  <p className="sm-row-sub">
-                    <T
-                      en={`AI draws ${DRAWN_PICTURES} pictures for your key moments.`}
-                      hi={`AI आपकी ख़ास बातों के लिए ${DRAWN_PICTURES} तस्वीरें बनाएगा।`}
-                    />
-                  </p>
+              <>
+                <div className="sm-row">
+                  <div>
+                    <p className="sm-row-title">
+                      <T en="AI pictures" hi="AI तस्वीरें" />
+                    </p>
+                    <p className="sm-row-sub">
+                      <T
+                        en="AI draws pictures for your key moments. Free."
+                        hi="AI आपकी ख़ास बातों के लिए तस्वीरें बनाएगा। मुफ़्त।"
+                      />
+                    </p>
+                  </div>
+                  <Stepper
+                    value={aiPictures}
+                    max={MAX_AI_PICTURES}
+                    label={t("AI pictures", "AI तस्वीरें")}
+                    onChange={(n) => {
+                      setAiPictures(n);
+                      setAiVideos((v) => Math.min(v, n));
+                    }}
+                  />
                 </div>
-                <button
-                  type="button"
-                  role="switch"
-                  aria-checked={draw}
-                  aria-label={t("Draw pictures for me", "मेरे लिए तस्वीरें बनाएँ")}
-                  className="sm-switch"
-                  onClick={() => setDraw((v) => !v)}
+                <div className="sm-row">
+                  <div>
+                    <p className="sm-row-title">
+                      <T en="Turn into AI videos" hi="AI वीडियो में बदलें" />
+                    </p>
+                    <p className="sm-row-sub">
+                      {aiPictures === 0 ? (
+                        <T en="Add AI pictures first." hi="पहले AI तस्वीरें जोड़ें।" />
+                      ) : (
+                        <T
+                          en="The first pictures move like a short clip. 1 credit each."
+                          hi="पहली तस्वीरें छोटे क्लिप की तरह चलेंगी। हर एक का 1 क्रेडिट।"
+                        />
+                      )}
+                    </p>
+                  </div>
+                  <Stepper
+                    value={aiVideos}
+                    max={Math.min(MAX_AI_VIDEOS, aiPictures)}
+                    label={t("AI videos", "AI वीडियो")}
+                    onChange={setAiVideos}
+                  />
+                </div>
+              </>
+            )}
+            {projectId && (
+              <div className="sm-row" style={{ display: "block" }}>
+                <VoiceNotes
+                  projectId={projectId}
+                  notes={voiceNotes}
+                  onNotes={setVoiceNotes}
+                  onBusy={setVoiceBusy}
                 />
               </div>
             )}
@@ -402,64 +459,14 @@ export function Maker({
         <>
           {head("Pick a style", "स्टाइल चुनें")}
           {!copyRef && (
-            <>
-              <div className="sm-chips mt-5" role="group" aria-label={t("Styles", "स्टाइल")}>
-                {["auto", ...shown].map((id) => (
-                  <button
-                    key={id}
-                    type="button"
-                    className="sm-chip"
-                    aria-pressed={style === id}
-                    onClick={() => setStyle(id)}
-                  >
-                    <span className="sm-chip-pic">
-                      {id === "auto" ? (
-                        <span className="sm-auto">
-                          <Sparkles className="size-7" aria-hidden />
-                        </span>
-                      ) : (
-                        // eslint-disable-next-line @next/next/no-img-element -- static demo still
-                        <img src={demoSrc(id, "jpg")} alt="" loading="lazy" />
-                      )}
-                    </span>
-                    <span className="sm-chip-name">{styleName(id)}</span>
-                  </button>
-                ))}
-              </div>
-              <label className="sm-label mt-3" htmlFor="sm-more">
-                <T en="More styles" hi="और स्टाइल" />
-              </label>
-              <select
-                id="sm-more"
-                className="sm-select"
-                value={["auto", ...shown].includes(style) ? "" : style}
-                onChange={(e) => e.target.value && setStyle(e.target.value)}
-              >
-                <option value="">{t("Choose from all styles…", "सभी स्टाइल में से चुनें…")}</option>
-                {groups.map(([group, list]) => (
-                  <optgroup key={group} label={group}>
-                    {list.map((s) => (
-                      <option key={s.id} value={s.id}>
-                        {s.name}
-                      </option>
-                    ))}
-                  </optgroup>
-                ))}
-              </select>
-              {style !== "auto" && (
-                <video
-                  key={style}
-                  className="mx-auto mt-4 aspect-[9/16] w-40 rounded-2xl bg-black object-cover"
-                  src={demoSrc(style, "mp4")}
-                  poster={demoSrc(style, "jpg")}
-                  muted
-                  loop
-                  autoPlay
-                  playsInline
-                  aria-label={t(`Preview of ${styleName(style)}`, `${styleName(style)} का नमूना`)}
-                />
-              )}
-            </>
+            <div className="mt-4">
+              <StyleCarousel
+                type={profile.type}
+                value={style}
+                onChange={setStyle}
+                projectId={projectId}
+              />
+            </div>
           )}
           <div className="sm-rows">
             <div className="sm-row">
@@ -527,10 +534,15 @@ export function Maker({
                     ? ` · ${photos.length} ${t(photos.length === 1 ? "photo" : "photos", "फ़ोटो")}`
                     : ""}
                   {useLogo && logoUrl ? `, ${t("logo", "लोगो")}` : ""}
+                  {aiPictures && aiImagesEnabled
+                    ? `, ${t(`${aiPictures} AI pictures`, `${aiPictures} AI तस्वीरें`)}`
+                    : ""}
+                  {videoCost ? `, ${t(`${videoCost} AI videos`, `${videoCost} AI वीडियो`)}` : ""}
+                  {voiceNotes.length
+                    ? `, ${t(`${voiceNotes.length} voice notes`, `${voiceNotes.length} वॉइस नोट`)}`
+                    : ""}
                   {" · "}
-                  {unlimited
-                    ? t("included", "शामिल")
-                    : t(`${cost} credit${cost === 1 ? "" : "s"}`, `${cost} क्रेडिट`)}
+                  {costText}
                 </p>
               </div>
               <ChevronRight className="size-5" aria-hidden />
@@ -567,10 +579,10 @@ export function Maker({
             <button
               type="button"
               className="sm-btn sm-btn-block"
-              disabled={busyPhotos > 0 || logoBusy}
+              disabled={busyPhotos > 0 || logoBusy || voiceBusy}
               onClick={() => setStep(2)}
             >
-              {photos.length || useLogo || draw ? (
+              {photos.length || useLogo || aiPictures || voiceNotes.length ? (
                 <T en="Continue" hi="आगे बढ़ें" />
               ) : (
                 <T en="Skip" hi="छोड़ें" />
@@ -593,7 +605,10 @@ export function Maker({
                 label={
                   copyRef && !reference?.complete
                     ? t("Upload the reel to copy first", "पहले कॉपी वाली रील अपलोड करें")
-                    : t("Slide to make my reel", "रील बनाने के लिए स्लाइड करें")
+                    : t(
+                        `Slide to make my reel · ${costText}`,
+                        `रील बनाने के लिए स्लाइड करें · ${costText}`,
+                      )
                 }
                 busyLabel={t("Starting…", "शुरू हो रहा है…")}
                 onDone={make}
@@ -601,6 +616,69 @@ export function Maker({
             ))}
         </div>
       </div>
+    </div>
+  );
+}
+
+/** − count + : thumb-sized, and a spin button for screen readers (arrow keys, Home, End). */
+function Stepper({
+  value,
+  max,
+  label,
+  onChange,
+}: {
+  value: number;
+  max: number;
+  label: string;
+  onChange: (n: number) => void;
+}) {
+  const t = useT();
+  const set = (n: number) => onChange(Math.max(0, Math.min(max, n)));
+  return (
+    <div
+      className="sm-stepper"
+      role="spinbutton"
+      tabIndex={0}
+      aria-label={label}
+      aria-valuenow={value}
+      aria-valuemin={0}
+      aria-valuemax={max}
+      aria-disabled={max === 0 || undefined}
+      onKeyDown={(e) => {
+        const to =
+          e.key === "ArrowUp" || e.key === "ArrowRight"
+            ? value + 1
+            : e.key === "ArrowDown" || e.key === "ArrowLeft"
+              ? value - 1
+              : e.key === "Home"
+                ? 0
+                : e.key === "End"
+                  ? max
+                  : null;
+        if (to === null) return;
+        e.preventDefault();
+        set(to);
+      }}
+    >
+      <button
+        type="button"
+        tabIndex={-1}
+        aria-label={t(`Fewer ${label}`, `${label} कम करें`)}
+        disabled={value <= 0}
+        onClick={() => set(value - 1)}
+      >
+        <Minus className="size-4" aria-hidden />
+      </button>
+      <output aria-hidden>{value}</output>
+      <button
+        type="button"
+        tabIndex={-1}
+        aria-label={t(`More ${label}`, `${label} बढ़ाएँ`)}
+        disabled={value >= max}
+        onClick={() => set(value + 1)}
+      >
+        <Plus className="size-4" aria-hidden />
+      </button>
     </div>
   );
 }
