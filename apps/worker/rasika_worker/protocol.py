@@ -39,6 +39,14 @@ class JobType(StrEnum):
     # the finished reel in another shape or for another platform (1:1, 4:5, 16:9)
     EXPORT = "export"
     CLEANUP = "cleanup"
+    # a 5 s try-on of a house style over the start of a draft's video (stylepreview.py): its job id
+    # is not in the jobs table and it reports to a Redis key, never to jobs or projects
+    STYLE_PREVIEW = "style_preview"
+
+
+#: job types the web enqueues without a jobs row: the worker runs them without the DB checks and
+#: their progress is never written to Postgres
+UNTRACKED_JOBS: Final[frozenset[JobType]] = frozenset({JobType.STYLE_PREVIEW})
 
 
 class JobStatus(StrEnum):

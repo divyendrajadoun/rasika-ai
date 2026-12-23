@@ -317,6 +317,85 @@ def still(ffmpeg: str, src: Path, t: float, dest: Path, width: int = 540) -> Pat
     return dest
 
 
+def thumb(ffmpeg: str, src: Path, dest: Path, width: int = 256) -> Path:
+    """A small JPEG of a photo (the director looks at the user's photos at this size)."""
+    run(
+        [
+            ffmpeg,
+            "-v",
+            "error",
+            "-y",
+            "-i",
+            str(src),
+            "-frames:v",
+            "1",
+            "-vf",
+            f"scale='min({width},iw)':-2",
+            "-q:v",
+            "5",
+            str(dest),
+        ],
+        timeout=60,
+    )
+    return dest
+
+
+def to_audio16k(ffmpeg: str, src: Path, dest: Path, max_sec: float = 150.0) -> Path:
+    """Any recording (webm, mp4, mp3, wav) as mono 16 kHz wav for ASR, cut at max_sec."""
+    run(
+        [
+            ffmpeg,
+            "-v",
+            "error",
+            "-y",
+            "-i",
+            str(src),
+            "-vn",
+            "-t",
+            f"{max_sec:.1f}",
+            "-ac",
+            "1",
+            "-ar",
+            "16000",
+            str(dest),
+        ],
+        timeout=120,
+    )
+    return dest
+
+
+def head_clip(ffmpeg: str, src: Path | str, dest: Path, seconds: float) -> Path:
+    """The first `seconds` of a video, re-encoded (frame-exact, keeps the sound). `src` may be a
+    URL (a presigned GET): ffmpeg then reads only what it needs."""
+    run(
+        [
+            ffmpeg,
+            "-v",
+            "error",
+            "-y",
+            "-i",
+            str(src),
+            "-t",
+            f"{seconds:.3f}",
+            "-c:v",
+            "libx264",
+            "-preset",
+            "veryfast",
+            "-crf",
+            "20",
+            "-pix_fmt",
+            "yuv420p",
+            "-c:a",
+            "aac",
+            "-b:a",
+            "160k",
+            str(dest),
+        ],
+        timeout=300,
+    )
+    return dest
+
+
 def concat(ffmpeg: str, parts: list[Path], dest: Path) -> None:
     lst = dest.with_suffix(".txt")
     lst.write_text("".join(f"file '{p.resolve().as_posix()}'\n" for p in parts), encoding="utf-8")

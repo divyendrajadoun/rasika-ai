@@ -122,6 +122,7 @@ class Pipeline:
             JobType.REVISE: self.revise,
             JobType.EXPORT: self.export,
             JobType.CLEANUP: self.cleanup,
+            JobType.STYLE_PREVIEW: self.style_preview,
         }
 
     # ── helpers ──
@@ -1603,9 +1604,9 @@ class Pipeline:
                 log.warning("transcript_fix_failed", error=str(exc))
 
         self._remember_transcript(job, version, words)
-        opts = dict(project.get("style_options") or {})
+        opts = self._voice_notes(job, dict(project.get("style_options") or {}))
         if opts.get("autoEdit") and not opts.get("autoPicked") and words:
-            opts = self._auto_pick(job, pub, project, words, timings)
+            opts = self._auto_pick(job, pub, {**project, "style_options": opts}, words, timings)
         if (
             (opts.get("cleanCut") or opts.get("hookFirst"))
             and words
@@ -1628,6 +1629,48 @@ class Pipeline:
                 f"Transcript ready: {len(words)} words ({result.language}).",
                 **timings,
             )
+
+    def _voice_notes(self, job: JobMessage, opts: dict[str, Any]) -> dict[str, Any]:
+        """The creator's voice notes (voicenote.py) heard once each, any language, the text kept
+        in the asset's meta; the options come back with `voiceNote` set to them joined, saved on
+        the project when it changed. A note that cannot be heard is skipped: never blocks the edit."""
+        from rasika_worker import voicenote
+
+        try:
+            notes = self.repo.assets(job.project_id, voicenote.KIND)
+        except Exception as exc:
+            log.warning("voice_notes_unavailable", error=str(exc))
+            return opts
+        if not notes:
+            return opts
+        folder = self.work(job.project_id) / "voice_notes"
+        heard: list[tuple[str, str]] = []
+        for a in notes:
+            got = voicenote.cached(a)
+            if got is None:
+                try:
+                    folder.mkdir(exist_ok=True)
+                    src = folder / f"{a['id']}{Path(str(a['storage_key'])).suffix.lower()}"
+                    if not src.exists():
+                        self.storage.download(str(a["storage_key"]), src)
+                    wav = media.to_audio16k(
+                        self.s.ffmpeg_bin, src, folder / f"{a['id']}_16k.wav", voicenote.MAX_SEC
+                    )
+                    res = self.transcriber().transcribe(wav, "auto")
+                    got = (res.language, res.text)
+                    self.repo.merge_asset_meta(
+                        str(a["id"]), {"transcript": res.text, "language": res.language}
+                    )
+                except Exception as exc:
+                    log.warning("voice_note_failed", asset=str(a["id"]), error=str(exc)[:300])
+                    continue
+            heard.append(got)
+        text = voicenote.join(heard)
+        if text and text != opts.get("voiceNote"):
+            opts = {**opts, "voiceNote": text}
+            self.repo.update_project(job.project_id, style_options=opts)
+            log.info("voice_notes_heard", notes=len(heard), chars=len(text))
+        return opts
 
     def _ai_images(
         self,
@@ -1687,11 +1730,18 @@ class Pipeline:
             done = list(pool.map(draw, range(len(moments))))
         prefix = project_prefix(job.user_id, job.project_id)
         made = 0
+        # the first aiVideoCount AI images also become AI videos (or all, with aiImageAnimate)
+        moving = imagegen.animate_flags(
+            sum(1 for _, p, _ in done if p),
+            opts,
+            sum(1 for a in have if (a.get("meta") or {}).get("animate") == "ai"),
+        )
         for i, path, err in done:
             if not path:
                 log.warning("ai_image_failed", error=err)
                 continue
             m = moments[i]
+            moves = moving[made]
             self.upload_asset(
                 job,
                 "image",
@@ -1704,7 +1754,7 @@ class Pipeline:
                     "source": "ai",
                     "auto": True,
                     "prompt": m["prompt"],
-                    **({"animate": "ai"} if opts.get("aiImageAnimate") else {}),
+                    **({"animate": "ai"} if moves else {}),
                 },
                 replace=False,
             )
@@ -2440,6 +2490,7 @@ class Pipeline:
         project = self.repo.project(job.project_id)
         if not project:
             raise PipelineError("Project not found.")
+        project["style_options"] = self._voice_notes(job, dict(project.get("style_options") or {}))
         tr = self.repo.latest_transcript(job.project_id)
         if not tr or not tr["words"]:
             raise PipelineError("No transcript to plan from.")
@@ -2634,24 +2685,22 @@ class Pipeline:
         words: list[dict[str, Any]],
         timings: dict[str, float],
     ) -> dict[str, Any]:
-        """ "Let the AI choose": the editor reads the take and picks the style and the skills
-        (autopick.py); they are saved on the project as the user's own picks would be. If the call
-        fails, the edit goes ahead as the user set it up and the audit says why."""
+        """ "Let the AI choose": the director watches the take and picks the style and the skills
+        and writes its notes (autopick.py); they are saved on the project as the user's own picks
+        would be. If the call fails, the edit goes ahead as the user set it up and the audit says
+        why."""
         from rasika_worker import autopick
 
         opts = dict(project.get("style_options") or {})
         pub.update(JobStatus.PLANNING, 0, "Choosing the best styles for your video…", **timings)
         t0 = time.time()
-        frame: Path | None = None
-        keyframes = self.repo.assets(job.project_id, "keyframe")
-        if keyframes:
-            frame = self.work(job.project_id) / "autopick_frame.jpg"
-            if not frame.exists():
-                try:
-                    self.storage.download(keyframes[len(keyframes) // 2]["storage_key"], frame)
-                except Exception as exc:  # a frame helps; it is not needed
-                    log.warning("autopick_frame_failed", error=str(exc))
-                    frame = None
+        work = self.work(job.project_id)
+        frames, photos = self._director_inputs(job, work)
+        try:
+            business = self.repo.business_profile(job.user_id)
+        except Exception as exc:  # the profile helps; it is not needed
+            log.warning("business_profile_failed", error=str(exc))
+            business = None
         duration = float(
             project.get("duration_sec") or (words[-1].get("end") or words[-1]["t"]) + 1.0
         )
@@ -2663,9 +2712,12 @@ class Pipeline:
                 duration,
                 self._all_presets(),
                 str(project.get("title") or ""),
-                frame,
+                frames,
                 broll_ok=bool(self.s.pexels_api_key),
                 wishes=str(project.get("style_text") or ""),
+                photos=photos,
+                business=business,
+                voice_note=str(opts.get("voiceNote") or ""),
             )
         except Exception as exc:
             log.warning("autopick_failed", error=str(exc))
@@ -2684,8 +2736,61 @@ class Pipeline:
         self.repo.audit(
             job.user_id, "auto_pick", "project", job.project_id, {"picked": picked, **usage}
         )
-        log.info("auto_picked", **{k: v for k, v in picked.items() if k != "why"})
+        log.info(
+            "auto_picked", **{k: v for k, v in picked.items() if k not in ("why", "directorNotes")}
+        )
         return opts
+
+    def _director_inputs(
+        self, job: JobMessage, work: Path, n_frames: int = 6, n_photos: int = 8
+    ) -> tuple[list[Path], list[Any]]:
+        """What the director looks at: up to n_frames keyframes spread across the take (probe saves
+        six) and the user's photos (not the logo) with a small thumbnail each. Each one helps; none
+        is needed, so one that will not download is left out."""
+        from rasika_worker import autopick
+
+        frames: list[Path] = []
+        kf_dir = work / "keyframes"
+        rows = sorted(
+            self.repo.assets(job.project_id, "keyframe"),
+            key=lambda a: int((a.get("meta") or {}).get("order", 0)),
+        )
+        for a in autopick.spread(rows, n_frames):
+            dest = kf_dir / Path(str(a["storage_key"])).name
+            try:
+                if not dest.exists():
+                    kf_dir.mkdir(parents=True, exist_ok=True)
+                    self.storage.download(str(a["storage_key"]), dest)
+                frames.append(dest)
+            except Exception as exc:
+                log.warning("autopick_frame_failed", error=str(exc))
+        photos: list[autopick.Photo] = []
+        img_dir, thumbs = work / "img", work / "autopick_thumbs"
+        rows = sorted(
+            (
+                a
+                for a in self.repo.assets(job.project_id, "image")
+                if (a.get("meta") or {}).get("role") != "logo"
+            ),
+            key=lambda a: int((a.get("meta") or {}).get("order", 0)),
+        )
+        for a in rows[:n_photos]:
+            meta = a.get("meta") or {}
+            photo = autopick.Photo(
+                str(a["id"]), str(meta.get("label") or ""), str(meta.get("sayWhen") or "")
+            )
+            # the same file plan() uses, so the photo is downloaded once
+            dest = img_dir / f"{a['id']}{Path(str(a['storage_key'])).suffix.lower() or '.jpg'}"
+            try:
+                if not dest.exists():
+                    img_dir.mkdir(parents=True, exist_ok=True)
+                    self.storage.download(str(a["storage_key"]), dest)
+                thumbs.mkdir(parents=True, exist_ok=True)
+                photo.thumb = media.thumb(self.s.ffmpeg_bin, dest, thumbs / f"{a['id']}.jpg")
+            except Exception as exc:  # the label is still worth showing
+                log.warning("autopick_thumb_failed", asset=str(a["id"]), error=str(exc)[:200])
+            photos.append(photo)
+        return frames, photos
 
     def _motion_cutins(
         self,
@@ -2705,9 +2810,10 @@ class Pipeline:
         pass the checks, the edit goes ahead without them."""
         import shlex
         import shutil
+        import threading
+        from concurrent.futures import ThreadPoolExecutor, as_completed
 
         from rasika_worker import autopick, hyper, motion
-        from rasika_worker import brief as film_brief
 
         client = self.anthropic()
         t0 = time.time()
@@ -2726,64 +2832,100 @@ class Pipeline:
         try:
             pub.update(JobStatus.PLANNING, 75, "Placing the motion graphics…", **timings)
             asked, u = autopick.cutins(
-                client, self.s.anthropic_planner_model, words, duration, kinds
+                client,
+                self.s.anthropic_planner_model,
+                words,
+                duration,
+                kinds,
+                str(picked.get("directorNotes") or ""),
             )
             add(u)
             cuts = autopick.place(asked, kinds, duration, busy)
             prefix = project_prefix(job.user_id, job.project_id)
             els: list[dict[str, Any]] = []
             dropped: list[dict[str, Any]] = []
-            for i, cut in enumerate(cuts):
-                name = str(film_brief.KINDS[cut["kind"]]["title"]).lower()
-                pub.update(
-                    JobStatus.PLANNING,
-                    78 + int(10 * i / max(1, len(cuts))),
-                    f"Drawing the {name}…",
-                    **timings,
-                )
+            lock, engine_slot = threading.Lock(), threading.Semaphore(1)
+
+            def add_locked(u: dict[str, int]) -> None:
+                with lock:
+                    add(u)
+
+            def draw(i: int, cut: dict[str, Any]) -> tuple[dict[str, Any], float, str]:
+                """One cut-in drawn to c{i}.mp4: (spec, length, "") or ({}, 0, why it failed).
+                Quick templates draw side by side; the engines' cartoons take turns (each
+                already renders with several browsers)."""
                 folder = work / "motion_cutins" / f"c{i + 1}"
                 clip = work / "motion_cutins" / f"c{i + 1}.mp4"
                 try:
                     if cut["kind"] in autopick.ENGINE_CUTINS:
-                        spec = {"scene": cut["line"]}
-                        length = self._engine_cutin(cut, words, folder, clip, add)
-                    else:
-                        spec, u = motion.spec_from_line(
-                            client, self.s.anthropic_fast_model, cut["kind"], cut["line"]
-                        )
-                        add(u)
-                        proj = folder / "project"
-                        length = motion.build_project(
-                            cut["kind"],
-                            spec,
-                            proj,
-                            self.s.hyperframes_gsap,
-                            self.s.motion_three_dir,
-                        )
-                        hyper.render(
-                            proj,
-                            clip,
-                            shlex.split(self.s.hyperframes_cli),
-                            browser=self.s.hyperframes_browser,
-                        )
+                        with engine_slot:
+                            length = self._engine_cutin(cut, words, folder, clip, add_locked)
+                        return {"scene": cut["line"]}, length, ""
+                    spec, u = motion.spec_from_line(
+                        client, self.s.anthropic_fast_model, cut["kind"], cut["line"]
+                    )
+                    add_locked(u)
+                    proj = folder / "project"
+                    length = motion.build_project(
+                        cut["kind"], spec, proj, self.s.hyperframes_gsap, self.s.motion_three_dir
+                    )
+                    hyper.render(
+                        proj,
+                        clip,
+                        shlex.split(self.s.hyperframes_cli),
+                        browser=self.s.hyperframes_browser,
+                    )
+                    return spec, length, ""
                 except (
                     RuntimeError,
                     subprocess.TimeoutExpired,
                     subprocess.CalledProcessError,
                     motion.SpecError,
                 ) as exc:
-                    dropped.append({"kind": cut["kind"], "why": str(exc)[:200]})
-                    continue
+                    return {}, 0.0, str(exc)[:200]
                 finally:
                     shutil.rmtree(folder, ignore_errors=True)
+
+            drawn: dict[int, tuple[dict[str, Any], float, str]] = {}
+            if cuts:
+                pub.update(
+                    JobStatus.PLANNING,
+                    78,
+                    f"Drawing {len(cuts)} motion graphic{'s' if len(cuts) != 1 else ''}…",
+                    **timings,
+                )
+                width = max(1, min(self.s.motion_cutin_parallel, len(cuts)))
+                with ThreadPoolExecutor(max_workers=width) as pool:
+                    futures = {pool.submit(draw, i, c): i for i, c in enumerate(cuts)}
+                    for n, fut in enumerate(as_completed(futures)):
+                        drawn[futures[fut]] = fut.result()
+                        pub.update(
+                            JobStatus.PLANNING,
+                            78 + int(10 * (n + 1) / len(cuts)),
+                            f"Drawn {n + 1} of {len(cuts)} motion graphics…",
+                            **timings,
+                        )
+            # where each cut-in sits now: drawn ones may grow below, failed ones free their slot
+            windows = {
+                i: (float(c["at"]), float(c["at"]) + float(c["sec"]))
+                for i, c in enumerate(cuts)
+                if not drawn[i][2]
+            }
+            for i, cut in enumerate(cuts):
+                spec, length, why = drawn[i]
+                if why:
+                    dropped.append({"kind": cut["kind"], "why": why})
+                    continue
+                clip = work / "motion_cutins" / f"c{i + 1}.mp4"
                 # the cut-in runs as long as its animation needs, when the speaker is free then
-                others = busy + [(float(e["t0"]), float(e["t1"])) for e in els]
+                others = busy + [w for j, w in windows.items() if j != i]
                 want = min(autopick.CUTIN_MAX, length - 0.4, duration - 0.5 - cut["at"])
                 if want > cut["sec"] and not any(
                     cut["at"] < b + autopick.GAP and a < cut["at"] + want + autopick.GAP
                     for a, b in others
                 ):
                     cut = {**cut, "sec": round(want, 3)}
+                    windows[i] = (float(cut["at"]), float(cut["at"]) + float(cut["sec"]))
                 aid = self.upload_asset(
                     job,
                     "motion_clip",
@@ -2848,14 +2990,7 @@ class Pipeline:
         from rasika_worker import imagegen
 
         # the user's own photos first, then the pictures drawn for the key moments
-        wanted = sorted(
-            (
-                a
-                for a in self.repo.assets(job.project_id, "image")
-                if (a.get("meta") or {}).get("animate") == "ai"
-            ),
-            key=lambda a: int((a.get("meta") or {}).get("order", 0)),
-        )[: imagegen.MAX_ANIMATED]
+        wanted = imagegen.to_animate(self.repo.assets(job.project_id, "image"))
         if not wanted:
             return plan
         if not (self.s.higgsfield_api_key and self.s.higgsfield_api_secret):
@@ -3418,6 +3553,70 @@ class Pipeline:
         raise PipelineError(f"Unknown style preset {preset}")
 
     # ── 7.5 / 7.6 render ──
+    def _render_spec(
+        self,
+        work: Path,
+        src: Path,
+        plan: dict[str, Any],
+        words: list[dict[str, Any]],
+        images: dict[str, Path],
+        options: dict[str, Any],
+        preview: bool,
+        cache_source: Path | None = None,
+    ) -> tuple[RenderSpec, dict[str, float]]:
+        """Everything the engine needs to draw `plan` over the take `src`, as a RenderSpec, and
+        what each step took: the take's frames (scratch: the caller removes spec.frames_dir after
+        the render), its voice (work/voice.wav, made from src unless already there), the music bed
+        and the B-roll frames. Shared by the project renders and the style preview, so any
+        preparation added here reaches both. `cache_source` only for a project's own take (see
+        RenderSpec)."""
+        timings: dict[str, float] = {}
+        if not (work / "voice.wav").exists():
+            media.extract_audio(self.s.ffmpeg_bin, src, work / "voice.wav", work / "audio16k.wav")
+        # frames (scratch; deleted after the render)
+        t0 = time.time()
+        frames_dir = work / ("frames_540" if preview else "frames")
+        shutil.rmtree(frames_dir, ignore_errors=True)
+        n_frames = media.extract_frames(
+            self.s.ffmpeg_bin, src, frames_dir, scale=0.5 if preview else 1.0
+        )
+        timings["frames_sec"] = round(time.time() - t0, 2)
+
+        music = (
+            self.s.music_bed_path
+            if (self.s.enable_music_bed and options.get("music") and self.s.music_bed_path)
+            else None
+        )
+        bed = options.get("musicBed")
+        if isinstance(bed, dict) and bed.get("mood"):
+            from rasika_worker import music as score
+
+            music = work / "music_bed.wav"
+            if not music.exists():
+                dur = float(plan["meta"]["durationSec"])
+                score.write(
+                    music,
+                    score.compose(str(bed["mood"]), dur, bed.get("bpm"), int(bed.get("seed") or 7)),
+                )
+        t0 = time.time()
+        broll = self._prepare_broll(plan, work, preview)
+        if broll:
+            timings["broll_frames_sec"] = round(time.time() - t0, 2)
+        spec = RenderSpec(
+            plan,
+            words,
+            images,
+            frames_dir,
+            n_frames,
+            work / "voice.wav",
+            preview=preview,
+            music_bed=music,
+            broll=broll,
+            cache_source=cache_source,
+            studio_sound=bool(options.get("studioSound")),
+        )
+        return spec, timings
+
     def render(self, job: JobMessage, pub: Publisher, preview: bool) -> None:
         status = JobStatus.RENDERING_PREVIEW if preview else JobStatus.RENDERING_FINAL
         pub.update(status, 1, "Preparing the render…")
@@ -3446,58 +3645,21 @@ class Pipeline:
                 self.storage.download(a["storage_key"], dest)
             images[str(a["id"])] = dest
         src, _ = self.source(job, work)
-        if not (work / "voice.wav").exists():
-            media.extract_audio(self.s.ffmpeg_bin, src, work / "voice.wav", work / "audio16k.wav")
         timings["fetch_sec"] = round(time.time() - t0, 2)
         pub.update(status, 5, "Extracting frames…", **timings)
 
-        # frames (scratch; deleted after the render)
-        t0 = time.time()
-        frames_dir = work / ("frames_540" if preview else "frames")
-        shutil.rmtree(frames_dir, ignore_errors=True)
-        n_frames = media.extract_frames(
-            self.s.ffmpeg_bin, src, frames_dir, scale=0.5 if preview else 1.0
-        )
-        timings["frames_sec"] = round(time.time() - t0, 2)
-        pub.update(status, 15, f"{n_frames} frames ready. Rendering…", **timings)
-
-        music = (
-            self.s.music_bed_path
-            if (
-                self.s.enable_music_bed
-                and (project.get("style_options") or {}).get("music")
-                and self.s.music_bed_path
-            )
-            else None
-        )
-        bed = (project.get("style_options") or {}).get("musicBed")
-        if isinstance(bed, dict) and bed.get("mood"):
-            from rasika_worker import music as score
-
-            music = work / "music_bed.wav"
-            if not music.exists():
-                dur = float(plan["meta"]["durationSec"])
-                score.write(
-                    music,
-                    score.compose(str(bed["mood"]), dur, bed.get("bpm"), int(bed.get("seed") or 7)),
-                )
-        t0 = time.time()
-        broll = self._prepare_broll(plan, work, preview)
-        if broll:
-            timings["broll_frames_sec"] = round(time.time() - t0, 2)
-        spec = RenderSpec(
+        spec, prep = self._render_spec(
+            work,
+            src,
             plan,
             words,
             images,
-            frames_dir,
-            n_frames,
-            work / "voice.wav",
-            preview=preview,
-            music_bed=music,
-            broll=broll,
+            dict(project.get("style_options") or {}),
+            preview,
             cache_source=src,
-            studio_sound=bool((project.get("style_options") or {}).get("studioSound")),
         )
+        timings.update(prep)
+        pub.update(status, 15, f"{spec.n_frames} frames ready. Rendering…", **timings)
 
         def prog(p: float, m: str) -> None:
             pub.update(status, int(15 + 70 * p), m)
@@ -3505,7 +3667,7 @@ class Pipeline:
         try:
             res = render(self.s, work, spec, prog)
         finally:
-            shutil.rmtree(frames_dir, ignore_errors=True)
+            shutil.rmtree(spec.frames_dir, ignore_errors=True)
         timings.update(res.timings)
         pub.update(status, 90, "Uploading your reel…", **timings)
 
@@ -3580,6 +3742,132 @@ class Pipeline:
         log.info("rendered", job_id=job.job_id, **timings)
         pub.update(JobStatus.DONE, 100, "Your reel is ready", **timings)
         self._email_ready(job)
+
+    # ── style preview: a house style tried on the first seconds of a draft's video ──
+    def style_preview(self, job: JobMessage, pub: Publisher) -> None:
+        """A ~5 s preview of one house style over the start of the user's own video
+        (stylepreview.py): cut, heard, planned and rendered small in a work folder of its own,
+        stored beside the project, reported on its Redis key. Never writes jobs, projects or plans."""
+        from rasika_worker import stylepreview as sp
+
+        pid = sp.preview_id(job.payload)
+        if not pid:  # no key to report on
+            raise PipelineError("This preview has no valid id.")
+        folder = self.work(job.project_id) / "style_preview" / pid
+
+        def say(progress: int, message: str) -> None:
+            sp.write_status(self.redis, pid, progress, message)
+            pub.update(JobStatus.RENDERING_PREVIEW, progress, message)
+
+        say(1, "Getting your video ready…")
+        try:
+            req = sp.parse(job.payload)
+            key = self._style_preview(job, req, folder, say)
+        except Exception as exc:
+            error = str(exc) if isinstance(exc, (PipelineError, ValueError)) else sp.GENERIC_ERROR
+            sp.write_status(self.redis, pid, 100, error, "failed", error=error)
+            if isinstance(exc, ValueError):
+                raise PipelineError(error) from exc
+            raise
+        finally:
+            shutil.rmtree(folder, ignore_errors=True)
+        sp.write_status(self.redis, pid, 100, "Preview ready", "done", key=key)
+        pub.update(JobStatus.DONE, 100, "Preview ready")
+
+    def _style_preview(
+        self,
+        job: JobMessage,
+        req: Any,
+        folder: Path,
+        say: Callable[[int, str], None],
+    ) -> str:
+        """The preview made in `folder`; returns its storage key."""
+        from rasika_worker import stylepreview as sp
+
+        project = self.repo.project(job.project_id)
+        if not project or project.get("deleted_at") or str(project.get("user_id")) != job.user_id:
+            raise PipelineError("This video is no longer available.")
+        style = self._style_tokens({"style_preset": req.preset}, use_override=False)
+        prefix = project_prefix(job.user_id, job.project_id)
+        known = [str(a["storage_key"]) for a in self.repo.assets(job.project_id, "source_video")]
+        if not sp.key_allowed(req.source_key, prefix, known):
+            raise PipelineError("Upload your video first.")
+        shutil.rmtree(folder, ignore_errors=True)
+        folder.mkdir(parents=True)
+        ff = self.s.ffmpeg_bin
+
+        # the first seconds (a little more, so the last word can finish): read straight from
+        # storage, which fetches only the start; the whole file only if that will not work
+        say(5, "Cutting the first seconds of your video…")
+        head = folder / "head.mp4"
+        try:
+            media.head_clip(
+                ff, self.storage.presign(req.source_key, 900), head, req.seconds + sp.LEAD_SEC
+            )
+        except Exception as exc:
+            log.info("style_preview_presign_read_failed", error=str(exc)[:200])
+            src = folder / ("source" + Path(req.source_key).suffix.lower())
+            self.storage.download(req.source_key, src)
+            media.head_clip(ff, src, head, req.seconds + sp.LEAD_SEC)
+            src.unlink(missing_ok=True)
+        available = media.probe(self.s.ffprobe_bin, head).duration_sec
+        if available < 1.0:
+            raise PipelineError("Your video is too short to preview a style.")
+
+        say(15, "Listening…")
+        media.extract_audio(ff, head, folder / "head_voice.wav", folder / "head16k.wav")
+        heard = self.transcriber().transcribe(folder / "head16k.wav", "auto")
+        duration, words = sp.window([w.as_dict() for w in heard.words], req.seconds, available)
+        take = media.head_clip(ff, head, folder / "take.mp4", duration)
+        media.extract_audio(ff, take, folder / "voice.wav", folder / "audio16k.wav")
+
+        say(30, "Finding you in the frame…")
+        keyframes = media.extract_keyframes(ff, take, folder / "keyframes", duration, n=3)
+        subject = subject_from_keyframes(keyframes, duration=duration)
+
+        say(35, "Trying the style on your video…")
+        inp = PlannerInput(
+            duration_sec=duration,
+            language=heard.language,
+            words=words,
+            subject=subject.as_plan_subject(),
+            style=style,
+            style_text=None,
+            brand={},  # a 5 s look at the style: no end card
+            images=[],
+            keyframes=keyframes,
+            options={"captions": True, "music": False, "sfxIntensity": 0.6, "stylePreview": True},
+            wall_is_dark=subject.wall_is_dark,
+        )
+        validator = ChromiumValidator(self.s)
+        try:
+            planned = self.planner().plan(inp, validator)
+        finally:
+            validator.close()
+        if not planned.ok:
+            log.warning(
+                "style_preview_plan_failed",
+                errors=[e["message"] for e in planned.report["errors"][:3]],
+            )
+            raise PipelineError("This style could not be tried on your video. Try another style.")
+
+        say(55, "Rendering the preview…")
+        spec, _ = self._render_spec(folder, take, planned.plan, words, {}, {}, preview=True)
+
+        def prog(p: float, m: str) -> None:
+            say(55 + int(38 * p), "Rendering the preview…")
+
+        try:
+            out = render(
+                self.s, folder, spec, prog, parallelism=min(2, self.s.effective_parallelism)
+            )
+        finally:
+            shutil.rmtree(spec.frames_dir, ignore_errors=True)
+        say(95, "Saving the preview…")
+        key = sp.storage_key(prefix, req.preview_id)
+        self.storage.upload(out.final, key, "video/mp4")
+        log.info("style_preview_done", preview=req.preview_id, preset=req.preset, sec=duration)
+        return key
 
     def _email_ready(self, job: JobMessage) -> None:
         """Tell the owner by email (they may have closed the page while it rendered)."""
