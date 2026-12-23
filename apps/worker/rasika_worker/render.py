@@ -59,6 +59,8 @@ class RenderSpec:
     extra: dict[str, Any] = field(default_factory=dict)
     # stock B-roll: element id → (frames dir, count), prepared by the pipeline
     broll: dict[str, tuple[Path, int]] = field(default_factory=dict)
+    # the speaker's matte for the plan's cutout windows: (dir of f%05d.png, frame count)
+    cutout: tuple[Path, int] | None = None
     # the editor's "Studio sound": clean the voice before the mix
     studio_sound: bool = False
     # Only project renders have a stable source and a project-scoped scratch directory.
@@ -147,12 +149,23 @@ def build_harness(work: Path, settings: Settings, spec: RenderSpec, grain: bool)
             else (rel / "f%05d.jpg").as_uri().replace("%2505d", "%05d")
         )
         broll_cfg[el_id] = {"pattern": bpat, "count": bn}
+    cutout_cfg: dict[str, Any] | None = None
+    if spec.cutout:
+        cdir, cn = spec.cutout
+        crel = Path("..") / cdir.relative_to(work) if cdir.is_relative_to(work) else cdir.resolve()
+        cutout_cfg = {
+            "pattern": (crel / "f%05d.png").as_posix()
+            if not crel.is_absolute()
+            else (crel / "f%05d.png").as_uri().replace("%2505d", "%05d"),
+            "count": cn,
+        }
     cfg = {
         "plan": spec.plan,
         "words": spec.words,
         "images": images,
         "frames": {"pattern": pattern, "count": spec.n_frames},
         "broll": broll_cfg,
+        "cutout": cutout_cfg,
         "fontBaseUrl": settings.fonts_dir.resolve().as_uri(),
         "grain": grain,
         "scale": spec.scale,
@@ -283,6 +296,7 @@ def visual_key(spec: RenderSpec, settings: Settings) -> str | None:
                 spec.n_frames,
                 sorted(spec.images),
                 sorted((key, item[1]) for key, item in spec.broll.items()),
+                spec.cutout[1] if spec.cutout else None,
                 settings.ffmpeg_bin,
             ],
             sort_keys=True,
@@ -300,6 +314,11 @@ def visual_key(spec: RenderSpec, settings: Settings) -> str | None:
     for key in sorted(spec.broll):
         folder, count = spec.broll[key]
         paths.extend(folder / f"f{i:05d}.jpg" for i in range(1, count + 1))
+    if spec.cutout:
+        # only the frames inside cutout windows exist; their names say which ones they are
+        mattes = sorted(spec.cutout[0].glob("f*.png"))
+        digest.update(json.dumps([p.name for p in mattes]).encode())
+        paths.extend(mattes)
     for path in paths:
         if path.is_dir():
             continue

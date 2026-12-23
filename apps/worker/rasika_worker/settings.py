@@ -108,7 +108,12 @@ class Settings(BaseSettings):
     log_level: str = Field(default="info", alias="LOG_LEVEL")
     sentry_dsn: str = Field(default="", alias="SENTRY_DSN")
 
-    enable_cutout: bool = Field(default=False, alias="ENABLE_CUTOUT")
+    # Speaker cut-outs (`cutout` plan elements): the person matted out with Robust Video Matting
+    # (GPL-3.0 weights, ~15 MB, downloaded into the image). Off, or a missing model, drops them.
+    enable_cutout: bool = Field(default=True, alias="ENABLE_CUTOUT")
+    cutout_model_path: Path = Field(
+        default=Path("/models/rvm_mobilenetv3_fp32.onnx"), alias="CUTOUT_MODEL_PATH"
+    )
 
     @field_validator(
         "render_parallelism",
