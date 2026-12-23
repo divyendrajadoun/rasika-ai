@@ -37,6 +37,14 @@ const STEPS: Array<[string, string]> = [
   ["Adding captions and sound", "कैप्शन और आवाज़ जोड़ रहे हैं"],
   ["Ready", "तैयार"],
 ];
+/** A film from a topic (a brief: no take to listen to): the worker researches, writes, draws. */
+const TOPIC_STEPS: Array<[string, string]> = [
+  ["Reading up on your topic", "आपके विषय पर जानकारी जुटा रहे हैं"],
+  ["Writing the script", "स्क्रिप्ट लिख रहे हैं"],
+  ["Designing the scenes", "सीन डिज़ाइन कर रहे हैं"],
+  ["Adding the voice, captions and sound", "आवाज़, कैप्शन और साउंड जोड़ रहे हैं"],
+  ["Ready", "तैयार"],
+];
 function stepOf(status: string, progress: number): number {
   if (status === "done") return 4;
   if (status === "rendering_preview" || status === "rendering_final") return 3;
@@ -50,6 +58,7 @@ export function ReelView({
   projectId,
   title,
   studioHref,
+  fromTopic = false,
   initial,
   attempt,
   output,
@@ -65,6 +74,8 @@ export function ReelView({
   projectId: string;
   title: string;
   studioHref: string;
+  /** a brief film (e.g. "No video? Type a topic"): its own checklist, no take to fix */
+  fromTopic?: boolean;
   initial: { status: string; progress: number; message: string; updatedAt: string | null };
   attempt?: string;
   output: string | null;
@@ -122,7 +133,7 @@ export function ReelView({
 
   const steps = (
     <ol className="sm-steps">
-      {STEPS.map(([en, hi], i) => {
+      {(fromTopic ? TOPIC_STEPS : STEPS).map(([en, hi], i) => {
         const at = stepOf(s.status, s.progress);
         const state = i < at || s.status === "done" ? "done" : i === at ? "now" : "next";
         return (

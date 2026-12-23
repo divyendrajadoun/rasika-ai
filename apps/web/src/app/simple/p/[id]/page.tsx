@@ -54,8 +54,8 @@ export default async function SimpleReel({ params }: { params: Promise<{ id: str
   const thumb = project.thumbnailAssetId
     ? assets.find((a) => a.id === project.thumbnailAssetId)
     : latest("thumbnail");
-  const editor =
-    project.styleOptions.source === "brief" ? null : await getEditor(project.id, assets);
+  const brief = project.styleOptions.source === "brief";
+  const editor = brief ? null : await getEditor(project.id, assets);
   const status = job?.status ?? project.status;
 
   return (
@@ -63,13 +63,14 @@ export default async function SimpleReel({ params }: { params: Promise<{ id: str
       projectId={project.id}
       title={project.title}
       studioHref={studio}
+      fromTopic={brief}
       initial={{
         status,
         progress: job?.progress ?? 0,
         message: job?.message ?? "",
         updatedAt: job?.updatedAt?.toISOString() ?? null,
       }}
-      attempt={source || project.styleOptions.source === "clips" ? job?.id : undefined}
+      attempt={source || brief || project.styleOptions.source === "clips" ? job?.id : undefined}
       output={output?.url ?? null}
       share={share?.url ?? null}
       poster={thumb?.url ?? null}

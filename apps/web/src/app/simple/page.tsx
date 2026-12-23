@@ -1,7 +1,7 @@
 import type { Metadata } from "next";
 import Link from "next/link";
 import { redirect } from "next/navigation";
-import { Plus } from "lucide-react";
+import { ChevronRight, Plus } from "lucide-react";
 import { requireUser } from "@/lib/auth";
 import { ACTIVE_STATUSES, listProjects } from "@/lib/projects";
 import { fmtDuration } from "@/components/dashboard/project-card";
@@ -68,6 +68,18 @@ export default async function SimpleHome() {
         <u>
           <T en="Start" hi="शुरू करें" /> →
         </u>
+      </Link>
+      <Link href="/simple/topic" className="sm-alt-card mt-4">
+        <span>
+          <b>
+            <T en="No video?" hi="वीडियो नहीं है?" />
+          </b>{" "}
+          <T
+            en="Type a topic and a cartoon host explains it."
+            hi="एक विषय लिखें, कार्टून होस्ट उसे समझाएगा।"
+          />
+        </span>
+        <ChevronRight className="size-5 flex-none" aria-hidden />
       </Link>
 
       <h2 className="sm-h2 mt-10">
