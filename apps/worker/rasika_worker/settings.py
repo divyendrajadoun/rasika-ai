@@ -89,6 +89,9 @@ class Settings(BaseSettings):
     motion_three_dir: Path | None = Field(default=None, alias="MOTION_THREE_DIR")
     motion_gl: str = Field(default="swiftshader", alias="MOTION_GL")
     motion_workers: int = Field(default=4, alias="MOTION_WORKERS")
+    # an upload edit's motion cut-ins drawn at once (each a headless browser; the slow cartoon
+    # ones from the what-if engines still go one at a time)
+    motion_cutin_parallel: int = Field(default=3, alias="MOTION_CUTIN_PARALLEL")
 
     anthropic_api_key: str = Field(default="", alias="ANTHROPIC_API_KEY")
     anthropic_planner_model: str = Field(default="claude-opus-5-5", alias="ANTHROPIC_PLANNER_MODEL")

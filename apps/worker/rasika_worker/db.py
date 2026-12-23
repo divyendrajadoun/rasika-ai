@@ -202,6 +202,24 @@ class Repo:
     def job(self, job_id: str) -> dict[str, Any] | None:
         return self.one("SELECT * FROM jobs WHERE id = %s::uuid", (job_id,))
 
+    def business_profile(self, user_id: str) -> dict[str, Any] | None:
+        """The Simple-mode business profile: the user's brand kit marked `endCard.simple`
+        (apps/web/src/app/simple/profile.ts) as {name, handle, businessType}, or None."""
+        row = self.one(
+            """SELECT name, handle, end_card FROM brand_kits
+               WHERE user_id = %s::uuid AND end_card->>'simple' = 'true'
+               ORDER BY created_at LIMIT 1""",
+            (user_id,),
+        )
+        if not row:
+            return None
+        card = row.get("end_card") or {}
+        return {
+            "name": str(row.get("name") or ""),
+            "handle": str(row.get("handle") or ""),
+            "businessType": str(card.get("businessType") or "") if isinstance(card, dict) else "",
+        }
+
     # ── writes ──
     def insert_asset(
         self,

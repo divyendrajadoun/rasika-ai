@@ -23,10 +23,45 @@ MODEL_PATH = "higgsfield-ai/soul/v2/standard"
 VIDEO_PATH = "kling-video/v2.6/pro/image-to-video"
 # photos the user asked to bring to life with AI (each clip is paid for: one credit to the user)
 MAX_ANIMATED = 4
+# AI images turned into AI videos (option `aiVideoCount`, 0..10): the first N of them move
+MAX_AI_VIDEOS = 10
 ANIMATE_PROMPT = (
     "Bring this photo to life with subtle, natural motion and a slow cinematic camera push-in. "
     "Keep every person, object and detail exactly as in the photo; no new text, no logos."
 )
+
+
+def ai_video_count(opts: dict[str, Any]) -> int | None:
+    """How many AI images become videos: `aiVideoCount` (held to 0..10) when above 0; else None,
+    meaning the old switch decides (`aiImageAnimate`: all of them, or none)."""
+    try:
+        n = int(opts.get("aiVideoCount") or 0)
+    except (TypeError, ValueError):
+        n = 0
+    return min(MAX_AI_VIDEOS, n) if n > 0 else None
+
+
+def animate_flags(n_new: int, opts: dict[str, Any], already: int = 0) -> list[bool]:
+    """Which of n_new AI images just drawn (in order) are to move: the first `aiVideoCount` of the
+    reel's AI images (`already` of them were made to move on an earlier run), or all of them with
+    the old `aiImageAnimate` switch."""
+    count = ai_video_count(opts)
+    if count is None:
+        return [bool(opts.get("aiImageAnimate"))] * n_new
+    return [already + i < count for i in range(n_new)]
+
+
+def to_animate(assets: list[dict[str, Any]]) -> list[dict[str, Any]]:
+    """The images to bring to life (meta.animate "ai"), in reel order: the user's own photos (at
+    most MAX_ANIMATED) and the AI images (at most MAX_AI_VIDEOS)."""
+    wanted = sorted(
+        (a for a in assets if (a.get("meta") or {}).get("animate") == "ai"),
+        key=lambda a: int((a.get("meta") or {}).get("order", 0)),
+    )
+    ai = [a for a in wanted if (a.get("meta") or {}).get("source") == "ai"][:MAX_AI_VIDEOS]
+    own = [a for a in wanted if (a.get("meta") or {}).get("source") != "ai"][:MAX_ANIMATED]
+    keep = {id(a) for a in [*ai, *own]}
+    return [a for a in wanted if id(a) in keep]
 
 
 def photo_window(t0: float, t1: float, duration: float, clip: float = 5.0) -> tuple[float, float]:

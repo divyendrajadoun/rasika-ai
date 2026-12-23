@@ -19,7 +19,13 @@ import structlog
 
 from rasika_worker import __version__
 from rasika_worker.db import JobStore
-from rasika_worker.protocol import JobMessage, JobStatus, JobType, ProgressUpdate
+from rasika_worker.protocol import (
+    UNTRACKED_JOBS,
+    JobMessage,
+    JobStatus,
+    JobType,
+    ProgressUpdate,
+)
 from rasika_worker.settings import Settings, get_settings
 
 log = structlog.get_logger("rasika.worker")
@@ -183,7 +189,9 @@ class Worker:
         except Exception as exc:  # malformed message: log and drop, never crash the loop
             log.error("bad_job_message", raw=raw[:500], error=str(exc))
             return
-        if self._check_db:
+        # a style preview has no jobs row (and its project is a draft): nothing to check or record
+        tracked = job.type not in UNTRACKED_JOBS
+        if self._check_db and tracked:
             try:
                 if not self.store.runnable(job.project_id, job.job_id, job.type.value):
                     log.info("skip_superseded_stage", job_id=job.job_id, stage=job.type)
@@ -193,7 +201,7 @@ class Worker:
                 self.redis.rpush(self.settings.job_queue, raw)
                 time.sleep(2)
                 return
-        pub = Publisher(self.redis, job.job_id, job.project_id, self.store)
+        pub = Publisher(self.redis, job.job_id, job.project_id, self.store if tracked else None)
         pub.stage = job.type.value
         queued = job.enqueued_at
         if queued.tzinfo is None:

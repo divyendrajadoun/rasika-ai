@@ -58,7 +58,8 @@ def test_clean_keeps_only_what_can_run() -> None:
     assert got["preset"] is None
     assert got["broll"] is False  # no Pexels key on the worker
     assert got["animatedCount"] == 4
-    assert got["motionCutins"] == ["compare", "steps", "chat"]
+    # one entry per cut-in: a template may come twice; unknown ones dropped; no fixed limit of 3
+    assert got["motionCutins"] == ["compare", "compare", "steps", "chat", "notify"]
     assert got["sfxIntensity"] == 0.6
     assert len(got["why"]["style"]) == 240
 
@@ -124,15 +125,14 @@ def test_cutins_and_element() -> None:
     assert autopick.cutins(client, "m", WORDS, 60.0, [])[0] == []
 
 
-def test_engines_are_offered_and_capped_at_two() -> None:
+def test_engines_are_offered_and_capped() -> None:
     menu = autopick.motion_menu()
     assert "- stickfig:" in menu and "- whatif3d:" in menu
+    assert autopick.MAX_ENGINE == 3
     got = autopick.clean(
         {"motionCutins": ["stickfig", "whatif3d", "stickfig", "whatif3d", "chat"]}, []
     )
-    assert got["motionCutins"] == ["stickfig", "whatif3d", "chat"]
-    three = autopick.clean({"motionCutins": ["stickfig", "whatif3d", "whatif3d"]}, [])
-    assert three["motionCutins"] == ["stickfig", "whatif3d"]
+    assert got["motionCutins"] == ["stickfig", "whatif3d", "stickfig", "chat"]
 
 
 def test_engine_cutin_timing_is_the_speakers_words_from_zero(tmp_path: Path) -> None:
