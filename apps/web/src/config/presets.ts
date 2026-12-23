@@ -173,7 +173,6 @@ const previewCopy: Record<string, PresetCard["preview"]> = {
   "ghost-cinematic": { kicker: "", big: "A quiet word", italic: "glows", caption: "glows" },
   "ghost-launch": { kicker: "v2.0", big: "Ship it", italic: "tonight", caption: "ship" },
   "ghost-kinetic": { kicker: "", big: "WORD", italic: "by word", caption: "word" },
-  "kinetic-remotion": { kicker: "STOP", big: "SCROLLING", italic: "pop pop pop", caption: "pop" },
   "ghost-pop": { kicker: "POP", big: "LOUD", italic: "and proud", caption: "loud" },
   "palavra": { kicker: "", big: "palavra", italic: "por palavra", caption: "palavra" },
   "kurgu-ink": { kicker: "// KICKER", big: "ONE MESSAGE", italic: "at a time", caption: "one" },
@@ -519,7 +518,7 @@ export function demoSrc(id: string, ext: "mp4" | "jpg"): string {
   return film ? `/demo/briefs/${film}.${ext}` : `/demo/styles/${id}.${ext}`;
 }
 /** Styles whose demo render (public/demo/styles/<id>.mp4) is not made yet: not offered in a grid until it is. */
-const DEMO_PENDING = new Set<string>([KINETIC_REMOTION_ID]);
+const DEMO_PENDING = new Set<string>([]);
 /** Whether a style has a demo render to play (else its card shows a "no demo yet" poster). */
 export function hasDemo(id: string): boolean {
   return !DEMO_PENDING.has(id);

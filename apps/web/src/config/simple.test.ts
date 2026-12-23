@@ -34,11 +34,11 @@ describe("style carousel order", () => {
 });
 
 describe("Kinetic Pop", () => {
-  it("is a card that can be picked, with a no-demo poster until its render exists", () => {
+  it("is a card that can be picked, with its demo render", () => {
     const card = allPresetCards.find((c) => c.tokens.id === KINETIC_REMOTION_ID);
     expect(card?.tokens.name).toBe("Kinetic Pop");
     expect(isPresetId(KINETIC_REMOTION_ID)).toBe(true);
-    expect(hasDemo(KINETIC_REMOTION_ID)).toBe(false);
+    expect(hasDemo(KINETIC_REMOTION_ID)).toBe(true);
     expect(isPresetId("no-such-style")).toBe(false);
   });
 });
