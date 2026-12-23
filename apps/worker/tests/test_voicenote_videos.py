@@ -99,3 +99,13 @@ def test_to_animate_caps_own_photos_and_ai_images_apart() -> None:
     still = [{"id": "s", "meta": {"source": "ai", "order": 70}}]
     got = [a["id"] for a in imagegen.to_animate([*ai, *still, *own])]
     assert got == [f"o{i}" for i in range(4)] + [f"a{i}" for i in range(10)]
+
+
+def test_to_animate_old_switch_shares_the_web_limit() -> None:
+    own = [{"id": f"o{i}", "meta": {"animate": "ai", "order": i}} for i in range(2)]
+    ai = [
+        {"id": f"a{i}", "meta": {"animate": "ai", "source": "ai", "order": 50 + i}}
+        for i in range(6)
+    ]
+    got = [a["id"] for a in imagegen.to_animate([*ai, *own], separate=False)]
+    assert got == ["o0", "o1", "a0", "a1"]

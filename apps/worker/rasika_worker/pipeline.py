@@ -2990,7 +2990,9 @@ class Pipeline:
         from rasika_worker import imagegen
 
         # the user's own photos first, then the pictures drawn for the key moments
-        wanted = imagegen.to_animate(self.repo.assets(job.project_id, "image"))
+        project = self.repo.project(job.project_id) or {}
+        separate = imagegen.ai_video_count(dict(project.get("style_options") or {})) is not None
+        wanted = imagegen.to_animate(self.repo.assets(job.project_id, "image"), separate)
         if not wanted:
             return plan
         if not (self.s.higgsfield_api_key and self.s.higgsfield_api_secret):

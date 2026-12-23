@@ -51,13 +51,16 @@ def animate_flags(n_new: int, opts: dict[str, Any], already: int = 0) -> list[bo
     return [already + i < count for i in range(n_new)]
 
 
-def to_animate(assets: list[dict[str, Any]]) -> list[dict[str, Any]]:
+def to_animate(assets: list[dict[str, Any]], separate: bool = True) -> list[dict[str, Any]]:
     """The images to bring to life (meta.animate "ai"), in reel order: the user's own photos (at
-    most MAX_ANIMATED) and the AI images (at most MAX_AI_VIDEOS)."""
+    most MAX_ANIMATED) and the AI images (at most MAX_AI_VIDEOS). With the old `aiImageAnimate`
+    switch (`separate` False) all of them share MAX_ANIMATED, as the web charges for them."""
     wanted = sorted(
         (a for a in assets if (a.get("meta") or {}).get("animate") == "ai"),
         key=lambda a: int((a.get("meta") or {}).get("order", 0)),
     )
+    if not separate:
+        return wanted[:MAX_ANIMATED]
     ai = [a for a in wanted if (a.get("meta") or {}).get("source") == "ai"][:MAX_AI_VIDEOS]
     own = [a for a in wanted if (a.get("meta") or {}).get("source") != "ai"][:MAX_ANIMATED]
     keep = {id(a) for a in [*ai, *own]}
