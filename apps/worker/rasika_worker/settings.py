@@ -90,6 +90,18 @@ class Settings(BaseSettings):
     motion_gl: str = Field(default="swiftshader", alias="MOTION_GL")
     motion_workers: int = Field(default=4, alias="MOTION_WORKERS")
 
+    # styles drawn by Remotion (packages/remotion, Free License): the package with its node_modules,
+    # the prebuilt bundle (default <dir>/dist/bundle) and Chrome Headless Shell (blank = the one
+    # `remotion browser ensure` fetched into <dir>/node_modules/.remotion)
+    remotion_dir: Path = Field(
+        default=_first_existing(_REPO / "packages" / "remotion", Path("/opt/remotion")),
+        alias="REMOTION_DIR",
+    )
+    remotion_bundle: Path | None = Field(default=None, alias="REMOTION_BUNDLE")
+    remotion_browser: str = Field(default="", alias="REMOTION_BROWSER_EXECUTABLE")
+    remotion_concurrency: int | None = Field(default=None, alias="REMOTION_CONCURRENCY")
+    node_bin: str = Field(default="node", alias="NODE_BIN")
+
     anthropic_api_key: str = Field(default="", alias="ANTHROPIC_API_KEY")
     anthropic_planner_model: str = Field(default="claude-opus-5-5", alias="ANTHROPIC_PLANNER_MODEL")
     anthropic_fast_model: str = Field(default="claude-haiku-5-5", alias="ANTHROPIC_FAST_MODEL")
@@ -115,6 +127,8 @@ class Settings(BaseSettings):
         "whisper_cache_dir",
         "music_bed_path",
         "motion_three_dir",
+        "remotion_bundle",
+        "remotion_concurrency",
         mode="before",
     )
     @classmethod
@@ -122,7 +136,9 @@ class Settings(BaseSettings):
         """`.env` files often carry `KEY=` for unset values; treat blank as None."""
         return None if isinstance(v, str) and v.strip() == "" else v
 
-    @field_validator("engine_dir", "fonts_dir", "motion_gl", "motion_workers", mode="before")
+    @field_validator(
+        "engine_dir", "fonts_dir", "motion_gl", "motion_workers", "remotion_dir", mode="before"
+    )
     @classmethod
     def _blank_path_is_default(cls, v: object, info: ValidationInfo) -> object:
         """A blank ENGINE_DIR / FONTS_DIR (as in .env.example) must fall back to the default
