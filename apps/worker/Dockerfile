@@ -59,9 +59,9 @@ RUN pip install --no-cache-dir -e ".[ml]" \
  && mkdir -p /work /models
 # rea-video (Apache-2.0) breaks a reference reel down shot by shot for "Copy a reel I like"
 # (rasika_worker/reabreak.py): captions, stickers, cut timing, beat sync, sound effects; offline, no
-# vision model. Pinned to a commit and installed against the worker's own versions (a constraints
-# file of the installed numpy, OpenCV, onnxruntime, faster-whisper, av, ... from pip freeze), so numpy 2.x, opencv-python-headless, onnxruntime, faster-whisper and av<19
-# cannot move. Its OCR extra (rapidocr-onnxruntime) declares the GUI `opencv-python`, which would
+# vision model. Pinned to a commit and installed against the worker's own versions (constraints
+# taken from pip freeze), so numpy 2.x, opencv-python-headless, onnxruntime, faster-whisper and
+# av<19 cannot move. Its OCR extra (rapidocr-onnxruntime) declares the GUI `opencv-python`, which would
 # overwrite cv2 from opencv-python-headless (and pull OpenCV 5): it goes in with --no-deps, then
 # its pure dependencies. First use downloads ~250 MB of models into $REA_VIDEO_MODELS, a folder of
 # the persistent /models volume.

@@ -385,7 +385,7 @@ def _sfx(b: dict[str, Any]) -> list[dict[str, Any]]:
         )
         hit = {"t": t, "type": e.get("type"), "on": on, "confidence": e.get("confidence")}
         hits.append(_clean(hit))
-    return hits[:MAX_SFX]
+    return _spread(hits, MAX_SFX)
 
 
 def _caption_treatment(lines: list[dict[str, Any]]) -> dict[str, Any]:
@@ -494,20 +494,21 @@ def summarise(b: dict[str, Any]) -> dict[str, Any]:
         "duration_sec": _f(duration),
         "vertical": (src.get("aspect_ratio") or "9:16") in ("9:16", "3:4", "4:5"),
         "pace": {**_clean(pace), "beat_synced": pace["beat_synced"]},  # false is a finding
-        "shots": shots[:MAX_SHOTS],
+        "shots": _spread(shots, MAX_SHOTS),
         "captions": _caption_treatment(lines),
-        "text_lines": lines[:MAX_LINES],
-        "overlays": overlays[:MAX_OVERLAYS],
-        "music": _clean(
-            {
-                "present": bool(music.get("present")),
-                "bpm": _f(music.get("tempo_bpm") or audio.get("tempo_bpm"), 1),
-                "start": _f(music.get("start")),
-                "end": _f(music.get("end")),
-                "section_changes": [_f(t) for t in _l(music.get("section_changes"))][:12],
-            }
-        )
-        or {"present": False},
+        "text_lines": _spread(lines, MAX_LINES),
+        "overlays": _spread(overlays, MAX_OVERLAYS),
+        "music": {
+            "present": bool(music.get("present")),
+            **_clean(
+                {
+                    "bpm": _f(music.get("tempo_bpm") or audio.get("tempo_bpm"), 1),
+                    "start": _f(music.get("start")),
+                    "end": _f(music.get("end")),
+                    "section_changes": [_f(t) for t in _l(music.get("section_changes"))][:12],
+                }
+            ),
+        },
         "voice": bool(_d(audio.get("voice")).get("present")),
         "sfx": sfx,
         "sfx_on": {
@@ -519,6 +520,14 @@ def summarise(b: dict[str, Any]) -> dict[str, Any]:
     if len(shots) > MAX_SHOTS or len(lines) > MAX_LINES:
         out["truncated"] = True
     return out
+
+
+def _spread(items: list[dict[str, Any]], n: int) -> list[dict[str, Any]]:
+    """At most `n` items, evenly over the whole reel (not just its first seconds)."""
+    if len(items) <= n:
+        return items
+    step = len(items) / n
+    return [items[int(i * step)] for i in range(n)]
 
 
 # ── the summary as prompt sections ──

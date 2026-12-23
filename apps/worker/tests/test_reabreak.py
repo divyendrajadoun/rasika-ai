@@ -368,3 +368,17 @@ def test_pipeline_never_fails_the_job(tmp_path: Path, monkeypatch: pytest.Monkey
     timings: dict[str, float] = {}
     out = Pipeline._reference_breakdown(pipe, tmp_path / "r.mp4", tmp_path, pub, timings)  # type: ignore[arg-type]
     assert out is None and timings["reference_breakdown_ok"] == 0.0 and updates
+
+
+def test_long_references_are_sampled_over_the_whole_reel() -> None:
+    cues = [
+        {"kind": "subtitle", "text": "a b", "t0": i, "t1": i + 0.9, "style": {}} for i in range(100)
+    ]
+    shots = [{"start": i, "end": i + 1, "duration": 1} for i in range(100)]
+    s = reabreak.summarise(
+        {"source": {"duration": 100}, "shots": shots, "packaging": {"text_cues": cues}}
+    )
+    assert len(s["text_lines"]) == reabreak.MAX_LINES and s["text_lines"][-1]["t0"] >= 90
+    assert len(s["shots"]) == reabreak.MAX_SHOTS and s["shots"][-1]["t0"] >= 90
+    assert s["truncated"] and s["captions"]["lines"] == 100 and s["pace"]["shots"] == 100
+    assert s["music"] == {"present": False}
