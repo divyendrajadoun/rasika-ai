@@ -332,7 +332,6 @@ def fallback_plan(
             )
         )
     plan = ShootPlan(
-        person="the person in the reference video and image",
         look="Premium commercial look: 35mm lens, shallow depth of field, soft film grain.",
         worlds=worlds,
     )
@@ -463,6 +462,12 @@ def _num(t: float) -> str:
     return f"{t:.1f}"
 
 
+def _sentence(s: str) -> str:
+    """A planner fragment as a sentence: capital first letter, one full stop."""
+    s = s.strip().rstrip(".")
+    return f"{s[:1].upper()}{s[1:]}." if s else ""
+
+
 def build_prompt(
     plan: ShootPlan,
     words: list[dict[str, Any]],
@@ -500,7 +505,8 @@ def build_prompt(
     if labels:
         named = ", ".join(f'"{lb}"' for lb in labels if lb)
         refs += (
-            f" The next {len(labels)} image{'s are' if len(labels) > 1 else ' is'} the product"
+            (f" The next {len(labels)} images are" if len(labels) > 1 else " The next image is")
+            + " the product"
             + (f" ({named})" if named else "")
             + ": show this exact product, with the same shape, colours, label and packaging, "
             "wherever a shot names it."
@@ -512,18 +518,19 @@ def build_prompt(
     )
     out += [refs, "", "Shots and script:"]
     for wi, w in enumerate(plan.worlds):
-        short = w.place.split(",")[0].strip()
+        short = re.sub(r"^(a|an|the)\s+", "", w.place.split(",")[0].strip(), flags=re.I)
         for si, s in enumerate(w.shots):
             end = n if (wi == k - 1 and si == len(w.shots) - 1) else s.end
             span = f"{_num(s.start)}-{_num(end)}s: "
-            action = "" if compact or not s.action else f", {s.action}"
+            action = "" if compact or not s.action else f", {s.action.rstrip('.')}"
+            camera = _sentence(s.camera).rstrip(".")
             if si == 0:
-                extra = f", {w.outfit}" if w.outfit else ""
-                light = "" if compact or not w.light else f" {w.light}."
-                prod = f" {w.product}." if w.product else ""
-                out.append(f"{span}{w.place}.{light}{prod} {s.camera}{extra}{action}.")
+                extra = f", {w.outfit.rstrip('.')}" if w.outfit else ""
+                light = "" if compact or not w.light else f" {_sentence(w.light)}"
+                prod = f" {_sentence(w.product)}" if w.product else ""
+                out.append(f"{span}{_sentence(w.place)}{light}{prod} {camera}{extra}{action}.")
             else:
-                out.append(f"{span}Same {short}. {s.camera}{action}.")
+                out.append(f"{span}Same {short}. {camera}{action}.")
         line = said(words, w.start, w.end, last=wi == k - 1)
         end = n if wi == k - 1 else w.end
         if line:
