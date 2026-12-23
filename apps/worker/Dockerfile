@@ -38,7 +38,8 @@ ENV PYTHONDONTWRITEBYTECODE=1 \
 
 # git: pip fetches rea-video from its repository at a pinned commit (below)
 RUN apt-get update \
- && apt-get install -y --no-install-recommends ffmpeg fonts-noto-core curl ca-certificates git \n && rm -rf /var/lib/apt/lists/*
+ && apt-get install -y --no-install-recommends ffmpeg fonts-noto-core curl ca-certificates git \
+ && rm -rf /var/lib/apt/lists/*
 
 WORKDIR /app
 
