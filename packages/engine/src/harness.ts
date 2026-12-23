@@ -20,7 +20,7 @@ export { HELPERS as codeHelpers } from "./animate";
 export { rng as seededRandom } from "./toolkit";
 export * from "./toolkit";
 export { captionWindows } from "./captions";
-export { buildSegments, vstate, MODES } from "./modes";
+export { buildSegments, vstate, MODES, windowClip } from "./modes";
 
 /** Canvas-based text measurement for validatePlan (the same fonts the render uses). */
 export function measureTextCanvas(fonts?: {
@@ -55,6 +55,8 @@ export interface HarnessConfig {
   frames: { pattern: string; count: number };
   /** stock B-roll per element id: frame pattern + count (the worker prepares them) */
   broll?: Record<string, { pattern: string; count: number }>;
+  /** the speaker's matte (RGBA PNGs) for the plan's `cutout` windows, numbered like `frames` */
+  cutout?: { pattern: string; count: number };
   fontBaseUrl?: string;
   grain?: boolean;
   /** Stage scale for headless renders at other sizes (0.5 → 540×960 preview). */
@@ -93,6 +95,9 @@ export function mountHarness(cfg: HarnessConfig, root: HTMLElement = document.bo
         ? Object.fromEntries(
             Object.entries(cfg.broll).map(([id, b]) => [id, { url: framePattern(b.pattern), count: b.count }]),
           )
+        : undefined,
+      cutout: cfg.cutout
+        ? { url: framePattern(cfg.cutout.pattern), count: cfg.cutout.count }
         : undefined,
     },
     assetMode: "frames",

@@ -362,8 +362,35 @@
                 "full",
                 "framed"
               ]
+            },
+            "layouts": {
+              "maxItems": 10,
+              "type": "array",
+              "items": {
+                "$ref": "#/$defs/VideoModeName"
+              }
             }
           }
+        },
+        "renderer": {
+          "type": "string",
+          "enum": [
+            "engine",
+            "remotion"
+          ]
+        },
+        "remotion": {
+          "type": "object",
+          "properties": {
+            "composition": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 120
+            }
+          },
+          "required": [
+            "composition"
+          ]
         }
       },
       "required": [
@@ -421,6 +448,21 @@
         "goldd",
         "iv",
         "ink"
+      ]
+    },
+    "VideoModeName": {
+      "type": "string",
+      "enum": [
+        "full",
+        "zoom",
+        "card",
+        "pip",
+        "arch",
+        "split",
+        "taped",
+        "torn",
+        "panel",
+        "polaroid"
       ]
     },
     "Subject": {
@@ -549,21 +591,16 @@
           "type": "number",
           "minimum": 1.2,
           "maximum": 3.5
+        },
+        "label": {
+          "description": "polaroid / taped only — the handwritten caption on the photo's strip",
+          "type": "string",
+          "maxLength": 32
         }
       },
       "required": [
         "t",
         "mode"
-      ]
-    },
-    "VideoModeName": {
-      "type": "string",
-      "enum": [
-        "full",
-        "zoom",
-        "card",
-        "pip",
-        "arch"
       ]
     },
     "Captions": {
@@ -2391,6 +2428,9 @@
             "t1",
             "type"
           ]
+        },
+        {
+          "$ref": "#/$defs/Cutout"
         }
       ]
     },
@@ -3690,6 +3730,82 @@
         "t1",
         "type",
         "items"
+      ]
+    },
+    "Cutout": {
+      "type": "object",
+      "properties": {
+        "id": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 64
+        },
+        "t0": {
+          "type": "number",
+          "minimum": 0,
+          "maximum": 600
+        },
+        "t1": {
+          "type": "number",
+          "minimum": 0,
+          "maximum": 600
+        },
+        "anchorWordIndex": {
+          "type": "integer",
+          "minimum": 0,
+          "maximum": 9007199254740991
+        },
+        "type": {
+          "type": "string",
+          "const": "cutout"
+        },
+        "look": {
+          "type": "string",
+          "enum": [
+            "behind",
+            "sticker",
+            "popout"
+          ]
+        },
+        "x": {
+          "description": "sticker: the centre (stage px, default 540); popout: shift (default 0)",
+          "type": "number",
+          "minimum": -4000,
+          "maximum": 4000
+        },
+        "y": {
+          "description": "sticker: the centre (stage px, default 1060); popout: shift (default 0)",
+          "type": "number",
+          "minimum": -4000,
+          "maximum": 4000
+        },
+        "scale": {
+          "description": "sticker: size against the frame (default 0.62); popout: growth (default 1.25)",
+          "type": "number",
+          "minimum": 0.2,
+          "maximum": 2
+        },
+        "tilt": {
+          "description": "sticker: degrees (default −5)",
+          "type": "number",
+          "minimum": -30,
+          "maximum": 30
+        },
+        "outline": {
+          "description": "sticker: the outline colour (default white)",
+          "$ref": "#/$defs/ColorToken"
+        },
+        "wall": {
+          "description": "sticker: a flat colour behind it (default the stage)",
+          "$ref": "#/$defs/ColorToken"
+        }
+      },
+      "required": [
+        "id",
+        "t0",
+        "t1",
+        "type",
+        "look"
       ]
     },
     "SfxCue": {

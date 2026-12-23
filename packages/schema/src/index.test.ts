@@ -62,7 +62,7 @@ describe("@rasika/schema presets", () => {
 });
 
 describe("Plan v1", () => {
-  it("knows all 32 element types (16 from the spec, stock broll, 14 for brief films and the roundup scene)", () => {
+  it("knows all 33 element types (16 from the spec, stock broll, 14 for brief films, the roundup scene and the speaker cut-out)", () => {
     expect([...ELEMENT_TYPES].sort()).toEqual(
       [
         "posterText",
@@ -97,6 +97,7 @@ describe("Plan v1", () => {
         "diagramZoom",
         "codeScene",
         "roundupScene",
+        "cutout",
       ].sort(),
     );
   });

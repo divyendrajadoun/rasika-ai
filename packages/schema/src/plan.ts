@@ -5,7 +5,7 @@
  * the validator (`validatePlan`) repairs it. Colours are tokens only — the style decides the hex.
  */
 import { z } from "zod";
-import { StyleTokens } from "./style";
+import { StyleTokens, VideoModeName } from "./style";
 
 export const PLAN_VERSION = 1 as const;
 
@@ -33,16 +33,50 @@ export const PlanMeta = z.object({
 });
 export type PlanMeta = z.infer<typeof PlanMeta>;
 
-export const VideoModeName = z.enum(["full", "zoom", "card", "pip", "arch"]);
-export type VideoModeName = z.infer<typeof VideoModeName>;
+export { VideoModeName };
 
 export const VideoMode = z.object({
   t: Sec,
   mode: VideoModeName,
   zoomPoint: Point.optional().describe("zoom only — the stage point (px) the punch-in centres on"),
   zoomScale: z.number().min(1.2).max(3.5).optional(),
+  label: z
+    .string()
+    .max(32)
+    .optional()
+    .describe("polaroid / taped only — the handwritten caption on the photo's strip"),
 });
 export type VideoMode = z.infer<typeof VideoMode>;
+
+/** Modes where the speaker sits in a window and the style's stage shows around it. */
+export const FRAMED_MODES: readonly VideoModeName[] = [
+  "card",
+  "pip",
+  "arch",
+  "split",
+  "taped",
+  "torn",
+  "panel",
+  "polaroid",
+];
+
+/**
+ * Where text may sit beside each framed layout (stage px), so it never covers the speaker:
+ * text ending above `top` is clear, and so is text wholly inside the `side` column (x0..x1).
+ * Mirrors the window geometry in packages/engine/src/modes.ts.
+ */
+export const FRAMED_TEXT_ZONES: Partial<
+  Record<VideoModeName, { top: number; side?: { x0: number; x1: number } }>
+> = {
+  card: { top: 680 },
+  pip: { top: 680 },
+  arch: { top: 680 },
+  split: { top: 0, side: { x0: 0, x1: 520 } },
+  taped: { top: 570, side: { x0: 0, x1: 300 } },
+  torn: { top: 620 },
+  panel: { top: 530, side: { x0: 780, x1: 1080 } },
+  polaroid: { top: 510, side: { x0: 0, x1: 300 } },
+};
 
 export const TextFont = z.enum(["anton", "serif", "kicker", "devanagari"]);
 export type TextFont = z.infer<typeof TextFont>;
@@ -668,6 +702,31 @@ export const CodeScene = z.object({
   seed: z.number().int().min(0).max(1e9).default(7),
 });
 
+/**
+ * A cut-out of the speaker (the worker mattes the footage with Robust Video Matting for this
+ * window). `behind`: the person is drawn over the poster text, exactly where they stand, so the
+ * words sit behind the head. `sticker`: the footage goes away and the person is a white-outlined
+ * sticker, scaled and tilted, over the stage (or the `wall` colour). `popout`: in a framed layout
+ * the person grows out of the window, over its edge. 1–4 s each, a few per reel; never over the
+ * end card. Captions stay on top. Without the matte (the browser preview) it is plain footage.
+ */
+export const Cutout = z.object({
+  ...Timed,
+  type: z.literal("cutout"),
+  look: z.enum(["behind", "sticker", "popout"]),
+  x: Px.optional().describe("sticker: the centre (stage px, default 540); popout: shift (default 0)"),
+  y: Px.optional().describe("sticker: the centre (stage px, default 1060); popout: shift (default 0)"),
+  scale: z
+    .number()
+    .min(0.2)
+    .max(2)
+    .optional()
+    .describe("sticker: size against the frame (default 0.62); popout: growth (default 1.25)"),
+  tilt: z.number().min(-30).max(30).optional().describe("sticker: degrees (default −5)"),
+  outline: ColorToken.optional().describe("sticker: the outline colour (default white)"),
+  wall: ColorToken.optional().describe("sticker: a flat colour behind it (default the stage)"),
+});
+
 export const PlanElement = z.discriminatedUnion("type", [
   PosterText,
   Broll,
@@ -701,6 +760,7 @@ export const PlanElement = z.discriminatedUnion("type", [
   DiagramZoom,
   CodeScene,
   RoundupScene,
+  Cutout,
 ]);
 export type PlanElement = z.infer<typeof PlanElement>;
 export type PlanElementInput = z.input<typeof PlanElement>;

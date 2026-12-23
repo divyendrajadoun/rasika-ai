@@ -43,6 +43,8 @@ export type FontRole = z.infer<typeof FontRole>;
  * direction   markdown for the planner: beat structure + vocabulary for this style
  * framing     where the speaker sits: full (edge to edge the whole reel, punch-ins allowed, never a
  *             card / pip window) · framed (mostly in a window on the stage) · any (the planner decides)
+ * layouts     the framed layouts (video modes) this style may put the speaker in; `full`, `zoom` and
+ *             the closing `arch` are always allowed. Omitted = the classic card / pip / arch.
  */
 export const MotionFamily = z.enum([
   "editorial",
@@ -99,6 +101,28 @@ export type CaseStyle = z.infer<typeof CaseStyle>;
 export const Framing = z.enum(["any", "full", "framed"]);
 export type Framing = z.infer<typeof Framing>;
 
+/**
+ * Where the speaker sits (the plan's `videoModes`). Defined here so a style can name its layouts.
+ * full | zoom (punch-in) | card | pip | arch, and the framed layouts:
+ * split     the speaker on the right half, the stage on the left half for side-by-side text
+ * taped     a tilted photo card held by two tape strips, lower right
+ * torn      a wide torn-paper strip across the middle, edges ripped
+ * panel     a comic panel with a thick ink border and a hard shadow, slightly rotated, lower left
+ * polaroid  a white-bordered instant photo with a caption strip (`label`), tilted
+ */
+export const VideoModeName = z.enum([
+  "full",
+  "zoom",
+  "card",
+  "pip",
+  "arch",
+  "split",
+  "taped",
+  "torn",
+  "panel",
+  "polaroid",
+]);
+export type VideoModeName = z.infer<typeof VideoModeName>;
 export const Motion = z.object({
   family: MotionFamily.default("editorial"),
   /** poster-type case: auto = the family's habit (editorial / hype / collage / beat shout) */
@@ -115,6 +139,8 @@ export const Motion = z.object({
   avoidElements: z.array(z.string()).default([]),
   /** where the speaker sits; "full" is enforced on the plan (a reference shot edge to edge) */
   framing: Framing.default("any"),
+  /** the framed layouts this style may use (see VideoModeName); omitted = card / pip / arch */
+  layouts: z.array(VideoModeName).max(10).optional(),
 });
 export type Motion = z.infer<typeof Motion>;
 export type MotionInput = z.input<typeof Motion>;
@@ -153,5 +179,9 @@ export const StyleTokens = z.object({
   pattern: z.enum(["jaali", "arches", "bandhani", "leheriya", "none"]),
   preferredElements: z.array(z.string()),
   motion: Motion.prefault({}),
+  /** which renderer draws this style: the DOM engine (default) or a Remotion composition */
+  renderer: z.enum(["engine", "remotion"]).optional(),
+  /** Remotion styles: the composition id that renders them */
+  remotion: z.object({ composition: z.string().min(1).max(120) }).optional(),
 });
 export type StyleTokens = z.infer<typeof StyleTokens>;

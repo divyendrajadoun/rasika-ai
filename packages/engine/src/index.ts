@@ -9,7 +9,18 @@ export * from "./toolkit";
 export * from "./engine";
 export * from "./sfx";
 export { captionWindows, captionAt, normaliseKey } from "./captions";
-export { buildSegments, vstate, modeAt, zoomState, MODES, DEFAULT_ZOOM_SCALE } from "./modes";
+export {
+  buildSegments,
+  vstate,
+  modeAt,
+  zoomState,
+  splitState,
+  windowClip,
+  MODES,
+  DRESSED,
+  DEFAULT_ZOOM_SCALE,
+} from "./modes";
+export { cutoutPose, dressingHtml, stickerFilter, CUTOUT_DEFAULTS } from "./layouts";
 export { patternSvg } from "./patterns";
 export {
   FONT_FILES,

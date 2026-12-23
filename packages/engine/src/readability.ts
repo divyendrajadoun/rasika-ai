@@ -5,6 +5,9 @@ import { clamp } from "./toolkit";
 export interface Band {
   top: number;
   bottom: number;
+  /** the face's horizontal reach on stage (text wholly beside it is clear) */
+  left?: number;
+  right?: number;
 }
 
 /** Reserve one stable band for the entire text cue, even on random-access chunk renders. */
@@ -17,6 +20,8 @@ export function faceBand(
 ): Band | undefined {
   let top = 1920;
   let bottom = 0;
+  let left = 1080;
+  let right = 0;
   const samples = subject.faceSamples ?? [];
   const times = [start, end];
   for (const seg of segments) {
@@ -33,14 +38,45 @@ export function faceBand(
         undefined,
       )?.box ?? subject.faceBox;
     if (box.h < 2) continue;
+    // a clipped window (split) shows only part of the face's width
+    const x0 = Math.max(box.x, v.il ?? 0);
+    const x1 = Math.min(box.x + box.w, 1080 - (v.ir ?? 0));
+    const rot = ((v.rot ?? 0) * Math.PI) / 180;
     // Bound breathing and the entire push, conservatively including both extremes.
     for (const factor of [0.988, camera === "push" ? 1.07 : 1.012]) {
-      const y = 960 + v.y + (box.y - 960) * v.s * factor;
-      top = Math.min(top, y);
-      bottom = Math.max(bottom, y + box.h * v.s * factor);
+      const k = v.s * factor;
+      if (Math.abs(rot) < 1e-6) {
+        const y = 960 + v.y + (box.y - 960) * k;
+        top = Math.min(top, y);
+        bottom = Math.max(bottom, y + box.h * k);
+        left = Math.min(left, 540 + v.x + (x0 - 540) * k);
+        right = Math.max(right, 540 + v.x + (x1 - 540) * k);
+        continue;
+      }
+      // a tilted window: the face box's four corners, turned about the stage centre
+      const cos = Math.cos(rot);
+      const sin = Math.sin(rot);
+      for (const px of [x0, x1]) {
+        for (const py of [box.y, box.y + box.h]) {
+          const dx = (px - 540) * k;
+          const dy = (py - 960) * k;
+          const sx = 540 + v.x + dx * cos - dy * sin;
+          const sy = 960 + v.y + dx * sin + dy * cos;
+          top = Math.min(top, sy);
+          bottom = Math.max(bottom, sy);
+          left = Math.min(left, sx);
+          right = Math.max(right, sx);
+        }
+      }
     }
   }
-  return bottom > top ? { top, bottom } : undefined;
+  return bottom > top ? { top, bottom, left, right } : undefined;
+}
+
+/** True when a block spanning x0..x1 sits wholly beside the face (with a small gap). */
+export function besideFace(x0: number, x1: number, face?: Band): boolean {
+  if (!face || face.left === undefined || face.right === undefined) return false;
+  return x1 + 36 <= face.left || x0 >= face.right + 36;
 }
 
 /** Prefer the authored position. Keep a small gap for pop overshoot and font descenders. */
@@ -87,6 +123,8 @@ export function fitTitle(
   plan: Plan,
   segments: Segment[],
   camera: CameraKind,
+  /** a cut-out of the speaker is drawn over this title: it may sit across the face */
+  overFace = false,
 ) {
   const counter = node.querySelector<HTMLElement>(".cnt");
   const current = counter?.textContent;
@@ -114,7 +152,9 @@ export function fitTitle(
   });
   if (counter) counter.textContent = current ?? "";
   if (plan.meta.faceless) return;
-  const face = faceBand(plan.subject, segments, camera, element.t0, element.t1);
+  const band = faceBand(plan.subject, segments, camera, element.t0, element.t1);
+  // a title wholly beside the face (the free half of a split, a side column) keeps its place
+  const face = overFace || besideFace(left, left + width, band) ? undefined : band;
   // Avoid fighting the entrance transform on a rising title block.
   const fit = titleFit(element.top, node.offsetHeight, face, Math.min(plan.captions.y - 32, 1320));
   node.style.top = fit.top + "px";
