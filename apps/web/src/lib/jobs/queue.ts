@@ -2,6 +2,7 @@ import "server-only";
 import Redis from "ioredis";
 import { env } from "@/lib/env";
 import type { JobType } from "@/db/schema";
+import { dropMissingUploads } from "@/lib/upload/missing-files";
 
 declare global {
   var __rasikaRedis: Redis | undefined;
@@ -34,6 +35,8 @@ export interface JobMessage {
 export async function enqueueJob(
   msg: Omit<JobMessage, "v" | "enqueued_at" | "attempt"> & { attempt?: number },
 ) {
+  // a photo or voice note whose upload never landed would fail the reel on the worker
+  if (msg.type !== "cleanup") await dropMissingUploads(msg.project_id).catch(() => 0);
   const full: JobMessage = { v: 1, attempt: 1, enqueued_at: new Date().toISOString(), ...msg };
   // BLPOP consumes from the left. Keep new submissions FIFO and allow chained stages first.
   await redis().rpush(env.jobQueue, JSON.stringify(full));

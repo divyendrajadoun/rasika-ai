@@ -158,6 +158,19 @@ export async function headObject(key: string) {
   }
 }
 
+/** true / false when the store answers, null when it could not be asked (network, auth). */
+export async function objectExists(key: string): Promise<boolean | null> {
+  try {
+    await s3.send(new HeadObjectCommand({ Bucket: Bucket(), Key: key }));
+    return true;
+  } catch (e) {
+    const err = e as { name?: string; $metadata?: { httpStatusCode?: number } };
+    if (err.name === "NotFound" || err.name === "NoSuchKey" || err.$metadata?.httpStatusCode === 404)
+      return false;
+    return null;
+  }
+}
+
 export async function deleteObject(key: string) {
   await s3.send(new DeleteObjectCommand({ Bucket: Bucket(), Key: key })).catch(() => {});
 }

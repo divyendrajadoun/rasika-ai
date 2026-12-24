@@ -91,7 +91,13 @@ export async function openSession(
     parts: PartRange[];
   }>("/api/uploads/create", {
     method: "POST",
-    body: JSON.stringify({ projectId, filename: file.name, size: file.size, mime: file.type, kind }),
+    body: JSON.stringify({
+      projectId,
+      filename: file.name,
+      size: file.size,
+      mime: file.type,
+      kind,
+    }),
   });
   const session: UploadSession = { ...created, plan: created.parts, fingerprint };
   saveSession(session);
@@ -281,11 +287,27 @@ export async function uploadSmall(
       ...dims,
     }),
   });
-  const res = await fetch(url, {
-    method: "PUT",
-    body: file,
-    headers: { "content-type": file.type || "application/octet-stream" },
-  });
-  if (!res.ok) throw new Error(`Upload failed (${res.status})`);
-  return assetId;
+  // phones drop a PUT now and then: try again, and if it never lands forget the row, so the reel
+  // is not made with a photo that is not there
+  let failure = "";
+  for (let attempt = 0; attempt < 3; attempt++) {
+    if (attempt) await sleep(1000 * 2 ** attempt);
+    try {
+      const res = await fetch(url, {
+        method: "PUT",
+        body: file,
+        headers: { "content-type": file.type || "application/octet-stream" },
+      });
+      if (res.ok) return assetId;
+      failure = `Upload failed (${res.status})`;
+    } catch {
+      failure = "Network error";
+    }
+  }
+  if (kind === "image" || kind === "voice_note")
+    await api("/api/uploads/image", {
+      method: "DELETE",
+      body: JSON.stringify({ assetId }),
+    }).catch(() => {});
+  throw new Error(`${filename}: ${failure}. Add it again.`);
 }

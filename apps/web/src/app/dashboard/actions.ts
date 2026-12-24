@@ -9,6 +9,7 @@ import { db, schema } from "@/db";
 import { SHOOT_CREDITS, SHOOT_MAX_SECONDS, plans, shootLengthError } from "@/config/pricing";
 import { requireUser } from "@/lib/auth";
 import { enqueueJob, redis } from "@/lib/jobs/queue";
+import { dropMissingUploads } from "@/lib/upload/missing-files";
 import { deleteObject, headObject, presignGet } from "@/lib/storage/s3";
 import { isPresetId } from "@/config/presets";
 import {
@@ -762,6 +763,12 @@ export async function retryEdit(formData: FormData) {
   const id = String(formData.get("id") ?? "");
   const expected = String(formData.get("attempt") ?? "");
   const plan = plans.find((p) => p.id === user.plan) ?? plans[0]!;
+  // a photo whose upload never landed is why many runs failed (NoSuchKey): forget it first
+  if (/^[0-9a-f-]{36}$/.test(id)) {
+    const [mine] = await db.select({ id: schema.projects.id }).from(schema.projects)
+      .where(and(eq(schema.projects.id, id), eq(schema.projects.userId, user.id)));
+    if (mine) await dropMissingUploads(id).catch(() => 0);
+  }
   await db.transaction(async (tx) => {
     const [project] = await tx.select().from(schema.projects)
       .where(and(eq(schema.projects.id, id), eq(schema.projects.userId, user.id)))
