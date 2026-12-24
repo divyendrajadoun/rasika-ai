@@ -287,3 +287,41 @@ def test_a_bad_enum_falls_back_to_the_preset() -> None:
     lower = json.loads(json.dumps(preset))
     lower["motion"]["caseStyle"] = "lower"
     assert reference.validate_tokens(lower, preset)["motion"]["caseStyle"] == "lower"
+
+
+def test_validated_style_has_no_nulls() -> None:
+    """The plan schema takes optional fields as absent, not null: a style saved with
+    `renderer: null` failed every plan ("expected one of engine|remotion")."""
+    from rasika_worker.pipeline import REFERENCE_BASE_PRESET
+
+    root = Path(__file__).resolve().parents[3]
+    preset = json.loads(
+        (root / "packages" / "schema" / "presets" / f"{REFERENCE_BASE_PRESET}.json").read_text(
+            encoding="utf-8"
+        )
+    )
+    preset.pop("renderer", None)
+    preset.pop("remotion", None)
+    (preset.get("motion") or {}).pop("layouts", None)
+    out = reference.validate_tokens(json.loads(json.dumps(preset)), preset)
+
+    def nulls(v: object, p: str = "") -> list[str]:
+        if isinstance(v, dict):
+            return [n for k, x in v.items() for n in nulls(x, f"{p}.{k}")]
+        if isinstance(v, list):
+            return [n for i, x in enumerate(v) for n in nulls(x, f"{p}[{i}]")]
+        return [p] if v is None else []
+
+    assert nulls(out) == []
+
+
+def test_planner_drops_nulls_from_a_saved_style() -> None:
+    from rasika_worker.planner import drop_nulls
+
+    saved = {
+        "renderer": None,
+        "remotion": None,
+        "motion": {"layouts": None, "family": "x"},
+        "a": [1, None],
+    }
+    assert drop_nulls(saved) == {"motion": {"family": "x"}, "a": [1]}

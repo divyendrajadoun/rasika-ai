@@ -91,6 +91,16 @@ def compact_words(words: list[dict[str, Any]]) -> str:
     return "\n".join(f"{i}|{float(w['t']):.2f}|{w['w']}" for i, w in enumerate(words))
 
 
+def drop_nulls(value: Any) -> Any:
+    """The plan schema takes an optional field as absent, never as null: a style saved with
+    `renderer: null` (older matched-reference styles) would fail every plan."""
+    if isinstance(value, dict):
+        return {k: drop_nulls(v) for k, v in value.items() if v is not None}
+    if isinstance(value, list):
+        return [drop_nulls(v) for v in value if v is not None]
+    return value
+
+
 def _b64_image(path: Path, max_bytes: int = 1_500_000) -> dict[str, Any]:
     data = path.read_bytes()
     if len(data) > max_bytes:  # keyframes are 540 px wide; user images may be larger
@@ -522,7 +532,7 @@ class Planner:
             "height": 1920,
             "language": inp.language,
         }
-        plan["style"] = inp.style
+        plan["style"] = drop_nulls(inp.style)
         # Keep measured geometry authoritative even if the planner echoes stale values.
         proposed = plan.get("subject")
         plan["subject"] = dict(inp.subject)

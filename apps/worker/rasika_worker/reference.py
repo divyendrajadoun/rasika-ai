@@ -281,7 +281,9 @@ def validate_tokens(tokens: dict[str, Any], preset: dict[str, Any]) -> dict[str,
     falls back to the preset's, so one bad value never fails the whole edit."""
     for _ in range(5):
         try:
-            return StyleTokens.model_validate(tokens).model_dump(mode="json", by_alias=True)
+            return StyleTokens.model_validate(tokens).model_dump(
+                mode="json", by_alias=True, exclude_none=True
+            )
         except ValidationError as err:
             for e in err.errors():
                 path = [p for p in e["loc"] if isinstance(p, str)][:2]
@@ -296,7 +298,9 @@ def validate_tokens(tokens: dict[str, Any], preset: dict[str, Any]) -> dict[str,
                 else:
                     parent.pop(path[-1], None)
             log.warning("reference_style_fixed", errors=len(err.errors()))
-    return StyleTokens.model_validate(tokens).model_dump(mode="json", by_alias=True)
+    return StyleTokens.model_validate(tokens).model_dump(
+        mode="json", by_alias=True, exclude_none=True
+    )
 
 
 def parse_json(text: str) -> dict[str, Any]:
