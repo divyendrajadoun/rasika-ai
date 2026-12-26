@@ -220,6 +220,32 @@ class Nudge(BaseModel):
     scale: float | None = Field(1, ge=0.3, le=3.0)
 
 
+class In(StrEnum):
+    style = "style"
+    fade = "fade"
+    pop = "pop"
+    slide = "slide"
+    zoom = "zoom"
+    cut = "cut"
+
+
+class Out(StrEnum):
+    style = "style"
+    fade = "fade"
+    slide = "slide"
+    shrink = "shrink"
+    cut = "cut"
+
+
+class HandAnim(BaseModel):
+    """
+    set by the user's hand edits only; never write it
+    """
+
+    in_: In | None = Field("style", alias="in")
+    out: Out | None = "style"
+
+
 class Source(BaseModel):
     provider: Literal["pexels"]
     id: int = Field(..., ge=-9007199254740991, le=9007199254740991)
@@ -245,10 +271,22 @@ class PlanElement1(BaseModel):
     nudge: Nudge | None = Field(
         None, description="set by the user's hand edits only; never write it"
     )
+    handAnim: HandAnim | None = Field(
+        None, description="set by the user's hand edits only; never write it"
+    )
     type: Literal["broll"]
     query: str = Field(..., max_length=80, min_length=3)
     label: str | None = Field(None, max_length=40)
     source: Source | Source1 | None = None
+
+
+class HandAnim1(BaseModel):
+    """
+    set by the user's hand edits only; never write it
+    """
+
+    in_: In | None = Field("style", alias="in")
+    out: Out | None = "style"
 
 
 class PlanElement2(BaseModel):
@@ -257,6 +295,9 @@ class PlanElement2(BaseModel):
     t1: float = Field(..., ge=0.0, le=600.0)
     anchorWordIndex: int | None = Field(None, ge=0, le=9007199254740991)
     nudge: Nudge | None = Field(
+        None, description="set by the user's hand edits only; never write it"
+    )
+    handAnim: HandAnim1 | None = Field(
         None, description="set by the user's hand edits only; never write it"
     )
     type: Literal["browserCard"]
@@ -270,6 +311,15 @@ class PlanElement2(BaseModel):
     h: float | None = Field(720, ge=240.0, le=1700.0)
     scroll: float | None = Field(0.35, ge=0.0, le=1.0)
     tilt: float | None = Field(0, ge=-12.0, le=12.0)
+
+
+class HandAnim2(BaseModel):
+    """
+    set by the user's hand edits only; never write it
+    """
+
+    in_: In | None = Field("style", alias="in")
+    out: Out | None = "style"
 
 
 class Glass(StrEnum):
@@ -321,6 +371,9 @@ class PlanElement3(BaseModel):
     nudge: Nudge | None = Field(
         None, description="set by the user's hand edits only; never write it"
     )
+    handAnim: HandAnim2 | None = Field(
+        None, description="set by the user's hand edits only; never write it"
+    )
     type: Literal["pourGlass"]
     glass: Glass | None = "rocks"
     cx: float | None = Field(540, ge=-4000.0, le=4000.0)
@@ -329,6 +382,15 @@ class PlanElement3(BaseModel):
     ice: bool | None = False
     layers: list[Layer] = Field(..., max_length=8, min_length=1)
     garnish: Garnish | None = None
+
+
+class HandAnim3(BaseModel):
+    """
+    set by the user's hand edits only; never write it
+    """
+
+    in_: In | None = Field("style", alias="in")
+    out: Out | None = "style"
 
 
 class A(BaseModel):
@@ -374,6 +436,9 @@ class PlanElement4(BaseModel):
     nudge: Nudge | None = Field(
         None, description="set by the user's hand edits only; never write it"
     )
+    handAnim: HandAnim3 | None = Field(
+        None, description="set by the user's hand edits only; never write it"
+    )
     type: Literal["fightHud"]
     a: A
     b: B
@@ -383,6 +448,15 @@ class PlanElement4(BaseModel):
         None, description="seconds after t0; the loser's bar is empty by then", ge=0.0
     )
     winner: Winner
+
+
+class HandAnim4(BaseModel):
+    """
+    set by the user's hand edits only; never write it
+    """
+
+    in_: In | None = Field("style", alias="in")
+    out: Out | None = "style"
 
 
 class Season(StrEnum):
@@ -395,6 +469,15 @@ class Season(StrEnum):
 class Shape(StrEnum):
     arch = "arch"
     rect = "rect"
+
+
+class HandAnim5(BaseModel):
+    """
+    set by the user's hand edits only; never write it
+    """
+
+    in_: In | None = Field("style", alias="in")
+    out: Out | None = "style"
 
 
 class Note(BaseModel):
@@ -414,11 +497,23 @@ class PlanElement6(BaseModel):
     nudge: Nudge | None = Field(
         None, description="set by the user's hand edits only; never write it"
     )
+    handAnim: HandAnim5 | None = Field(
+        None, description="set by the user's hand edits only; never write it"
+    )
     type: Literal["noteMachine"]
     top: float | None = Field(420, ge=-4000.0, le=4000.0)
     dropAt: float = Field(..., ge=0.0)
     notes: list[Note] = Field(..., max_length=40, min_length=1)
     drums: list[Drum] | None = Field([], max_length=40, validate_default=True)
+
+
+class HandAnim6(BaseModel):
+    """
+    set by the user's hand edits only; never write it
+    """
+
+    in_: In | None = Field("style", alias="in")
+    out: Out | None = "style"
 
 
 class Tier(BaseModel):
@@ -444,11 +539,23 @@ class PlanElement7(BaseModel):
     nudge: Nudge | None = Field(
         None, description="set by the user's hand edits only; never write it"
     )
+    handAnim: HandAnim6 | None = Field(
+        None, description="set by the user's hand edits only; never write it"
+    )
     type: Literal["tierBoard"]
     title: str = Field(..., max_length=40, min_length=1)
     top: float | None = Field(300, ge=-4000.0, le=4000.0)
     tiers: list[Tier] = Field(..., max_length=6, min_length=2)
     items: list[Item] = Field(..., max_length=18, min_length=1)
+
+
+class HandAnim7(BaseModel):
+    """
+    set by the user's hand edits only; never write it
+    """
+
+    in_: In | None = Field("style", alias="in")
+    out: Out | None = "style"
 
 
 class World(StrEnum):
@@ -483,12 +590,33 @@ class PlanElement8(BaseModel):
     nudge: Nudge | None = Field(
         None, description="set by the user's hand edits only; never write it"
     )
+    handAnim: HandAnim7 | None = Field(
+        None, description="set by the user's hand edits only; never write it"
+    )
     type: Literal["explainerWorld"]
     world: World
     host: list[HostItem] | None = Field([], max_length=24, validate_default=True)
     dolly: float | None = Field(
         0.4, description="how far the camera drifts over the film", ge=0.0, le=1.0
     )
+
+
+class HandAnim8(BaseModel):
+    """
+    set by the user's hand edits only; never write it
+    """
+
+    in_: In | None = Field("style", alias="in")
+    out: Out | None = "style"
+
+
+class HandAnim9(BaseModel):
+    """
+    set by the user's hand edits only; never write it
+    """
+
+    in_: In | None = Field("style", alias="in")
+    out: Out | None = "style"
 
 
 class Kind1(StrEnum):
@@ -511,6 +639,9 @@ class PlanElement10(BaseModel):
     nudge: Nudge | None = Field(
         None, description="set by the user's hand edits only; never write it"
     )
+    handAnim: HandAnim9 | None = Field(
+        None, description="set by the user's hand edits only; never write it"
+    )
     type: Literal["docCard"]
     kind: Kind1 | None = "newspaper"
     masthead: str | None = Field(None, max_length=32)
@@ -526,6 +657,15 @@ class PlanElement10(BaseModel):
     y: float | None = Field(520, ge=-4000.0, le=4000.0)
     w: float | None = Field(900, ge=400.0, le=1000.0)
     tilt: float | None = Field(-2, ge=-8.0, le=8.0)
+
+
+class HandAnim10(BaseModel):
+    """
+    set by the user's hand edits only; never write it
+    """
+
+    in_: In | None = Field("style", alias="in")
+    out: Out | None = "style"
 
 
 class Box(BaseModel):
@@ -563,6 +703,9 @@ class PlanElement11(BaseModel):
     nudge: Nudge | None = Field(
         None, description="set by the user's hand edits only; never write it"
     )
+    handAnim: HandAnim10 | None = Field(
+        None, description="set by the user's hand edits only; never write it"
+    )
     type: Literal["screenFocus"]
     imageId: str = Field(..., max_length=64, min_length=1)
     url: str | None = Field(
@@ -573,6 +716,15 @@ class PlanElement11(BaseModel):
     w: float | None = Field(1000, ge=300.0, le=1080.0)
     h: float | None = Field(1180, ge=300.0, le=1700.0)
     steps: list[Step] = Field(..., max_length=12, min_length=1)
+
+
+class HandAnim11(BaseModel):
+    """
+    set by the user's hand edits only; never write it
+    """
+
+    in_: In | None = Field("style", alias="in")
+    out: Out | None = "style"
 
 
 class Key(BaseModel):
@@ -609,8 +761,20 @@ class PlanElement12(BaseModel):
     nudge: Nudge | None = Field(
         None, description="set by the user's hand edits only; never write it"
     )
+    handAnim: HandAnim11 | None = Field(
+        None, description="set by the user's hand edits only; never write it"
+    )
     type: Literal["throughLine"]
     keys: list[Key] = Field(..., max_length=16, min_length=2)
+
+
+class HandAnim12(BaseModel):
+    """
+    set by the user's hand edits only; never write it
+    """
+
+    in_: In | None = Field("style", alias="in")
+    out: Out | None = "style"
 
 
 class PlanElement13(BaseModel):
@@ -619,6 +783,9 @@ class PlanElement13(BaseModel):
     t1: float = Field(..., ge=0.0, le=600.0)
     anchorWordIndex: int | None = Field(None, ge=0, le=9007199254740991)
     nudge: Nudge | None = Field(
+        None, description="set by the user's hand edits only; never write it"
+    )
+    handAnim: HandAnim12 | None = Field(
         None, description="set by the user's hand edits only; never write it"
     )
     type: Literal["pageFlyover"]
@@ -638,6 +805,15 @@ class PlanElement13(BaseModel):
         description="a real colour (#rrggbb), for things that have one: a liquid, a fighter's corner",
         pattern="^#[0-9a-fA-F]{6}$",
     )
+
+
+class HandAnim13(BaseModel):
+    """
+    set by the user's hand edits only; never write it
+    """
+
+    in_: In | None = Field("style", alias="in")
+    out: Out | None = "style"
 
 
 class Shape1(StrEnum):
@@ -674,11 +850,23 @@ class PlanElement14(BaseModel):
     nudge: Nudge | None = Field(
         None, description="set by the user's hand edits only; never write it"
     )
+    handAnim: HandAnim13 | None = Field(
+        None, description="set by the user's hand edits only; never write it"
+    )
     type: Literal["diagramZoom"]
     nodes: list[Node] = Field(..., max_length=9, min_length=2)
     edges: list[Edge] | None = Field([], max_length=14, validate_default=True)
     steps: list[Step1] = Field(..., max_length=10, min_length=1)
     top: float | None = Field(240, ge=-4000.0, le=4000.0)
+
+
+class HandAnim14(BaseModel):
+    """
+    set by the user's hand edits only; never write it
+    """
+
+    in_: In | None = Field("style", alias="in")
+    out: Out | None = "style"
 
 
 class PlanElement15(BaseModel):
@@ -689,9 +877,21 @@ class PlanElement15(BaseModel):
     nudge: Nudge | None = Field(
         None, description="set by the user's hand edits only; never write it"
     )
+    handAnim: HandAnim14 | None = Field(
+        None, description="set by the user's hand edits only; never write it"
+    )
     type: Literal["codeScene"]
     code: str = Field(..., max_length=24000, min_length=20)
     seed: int | None = Field(7, ge=0, le=1000000000)
+
+
+class HandAnim15(BaseModel):
+    """
+    set by the user's hand edits only; never write it
+    """
+
+    in_: In | None = Field("style", alias="in")
+    out: Out | None = "style"
 
 
 class Look(StrEnum):
@@ -769,6 +969,9 @@ class PlanElement16(BaseModel):
     nudge: Nudge | None = Field(
         None, description="set by the user's hand edits only; never write it"
     )
+    handAnim: HandAnim15 | None = Field(
+        None, description="set by the user's hand edits only; never write it"
+    )
     type: Literal["roundupScene"]
     look: Look | None = "signal"
     phase: Phase | None = "item"
@@ -785,6 +988,15 @@ class PlanElement16(BaseModel):
     hook: str | None = Field("", max_length=90)
     colors: Colors | None = None
     fonts: Fonts1 | None = None
+
+
+class HandAnim16(BaseModel):
+    """
+    set by the user's hand edits only; never write it
+    """
+
+    in_: In | None = Field("style", alias="in")
+    out: Out | None = "style"
 
 
 class Anim(StrEnum):
@@ -824,12 +1036,24 @@ class ColorToken(StrEnum):
     ink = "ink"
 
 
+class HandAnim17(BaseModel):
+    """
+    set by the user's hand edits only; never write it
+    """
+
+    in_: In | None = Field("style", alias="in")
+    out: Out | None = "style"
+
+
 class Counter(BaseModel):
     id: str = Field(..., max_length=64, min_length=1)
     t0: float = Field(..., ge=0.0, le=600.0)
     t1: float = Field(..., ge=0.0, le=600.0)
     anchorWordIndex: int | None = Field(None, ge=0, le=9007199254740991)
     nudge: Nudge | None = Field(
+        None, description="set by the user's hand edits only; never write it"
+    )
+    handAnim: HandAnim17 | None = Field(
         None, description="set by the user's hand edits only; never write it"
     )
     type: Literal["counter"]
@@ -842,6 +1066,15 @@ class Counter(BaseModel):
     color: ColorToken | None = None
 
 
+class HandAnim18(BaseModel):
+    """
+    set by the user's hand edits only; never write it
+    """
+
+    in_: In | None = Field("style", alias="in")
+    out: Out | None = "style"
+
+
 class LockCard(BaseModel):
     id: str = Field(..., max_length=64, min_length=1)
     t0: float = Field(..., ge=0.0, le=600.0)
@@ -850,12 +1083,24 @@ class LockCard(BaseModel):
     nudge: Nudge | None = Field(
         None, description="set by the user's hand edits only; never write it"
     )
+    handAnim: HandAnim18 | None = Field(
+        None, description="set by the user's hand edits only; never write it"
+    )
     type: Literal["lockCard"]
     word: str = Field(..., max_length=24, min_length=1)
     kicker: str | None = Field("THE WORD", max_length=40)
     sub: str = Field(..., max_length=40)
     blurred: bool | None = True
     dark: bool | None = Field(False, description="dark variant for the payoff on the stage")
+
+
+class HandAnim19(BaseModel):
+    """
+    set by the user's hand edits only; never write it
+    """
+
+    in_: In | None = Field("style", alias="in")
+    out: Out | None = "style"
 
 
 class Ring(BaseModel):
@@ -873,10 +1118,22 @@ class PropPunchIn(BaseModel):
     nudge: Nudge | None = Field(
         None, description="set by the user's hand edits only; never write it"
     )
+    handAnim: HandAnim19 | None = Field(
+        None, description="set by the user's hand edits only; never write it"
+    )
     type: Literal["propPunchIn"]
     label: str = Field(..., max_length=40, min_length=1)
     ring: Ring
     labelTop: float | None = Field(600, ge=-4000.0, le=4000.0)
+
+
+class HandAnim20(BaseModel):
+    """
+    set by the user's hand edits only; never write it
+    """
+
+    in_: In | None = Field("style", alias="in")
+    out: Out | None = "style"
 
 
 class PostDay(RootModel[int]):
@@ -891,6 +1148,9 @@ class FeedPhone(BaseModel):
     nudge: Nudge | None = Field(
         None, description="set by the user's hand edits only; never write it"
     )
+    handAnim: HandAnim20 | None = Field(
+        None, description="set by the user's hand edits only; never write it"
+    )
     type: Literal["feedPhone"]
     imageId: str = Field(..., max_length=64, min_length=1)
     posts: int | None = Field(10, ge=3, le=14)
@@ -903,6 +1163,15 @@ class FeedPhone(BaseModel):
     dayLabel: str | None = Field("DAY", max_length=12)
 
 
+class HandAnim21(BaseModel):
+    """
+    set by the user's hand edits only; never write it
+    """
+
+    in_: In | None = Field("style", alias="in")
+    out: Out | None = "style"
+
+
 class Stamp(BaseModel):
     id: str = Field(..., max_length=64, min_length=1)
     t0: float = Field(..., ge=0.0, le=600.0)
@@ -911,8 +1180,20 @@ class Stamp(BaseModel):
     nudge: Nudge | None = Field(
         None, description="set by the user's hand edits only; never write it"
     )
+    handAnim: HandAnim21 | None = Field(
+        None, description="set by the user's hand edits only; never write it"
+    )
     type: Literal["stamp"]
     text: str = Field(..., max_length=24, min_length=1)
+
+
+class HandAnim22(BaseModel):
+    """
+    set by the user's hand edits only; never write it
+    """
+
+    in_: In | None = Field("style", alias="in")
+    out: Out | None = "style"
 
 
 class ChapterCard(BaseModel):
@@ -923,10 +1204,22 @@ class ChapterCard(BaseModel):
     nudge: Nudge | None = Field(
         None, description="set by the user's hand edits only; never write it"
     )
+    handAnim: HandAnim22 | None = Field(
+        None, description="set by the user's hand edits only; never write it"
+    )
     type: Literal["chapterCard"]
     number: str = Field(..., max_length=4, min_length=1)
     line: str = Field(..., max_length=60, min_length=1)
     italicLine: str = Field(..., max_length=60)
+
+
+class HandAnim23(BaseModel):
+    """
+    set by the user's hand edits only; never write it
+    """
+
+    in_: In | None = Field("style", alias="in")
+    out: Out | None = "style"
 
 
 class Frame(StrEnum):
@@ -946,6 +1239,9 @@ class ImageCard(BaseModel):
     nudge: Nudge | None = Field(
         None, description="set by the user's hand edits only; never write it"
     )
+    handAnim: HandAnim23 | None = Field(
+        None, description="set by the user's hand edits only; never write it"
+    )
     type: Literal["imageCard"]
     imageId: str = Field(..., max_length=64, min_length=1)
     label: str | None = Field("", max_length=40)
@@ -959,6 +1255,15 @@ class ImageCard(BaseModel):
         None,
         description='"none": the bare photo, no mount or border (when the user or the reference wants no borders)',
     )
+
+
+class HandAnim24(BaseModel):
+    """
+    set by the user's hand edits only; never write it
+    """
+
+    in_: In | None = Field("style", alias="in")
+    out: Out | None = "style"
 
 
 class ImageCardSpec(BaseModel):
@@ -976,6 +1281,15 @@ class ImageCardSpec(BaseModel):
     )
 
 
+class HandAnim25(BaseModel):
+    """
+    set by the user's hand edits only; never write it
+    """
+
+    in_: In | None = Field("style", alias="in")
+    out: Out | None = "style"
+
+
 class PatternId(StrEnum):
     jaali = "jaali"
     arches = "arches"
@@ -983,6 +1297,15 @@ class PatternId(StrEnum):
     leheriya = "leheriya"
     solid = "solid"
     blocks = "blocks"
+
+
+class HandAnim26(BaseModel):
+    """
+    set by the user's hand edits only; never write it
+    """
+
+    in_: In | None = Field("style", alias="in")
+    out: Out | None = "style"
 
 
 class ImageId(RootModel[str]):
@@ -1009,6 +1332,9 @@ class FilmStrip(BaseModel):
     nudge: Nudge | None = Field(
         None, description="set by the user's hand edits only; never write it"
     )
+    handAnim: HandAnim26 | None = Field(
+        None, description="set by the user's hand edits only; never write it"
+    )
     type: Literal["filmStrip"]
     imageIds: list[ImageId] = Field(..., max_length=3, min_length=1)
     objectPositions: list[ObjectPosition] | None = None
@@ -1020,12 +1346,24 @@ class FilmStrip(BaseModel):
     )
 
 
+class HandAnim27(BaseModel):
+    """
+    set by the user's hand edits only; never write it
+    """
+
+    in_: In | None = Field("style", alias="in")
+    out: Out | None = "style"
+
+
 class PatternCard(BaseModel):
     id: str = Field(..., max_length=64, min_length=1)
     t0: float = Field(..., ge=0.0, le=600.0)
     t1: float = Field(..., ge=0.0, le=600.0)
     anchorWordIndex: int | None = Field(None, ge=0, le=9007199254740991)
     nudge: Nudge | None = Field(
+        None, description="set by the user's hand edits only; never write it"
+    )
+    handAnim: HandAnim27 | None = Field(
         None, description="set by the user's hand edits only; never write it"
     )
     type: Literal["patternCard"]
@@ -1038,12 +1376,24 @@ class PatternCard(BaseModel):
     tilt: float | None = Field(0, ge=-20.0, le=20.0)
 
 
+class HandAnim28(BaseModel):
+    """
+    set by the user's hand edits only; never write it
+    """
+
+    in_: In | None = Field("style", alias="in")
+    out: Out | None = "style"
+
+
 class Equation(BaseModel):
     id: str = Field(..., max_length=64, min_length=1)
     t0: float = Field(..., ge=0.0, le=600.0)
     t1: float = Field(..., ge=0.0, le=600.0)
     anchorWordIndex: int | None = Field(None, ge=0, le=9007199254740991)
     nudge: Nudge | None = Field(
+        None, description="set by the user's hand edits only; never write it"
+    )
+    handAnim: HandAnim28 | None = Field(
         None, description="set by the user's hand edits only; never write it"
     )
     type: Literal["equation"]
@@ -1054,6 +1404,15 @@ class Equation(BaseModel):
     rightSize: int | None = Field(130, ge=40, le=320)
     leftColor: ColorToken | None = None
     rightColor: ColorToken | None = None
+
+
+class HandAnim29(BaseModel):
+    """
+    set by the user's hand edits only; never write it
+    """
+
+    in_: In | None = Field("style", alias="in")
+    out: Out | None = "style"
 
 
 class Burst(BaseModel):
@@ -1071,6 +1430,9 @@ class Reveal(BaseModel):
     nudge: Nudge | None = Field(
         None, description="set by the user's hand edits only; never write it"
     )
+    handAnim: HandAnim29 | None = Field(
+        None, description="set by the user's hand edits only; never write it"
+    )
     type: Literal["reveal"]
     word: str = Field(..., max_length=24, min_length=1)
     devanagari: str | None = Field(None, max_length=24)
@@ -1081,12 +1443,24 @@ class Reveal(BaseModel):
     )
 
 
+class HandAnim30(BaseModel):
+    """
+    set by the user's hand edits only; never write it
+    """
+
+    in_: In | None = Field("style", alias="in")
+    out: Out | None = "style"
+
+
 class StrikeLine(BaseModel):
     id: str = Field(..., max_length=64, min_length=1)
     t0: float = Field(..., ge=0.0, le=600.0)
     t1: float = Field(..., ge=0.0, le=600.0)
     anchorWordIndex: int | None = Field(None, ge=0, le=9007199254740991)
     nudge: Nudge | None = Field(
+        None, description="set by the user's hand edits only; never write it"
+    )
+    handAnim: HandAnim30 | None = Field(
         None, description="set by the user's hand edits only; never write it"
     )
     type: Literal["strikeLine"]
@@ -1097,6 +1471,15 @@ class StrikeLine(BaseModel):
     strikeDur: float | None = Field(0.5, ge=0.1)
     strikeWidth: float | None = Field(640, ge=50.0, le=4000.0)
     color: ColorToken | None = None
+
+
+class HandAnim31(BaseModel):
+    """
+    set by the user's hand edits only; never write it
+    """
+
+    in_: In | None = Field("style", alias="in")
+    out: Out | None = "style"
 
 
 class Item1(BaseModel):
@@ -1114,11 +1497,23 @@ class Chips(BaseModel):
     nudge: Nudge | None = Field(
         None, description="set by the user's hand edits only; never write it"
     )
+    handAnim: HandAnim31 | None = Field(
+        None, description="set by the user's hand edits only; never write it"
+    )
     type: Literal["chips"]
     items: list[Item1] = Field(..., max_length=6, min_length=1)
     x: float | None = Field(60, ge=-4000.0, le=4000.0)
     y: float | None = Field(230, ge=-4000.0, le=4000.0)
     size: int | None = Field(76, ge=30, le=160)
+
+
+class HandAnim32(BaseModel):
+    """
+    set by the user's hand edits only; never write it
+    """
+
+    in_: In | None = Field("style", alias="in")
+    out: Out | None = "style"
 
 
 class Look1(StrEnum):
@@ -1133,6 +1528,9 @@ class Cutout(BaseModel):
     t1: float = Field(..., ge=0.0, le=600.0)
     anchorWordIndex: int | None = Field(None, ge=0, le=9007199254740991)
     nudge: Nudge | None = Field(
+        None, description="set by the user's hand edits only; never write it"
+    )
+    handAnim: HandAnim32 | None = Field(
         None, description="set by the user's hand edits only; never write it"
     )
     type: Literal["cutout"]
@@ -1264,6 +1662,9 @@ class PlanElement5(BaseModel):
     nudge: Nudge | None = Field(
         None, description="set by the user's hand edits only; never write it"
     )
+    handAnim: HandAnim4 | None = Field(
+        None, description="set by the user's hand edits only; never write it"
+    )
     type: Literal["seasonWindow"]
     seasons: list[Season] = Field(..., max_length=4, min_length=1)
     x: float | None = Field(140, ge=-4000.0, le=4000.0)
@@ -1281,6 +1682,9 @@ class PlanElement9(BaseModel):
     t1: float = Field(..., ge=0.0, le=600.0)
     anchorWordIndex: int | None = Field(None, ge=0, le=9007199254740991)
     nudge: Nudge | None = Field(
+        None, description="set by the user's hand edits only; never write it"
+    )
+    handAnim: HandAnim8 | None = Field(
         None, description="set by the user's hand edits only; never write it"
     )
     type: Literal["crowd"]
@@ -1315,6 +1719,9 @@ class SplitCards(BaseModel):
     nudge: Nudge | None = Field(
         None, description="set by the user's hand edits only; never write it"
     )
+    handAnim: HandAnim24 | None = Field(
+        None, description="set by the user's hand edits only; never write it"
+    )
     type: Literal["splitCards"]
     cards: tuple[ImageCardSpec, ImageCardSpec]
     stagger: float | None = Field(0.15, ge=0.0, le=1.0)
@@ -1326,6 +1733,9 @@ class BleedPlate(BaseModel):
     t1: float = Field(..., ge=0.0, le=600.0)
     anchorWordIndex: int | None = Field(None, ge=0, le=9007199254740991)
     nudge: Nudge | None = Field(
+        None, description="set by the user's hand edits only; never write it"
+    )
+    handAnim: HandAnim25 | None = Field(
         None, description="set by the user's hand edits only; never write it"
     )
     type: Literal["bleedPlate"]
@@ -1364,6 +1774,9 @@ class PosterText(BaseModel):
     t1: float = Field(..., ge=0.0, le=600.0)
     anchorWordIndex: int | None = Field(None, ge=0, le=9007199254740991)
     nudge: Nudge | None = Field(
+        None, description="set by the user's hand edits only; never write it"
+    )
+    handAnim: HandAnim16 | None = Field(
         None, description="set by the user's hand edits only; never write it"
     )
     type: Literal["posterText"]

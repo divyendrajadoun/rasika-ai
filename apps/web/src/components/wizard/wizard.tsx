@@ -223,7 +223,32 @@ export function Wizard({
     } catch {
       /* ignore */
     }
+    // the photos themselves come from the server: a saved preview (blob:) link dies with the tab, and
+    // photos that finished uploading after the draft was last saved are not in it at all
+    let gone = false;
+    void fetch(`/api/uploads/image?projectId=${encodeURIComponent(resumeProjectId)}`)
+      .then((r) => (r.ok ? r.json() : null))
+      .then((res: { photos?: Array<{ id: string; url: string; filename: string; width?: number; height?: number }> } | null) => {
+        if (gone || !res?.photos) return;
+        const server = res.photos;
+        setDraft((d) => {
+          const byId = new Map(server.map((p) => [p.id, p]));
+          const kept = d.photos
+            .filter((p) => byId.has(p.assetId))
+            .map((p) => ({ ...p, previewUrl: byId.get(p.assetId)!.url }));
+          const known = new Set(kept.map((p) => p.assetId));
+          const found = server
+            .filter((p) => !known.has(p.id))
+            .map((p) => ({ assetId: p.id, previewUrl: p.url, filename: p.filename, label: "", sayWhen: "", width: p.width, height: p.height }));
+          return { ...d, photos: [...kept, ...found] };
+        });
+      })
+      .catch(() => {});
+    return () => {
+      gone = true;
+    };
   }, [resumeProjectId]);
+  const [photoUploads, setPhotoUploads] = useState(0);
   useEffect(() => {
     const pid = draft.upload?.projectId ?? draft.scriptProjectId ?? draft.clipsProjectId;
     if (!pid) return;
@@ -267,6 +292,7 @@ export function Wizard({
         !tooLong &&
         (draft.mode !== "reference" || Boolean(draft.reference?.complete))
       );
+    if (stepId === "photos" && photoUploads > 0) return false;
     if (stepId === "clips") return clipsReady(draft.clips);
     if (stepId === "script") return draft.script.text.trim().length >= 20 && !tooLong;
     if (stepId === "brief")
@@ -290,6 +316,7 @@ export function Wizard({
     draft.brief,
     tooLong,
     presenterEnabled,
+    photoUploads,
   ]);
 
   const ensureDraftProject = async (): Promise<string | null> => {
@@ -834,7 +861,8 @@ export function Wizard({
                   : undefined
             }
             value={draft.photos}
-            onChange={(photos) => setDraft((d) => ({ ...d, photos }))}
+            onChange={(photos) => setDraft((d) => ({ ...d, photos: typeof photos === "function" ? photos(d.photos) : photos }))}
+            onBusy={setPhotoUploads}
           />
         )}
         {(stepId === "style" || stepId === "brand") &&
@@ -986,7 +1014,8 @@ export function Wizard({
                       : undefined
                 }
                 value={draft.photos}
-                onChange={(photos) => setDraft((d) => ({ ...d, photos }))}
+                onChange={(photos) => setDraft((d) => ({ ...d, photos: typeof photos === "function" ? photos(d.photos) : photos }))}
+            onBusy={setPhotoUploads}
               />
             </div>
           </details>
@@ -1042,7 +1071,9 @@ export function Wizard({
             <button type="button" className="button" disabled={!canNext || pending} onClick={next}>
               {pending
                 ? "One moment…"
-                : stepId === "photos" &&
+                : photoUploads > 0
+                  ? "Uploading photos…"
+                  : stepId === "photos" &&
                     draft.photos.length === 0 &&
                     !(aiImagesEnabled && draft.ai?.aiImages)
                   ? "Skip photos"
@@ -1063,10 +1094,10 @@ export function Wizard({
               <button
                 type="button"
                 className="button"
-                disabled={pending || !consent || credits < cost}
+                disabled={pending || !consent || credits < cost || photoUploads > 0}
                 onClick={submit}
               >
-                {pending ? "Creating…" : "Create my edit"}
+                {pending ? "Creating…" : photoUploads > 0 ? "Uploading photos…" : "Create my edit"}
               </button>
             </div>
           )}

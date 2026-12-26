@@ -1,9 +1,10 @@
 "use client";
 
 import { Crop, ImagePlus, Trash2 } from "lucide-react";
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { CropDialog, type CropRect } from "@/components/wizard/crop-dialog";
 import { readImageSize } from "@/lib/media/probe-client";
+import { eachLimit, shrinkPhoto } from "@/lib/media/shrink-photo";
 import { uploadSmall } from "@/lib/upload/multipart-client";
 import { ACCEPTED_IMAGE } from "@/lib/upload/plan";
 import { MAX_ANIMATED, MAX_REEL_PHOTOS } from "@/lib/wizard-schema";
@@ -31,10 +32,13 @@ export function StepPhotos({
   onAi,
   aiEnabled = false,
   script,
+  onBusy,
 }: {
   projectId: string;
   value: PhotoItem[];
-  onChange: (v: PhotoItem[]) => void;
+  onChange: (v: PhotoItem[] | ((prev: PhotoItem[]) => PhotoItem[])) => void;
+  /** how many photos are still uploading (the wizard waits for them) */
+  onBusy?: (n: number) => void;
   /** "style": 1–3 references for an /animate film (they guide the look, they are never shown) */
   purpose?: "photos" | "style";
   /** AI image generation (Higgsfield), when the workspace has it */
@@ -55,33 +59,44 @@ export function StepPhotos({
     const room = MAX - value.length;
     const list = Array.from(files).slice(0, room);
     if (files.length > room) setError(`Up to ${MAX} ${purpose === "style" ? "style images" : "photos per reel"} (${files.length - room} skipped).`);
-    const added: PhotoItem[] = [];
-    for (const f of list) {
-      if (!ACCEPTED_IMAGE.includes(f.type)) {
-        setError(`${f.name}: use JPG, PNG, WebP or HEIC.`);
-        continue;
-      }
-      setBusy((b) => b + 1);
+    const ok = list.filter((f) => {
+      if (ACCEPTED_IMAGE.includes(f.type)) return true;
+      setError(`${f.name}: use JPG, PNG, WebP or HEIC.`);
+      return false;
+    });
+    setBusy((b) => b + ok.length);
+    // three at a time, each photo shown the moment it lands (not after the whole batch)
+    await eachLimit(ok, 3, async (f) => {
       try {
-        const dims = await readImageSize(f);
-        const assetId = await uploadSmall(projectId, "image", f, f.name, dims ?? undefined);
-        added.push({
+        const small = await shrinkPhoto(f);
+        const dims = small.width && small.height ? { width: small.width, height: small.height } : await readImageSize(f);
+        const assetId = await uploadSmall(projectId, "image", small.file, small.name, dims ?? undefined);
+        const item: PhotoItem = {
           assetId,
-          previewUrl: URL.createObjectURL(f),
-          filename: f.name,
+          previewUrl: URL.createObjectURL(small.file),
+          filename: small.name,
           label: "",
           sayWhen: "",
           width: dims?.width,
           height: dims?.height,
-        });
+        };
+        onChange((prev) => (prev.length >= MAX ? prev : [...prev, item]));
       } catch (e) {
         setError((e as Error).message);
       } finally {
         setBusy((b) => b - 1);
       }
-    }
-    if (added.length) onChange([...value, ...added]);
+    });
   };
+
+  // leaving mid-upload loses the photos still on their way: ask first
+  useEffect(() => {
+    onBusy?.(busy);
+    if (!busy) return;
+    const warn = (ev: BeforeUnloadEvent) => ev.preventDefault();
+    window.addEventListener("beforeunload", warn);
+    return () => window.removeEventListener("beforeunload", warn);
+  }, [busy, onBusy]);
 
   const update = (id: string, patch: Partial<PhotoItem>) =>
     onChange(value.map((p) => (p.assetId === id ? { ...p, ...patch } : p)));
@@ -114,7 +129,7 @@ export function StepPhotos({
         className="bg-surface hover:bg-raised mt-5 flex cursor-pointer items-center justify-center gap-3 rounded-[8px] border-2 border-dashed border-border p-5 text-center transition-colors transition"
       >
         <ImagePlus className="text-accent size-6" aria-hidden />
-        <span className="font-semibold">{busy ? `Uploading ${busy}…` : purpose === "style" ? "Add style images" : "Add photos"}</span>
+        <span className="font-semibold">{busy ? `Uploading ${busy} photo${busy === 1 ? "" : "s"}… they appear as each one lands` : purpose === "style" ? "Add style images" : "Add photos"}</span>
         <span className="text-muted-foreground text-sm">({value.length}/{MAX})</span>
         <input
           id="photos"

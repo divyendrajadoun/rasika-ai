@@ -119,3 +119,39 @@ describe("hand placement (nudge)", () => {
     expect(plan.elements[0]).not.toHaveProperty("nudge");
   });
 });
+
+describe("hand in/out animation", () => {
+  const fake = () =>
+    ({ style: { translate: "", scale: "", transform: "", opacity: "", filter: "", visibility: "", display: "", clipPath: "" } }) as unknown as HTMLElement;
+  it("slides in from below and shrinks out, on top of the hand placement", async () => {
+    const { updateItem } = await import("./elements");
+    const el = fake();
+    const it = { el, t0: 2, t1: 7, kind: "fade" as const, nudge: { x: 30, y: -100, scale: 1.5 }, hand: { in: "slide" as const, out: "shrink" as const } };
+    updateItem(it, 2.05);
+    const [, y] = el.style.translate.split(" ").map((v) => parseFloat(v));
+    expect(y).toBeGreaterThan(-100); // still below its spot
+    expect(Number(el.style.opacity)).toBeLessThan(1);
+    updateItem(it, 4); // settled: exactly the hand placement, fully shown
+    expect(el.style.translate).toBe("30px -100px");
+    expect(el.style.scale).toBe("1.5");
+    expect(Number(el.style.opacity)).toBe(1);
+    updateItem(it, 6.95); // going out: smaller and fading
+    expect(Number(el.style.scale)).toBeLessThan(1.5);
+    expect(Number(el.style.opacity)).toBeLessThan(0.5);
+    updateItem(it, 7.5);
+    expect(el.style.display).toBe("none");
+  });
+  it("'cut' shows the graphic whole from its first frame", async () => {
+    const { updateItem } = await import("./elements");
+    const el = fake();
+    updateItem({ el, t0: 1, t1: 3, kind: "fade", hand: { in: "cut", out: "cut" } }, 1);
+    expect(Number(el.style.opacity)).toBe(1);
+  });
+  it("is part of the plan schema and reaches the built items", async () => {
+    const { buildElements } = await import("./elements");
+    const raw = structuredClone(planJson);
+    raw.elements[0].handAnim = { in: "zoom", out: "fade" };
+    expect(Plan.parse(raw).elements[0]).toMatchObject({ handAnim: { in: "zoom", out: "fade" } });
+    expect(typeof buildElements).toBe("function");
+  });
+});

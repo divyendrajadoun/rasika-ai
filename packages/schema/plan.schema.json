@@ -686,6 +686,35 @@
                 }
               }
             },
+            "handAnim": {
+              "description": "set by the user's hand edits only; never write it",
+              "type": "object",
+              "properties": {
+                "in": {
+                  "default": "style",
+                  "type": "string",
+                  "enum": [
+                    "style",
+                    "fade",
+                    "pop",
+                    "slide",
+                    "zoom",
+                    "cut"
+                  ]
+                },
+                "out": {
+                  "default": "style",
+                  "type": "string",
+                  "enum": [
+                    "style",
+                    "fade",
+                    "slide",
+                    "shrink",
+                    "cut"
+                  ]
+                }
+              }
+            },
             "type": {
               "type": "string",
               "const": "broll"
@@ -868,6 +897,35 @@
                 }
               }
             },
+            "handAnim": {
+              "description": "set by the user's hand edits only; never write it",
+              "type": "object",
+              "properties": {
+                "in": {
+                  "default": "style",
+                  "type": "string",
+                  "enum": [
+                    "style",
+                    "fade",
+                    "pop",
+                    "slide",
+                    "zoom",
+                    "cut"
+                  ]
+                },
+                "out": {
+                  "default": "style",
+                  "type": "string",
+                  "enum": [
+                    "style",
+                    "fade",
+                    "slide",
+                    "shrink",
+                    "cut"
+                  ]
+                }
+              }
+            },
             "type": {
               "type": "string",
               "const": "browserCard"
@@ -973,6 +1031,35 @@
                   "type": "number",
                   "minimum": 0.3,
                   "maximum": 3
+                }
+              }
+            },
+            "handAnim": {
+              "description": "set by the user's hand edits only; never write it",
+              "type": "object",
+              "properties": {
+                "in": {
+                  "default": "style",
+                  "type": "string",
+                  "enum": [
+                    "style",
+                    "fade",
+                    "pop",
+                    "slide",
+                    "zoom",
+                    "cut"
+                  ]
+                },
+                "out": {
+                  "default": "style",
+                  "type": "string",
+                  "enum": [
+                    "style",
+                    "fade",
+                    "slide",
+                    "shrink",
+                    "cut"
+                  ]
                 }
               }
             },
@@ -1149,6 +1236,35 @@
                 }
               }
             },
+            "handAnim": {
+              "description": "set by the user's hand edits only; never write it",
+              "type": "object",
+              "properties": {
+                "in": {
+                  "default": "style",
+                  "type": "string",
+                  "enum": [
+                    "style",
+                    "fade",
+                    "pop",
+                    "slide",
+                    "zoom",
+                    "cut"
+                  ]
+                },
+                "out": {
+                  "default": "style",
+                  "type": "string",
+                  "enum": [
+                    "style",
+                    "fade",
+                    "slide",
+                    "shrink",
+                    "cut"
+                  ]
+                }
+              }
+            },
             "type": {
               "type": "string",
               "const": "fightHud"
@@ -1305,6 +1421,35 @@
                 }
               }
             },
+            "handAnim": {
+              "description": "set by the user's hand edits only; never write it",
+              "type": "object",
+              "properties": {
+                "in": {
+                  "default": "style",
+                  "type": "string",
+                  "enum": [
+                    "style",
+                    "fade",
+                    "pop",
+                    "slide",
+                    "zoom",
+                    "cut"
+                  ]
+                },
+                "out": {
+                  "default": "style",
+                  "type": "string",
+                  "enum": [
+                    "style",
+                    "fade",
+                    "slide",
+                    "shrink",
+                    "cut"
+                  ]
+                }
+              }
+            },
             "type": {
               "type": "string",
               "const": "seasonWindow"
@@ -1419,6 +1564,35 @@
                 }
               }
             },
+            "handAnim": {
+              "description": "set by the user's hand edits only; never write it",
+              "type": "object",
+              "properties": {
+                "in": {
+                  "default": "style",
+                  "type": "string",
+                  "enum": [
+                    "style",
+                    "fade",
+                    "pop",
+                    "slide",
+                    "zoom",
+                    "cut"
+                  ]
+                },
+                "out": {
+                  "default": "style",
+                  "type": "string",
+                  "enum": [
+                    "style",
+                    "fade",
+                    "slide",
+                    "shrink",
+                    "cut"
+                  ]
+                }
+              }
+            },
             "type": {
               "type": "string",
               "const": "noteMachine"
@@ -1519,6 +1693,35 @@
                   "type": "number",
                   "minimum": 0.3,
                   "maximum": 3
+                }
+              }
+            },
+            "handAnim": {
+              "description": "set by the user's hand edits only; never write it",
+              "type": "object",
+              "properties": {
+                "in": {
+                  "default": "style",
+                  "type": "string",
+                  "enum": [
+                    "style",
+                    "fade",
+                    "pop",
+                    "slide",
+                    "zoom",
+                    "cut"
+                  ]
+                },
+                "out": {
+                  "default": "style",
+                  "type": "string",
+                  "enum": [
+                    "style",
+                    "fade",
+                    "slide",
+                    "shrink",
+                    "cut"
+                  ]
                 }
               }
             },
@@ -1650,6 +1853,35 @@
                 }
               }
             },
+            "handAnim": {
+              "description": "set by the user's hand edits only; never write it",
+              "type": "object",
+              "properties": {
+                "in": {
+                  "default": "style",
+                  "type": "string",
+                  "enum": [
+                    "style",
+                    "fade",
+                    "pop",
+                    "slide",
+                    "zoom",
+                    "cut"
+                  ]
+                },
+                "out": {
+                  "default": "style",
+                  "type": "string",
+                  "enum": [
+                    "style",
+                    "fade",
+                    "slide",
+                    "shrink",
+                    "cut"
+                  ]
+                }
+              }
+            },
             "type": {
               "type": "string",
               "const": "explainerWorld"
@@ -1769,6 +2001,35 @@
                 }
               }
             },
+            "handAnim": {
+              "description": "set by the user's hand edits only; never write it",
+              "type": "object",
+              "properties": {
+                "in": {
+                  "default": "style",
+                  "type": "string",
+                  "enum": [
+                    "style",
+                    "fade",
+                    "pop",
+                    "slide",
+                    "zoom",
+                    "cut"
+                  ]
+                },
+                "out": {
+                  "default": "style",
+                  "type": "string",
+                  "enum": [
+                    "style",
+                    "fade",
+                    "slide",
+                    "shrink",
+                    "cut"
+                  ]
+                }
+              }
+            },
             "type": {
               "type": "string",
               "const": "crowd"
@@ -1866,6 +2127,35 @@
                   "type": "number",
                   "minimum": 0.3,
                   "maximum": 3
+                }
+              }
+            },
+            "handAnim": {
+              "description": "set by the user's hand edits only; never write it",
+              "type": "object",
+              "properties": {
+                "in": {
+                  "default": "style",
+                  "type": "string",
+                  "enum": [
+                    "style",
+                    "fade",
+                    "pop",
+                    "slide",
+                    "zoom",
+                    "cut"
+                  ]
+                },
+                "out": {
+                  "default": "style",
+                  "type": "string",
+                  "enum": [
+                    "style",
+                    "fade",
+                    "slide",
+                    "shrink",
+                    "cut"
+                  ]
                 }
               }
             },
@@ -1996,6 +2286,35 @@
                   "type": "number",
                   "minimum": 0.3,
                   "maximum": 3
+                }
+              }
+            },
+            "handAnim": {
+              "description": "set by the user's hand edits only; never write it",
+              "type": "object",
+              "properties": {
+                "in": {
+                  "default": "style",
+                  "type": "string",
+                  "enum": [
+                    "style",
+                    "fade",
+                    "pop",
+                    "slide",
+                    "zoom",
+                    "cut"
+                  ]
+                },
+                "out": {
+                  "default": "style",
+                  "type": "string",
+                  "enum": [
+                    "style",
+                    "fade",
+                    "slide",
+                    "shrink",
+                    "cut"
+                  ]
                 }
               }
             },
@@ -2159,6 +2478,35 @@
                 }
               }
             },
+            "handAnim": {
+              "description": "set by the user's hand edits only; never write it",
+              "type": "object",
+              "properties": {
+                "in": {
+                  "default": "style",
+                  "type": "string",
+                  "enum": [
+                    "style",
+                    "fade",
+                    "pop",
+                    "slide",
+                    "zoom",
+                    "cut"
+                  ]
+                },
+                "out": {
+                  "default": "style",
+                  "type": "string",
+                  "enum": [
+                    "style",
+                    "fade",
+                    "slide",
+                    "shrink",
+                    "cut"
+                  ]
+                }
+              }
+            },
             "type": {
               "type": "string",
               "const": "throughLine"
@@ -2288,6 +2636,35 @@
                 }
               }
             },
+            "handAnim": {
+              "description": "set by the user's hand edits only; never write it",
+              "type": "object",
+              "properties": {
+                "in": {
+                  "default": "style",
+                  "type": "string",
+                  "enum": [
+                    "style",
+                    "fade",
+                    "pop",
+                    "slide",
+                    "zoom",
+                    "cut"
+                  ]
+                },
+                "out": {
+                  "default": "style",
+                  "type": "string",
+                  "enum": [
+                    "style",
+                    "fade",
+                    "slide",
+                    "shrink",
+                    "cut"
+                  ]
+                }
+              }
+            },
             "type": {
               "type": "string",
               "const": "pageFlyover"
@@ -2384,6 +2761,35 @@
                   "type": "number",
                   "minimum": 0.3,
                   "maximum": 3
+                }
+              }
+            },
+            "handAnim": {
+              "description": "set by the user's hand edits only; never write it",
+              "type": "object",
+              "properties": {
+                "in": {
+                  "default": "style",
+                  "type": "string",
+                  "enum": [
+                    "style",
+                    "fade",
+                    "pop",
+                    "slide",
+                    "zoom",
+                    "cut"
+                  ]
+                },
+                "out": {
+                  "default": "style",
+                  "type": "string",
+                  "enum": [
+                    "style",
+                    "fade",
+                    "slide",
+                    "shrink",
+                    "cut"
+                  ]
                 }
               }
             },
@@ -2554,6 +2960,35 @@
                 }
               }
             },
+            "handAnim": {
+              "description": "set by the user's hand edits only; never write it",
+              "type": "object",
+              "properties": {
+                "in": {
+                  "default": "style",
+                  "type": "string",
+                  "enum": [
+                    "style",
+                    "fade",
+                    "pop",
+                    "slide",
+                    "zoom",
+                    "cut"
+                  ]
+                },
+                "out": {
+                  "default": "style",
+                  "type": "string",
+                  "enum": [
+                    "style",
+                    "fade",
+                    "slide",
+                    "shrink",
+                    "cut"
+                  ]
+                }
+              }
+            },
             "type": {
               "type": "string",
               "const": "codeScene"
@@ -2622,6 +3057,35 @@
                   "type": "number",
                   "minimum": 0.3,
                   "maximum": 3
+                }
+              }
+            },
+            "handAnim": {
+              "description": "set by the user's hand edits only; never write it",
+              "type": "object",
+              "properties": {
+                "in": {
+                  "default": "style",
+                  "type": "string",
+                  "enum": [
+                    "style",
+                    "fade",
+                    "pop",
+                    "slide",
+                    "zoom",
+                    "cut"
+                  ]
+                },
+                "out": {
+                  "default": "style",
+                  "type": "string",
+                  "enum": [
+                    "style",
+                    "fade",
+                    "slide",
+                    "shrink",
+                    "cut"
+                  ]
                 }
               }
             },
@@ -2865,6 +3329,35 @@
             }
           }
         },
+        "handAnim": {
+          "description": "set by the user's hand edits only; never write it",
+          "type": "object",
+          "properties": {
+            "in": {
+              "default": "style",
+              "type": "string",
+              "enum": [
+                "style",
+                "fade",
+                "pop",
+                "slide",
+                "zoom",
+                "cut"
+              ]
+            },
+            "out": {
+              "default": "style",
+              "type": "string",
+              "enum": [
+                "style",
+                "fade",
+                "slide",
+                "shrink",
+                "cut"
+              ]
+            }
+          }
+        },
         "type": {
           "type": "string",
           "const": "posterText"
@@ -3032,6 +3525,35 @@
             }
           }
         },
+        "handAnim": {
+          "description": "set by the user's hand edits only; never write it",
+          "type": "object",
+          "properties": {
+            "in": {
+              "default": "style",
+              "type": "string",
+              "enum": [
+                "style",
+                "fade",
+                "pop",
+                "slide",
+                "zoom",
+                "cut"
+              ]
+            },
+            "out": {
+              "default": "style",
+              "type": "string",
+              "enum": [
+                "style",
+                "fade",
+                "slide",
+                "shrink",
+                "cut"
+              ]
+            }
+          }
+        },
         "type": {
           "type": "string",
           "const": "counter"
@@ -3125,6 +3647,35 @@
             }
           }
         },
+        "handAnim": {
+          "description": "set by the user's hand edits only; never write it",
+          "type": "object",
+          "properties": {
+            "in": {
+              "default": "style",
+              "type": "string",
+              "enum": [
+                "style",
+                "fade",
+                "pop",
+                "slide",
+                "zoom",
+                "cut"
+              ]
+            },
+            "out": {
+              "default": "style",
+              "type": "string",
+              "enum": [
+                "style",
+                "fade",
+                "slide",
+                "shrink",
+                "cut"
+              ]
+            }
+          }
+        },
         "type": {
           "type": "string",
           "const": "lockCard"
@@ -3206,6 +3757,35 @@
               "type": "number",
               "minimum": 0.3,
               "maximum": 3
+            }
+          }
+        },
+        "handAnim": {
+          "description": "set by the user's hand edits only; never write it",
+          "type": "object",
+          "properties": {
+            "in": {
+              "default": "style",
+              "type": "string",
+              "enum": [
+                "style",
+                "fade",
+                "pop",
+                "slide",
+                "zoom",
+                "cut"
+              ]
+            },
+            "out": {
+              "default": "style",
+              "type": "string",
+              "enum": [
+                "style",
+                "fade",
+                "slide",
+                "shrink",
+                "cut"
+              ]
             }
           }
         },
@@ -3309,6 +3889,35 @@
               "type": "number",
               "minimum": 0.3,
               "maximum": 3
+            }
+          }
+        },
+        "handAnim": {
+          "description": "set by the user's hand edits only; never write it",
+          "type": "object",
+          "properties": {
+            "in": {
+              "default": "style",
+              "type": "string",
+              "enum": [
+                "style",
+                "fade",
+                "pop",
+                "slide",
+                "zoom",
+                "cut"
+              ]
+            },
+            "out": {
+              "default": "style",
+              "type": "string",
+              "enum": [
+                "style",
+                "fade",
+                "slide",
+                "shrink",
+                "cut"
+              ]
             }
           }
         },
@@ -3424,6 +4033,35 @@
             }
           }
         },
+        "handAnim": {
+          "description": "set by the user's hand edits only; never write it",
+          "type": "object",
+          "properties": {
+            "in": {
+              "default": "style",
+              "type": "string",
+              "enum": [
+                "style",
+                "fade",
+                "pop",
+                "slide",
+                "zoom",
+                "cut"
+              ]
+            },
+            "out": {
+              "default": "style",
+              "type": "string",
+              "enum": [
+                "style",
+                "fade",
+                "slide",
+                "shrink",
+                "cut"
+              ]
+            }
+          }
+        },
         "type": {
           "type": "string",
           "const": "stamp"
@@ -3486,6 +4124,35 @@
               "type": "number",
               "minimum": 0.3,
               "maximum": 3
+            }
+          }
+        },
+        "handAnim": {
+          "description": "set by the user's hand edits only; never write it",
+          "type": "object",
+          "properties": {
+            "in": {
+              "default": "style",
+              "type": "string",
+              "enum": [
+                "style",
+                "fade",
+                "pop",
+                "slide",
+                "zoom",
+                "cut"
+              ]
+            },
+            "out": {
+              "default": "style",
+              "type": "string",
+              "enum": [
+                "style",
+                "fade",
+                "slide",
+                "shrink",
+                "cut"
+              ]
             }
           }
         },
@@ -3562,6 +4229,35 @@
               "type": "number",
               "minimum": 0.3,
               "maximum": 3
+            }
+          }
+        },
+        "handAnim": {
+          "description": "set by the user's hand edits only; never write it",
+          "type": "object",
+          "properties": {
+            "in": {
+              "default": "style",
+              "type": "string",
+              "enum": [
+                "style",
+                "fade",
+                "pop",
+                "slide",
+                "zoom",
+                "cut"
+              ]
+            },
+            "out": {
+              "default": "style",
+              "type": "string",
+              "enum": [
+                "style",
+                "fade",
+                "slide",
+                "shrink",
+                "cut"
+              ]
             }
           }
         },
@@ -3675,6 +4371,35 @@
               "type": "number",
               "minimum": 0.3,
               "maximum": 3
+            }
+          }
+        },
+        "handAnim": {
+          "description": "set by the user's hand edits only; never write it",
+          "type": "object",
+          "properties": {
+            "in": {
+              "default": "style",
+              "type": "string",
+              "enum": [
+                "style",
+                "fade",
+                "pop",
+                "slide",
+                "zoom",
+                "cut"
+              ]
+            },
+            "out": {
+              "default": "style",
+              "type": "string",
+              "enum": [
+                "style",
+                "fade",
+                "slide",
+                "shrink",
+                "cut"
+              ]
             }
           }
         },
@@ -3819,6 +4544,35 @@
             }
           }
         },
+        "handAnim": {
+          "description": "set by the user's hand edits only; never write it",
+          "type": "object",
+          "properties": {
+            "in": {
+              "default": "style",
+              "type": "string",
+              "enum": [
+                "style",
+                "fade",
+                "pop",
+                "slide",
+                "zoom",
+                "cut"
+              ]
+            },
+            "out": {
+              "default": "style",
+              "type": "string",
+              "enum": [
+                "style",
+                "fade",
+                "slide",
+                "shrink",
+                "cut"
+              ]
+            }
+          }
+        },
         "type": {
           "type": "string",
           "const": "bleedPlate"
@@ -3916,6 +4670,35 @@
               "type": "number",
               "minimum": 0.3,
               "maximum": 3
+            }
+          }
+        },
+        "handAnim": {
+          "description": "set by the user's hand edits only; never write it",
+          "type": "object",
+          "properties": {
+            "in": {
+              "default": "style",
+              "type": "string",
+              "enum": [
+                "style",
+                "fade",
+                "pop",
+                "slide",
+                "zoom",
+                "cut"
+              ]
+            },
+            "out": {
+              "default": "style",
+              "type": "string",
+              "enum": [
+                "style",
+                "fade",
+                "slide",
+                "shrink",
+                "cut"
+              ]
             }
           }
         },
@@ -4049,6 +4832,35 @@
             }
           }
         },
+        "handAnim": {
+          "description": "set by the user's hand edits only; never write it",
+          "type": "object",
+          "properties": {
+            "in": {
+              "default": "style",
+              "type": "string",
+              "enum": [
+                "style",
+                "fade",
+                "pop",
+                "slide",
+                "zoom",
+                "cut"
+              ]
+            },
+            "out": {
+              "default": "style",
+              "type": "string",
+              "enum": [
+                "style",
+                "fade",
+                "slide",
+                "shrink",
+                "cut"
+              ]
+            }
+          }
+        },
         "type": {
           "type": "string",
           "const": "patternCard"
@@ -4147,6 +4959,35 @@
             }
           }
         },
+        "handAnim": {
+          "description": "set by the user's hand edits only; never write it",
+          "type": "object",
+          "properties": {
+            "in": {
+              "default": "style",
+              "type": "string",
+              "enum": [
+                "style",
+                "fade",
+                "pop",
+                "slide",
+                "zoom",
+                "cut"
+              ]
+            },
+            "out": {
+              "default": "style",
+              "type": "string",
+              "enum": [
+                "style",
+                "fade",
+                "slide",
+                "shrink",
+                "cut"
+              ]
+            }
+          }
+        },
         "type": {
           "type": "string",
           "const": "equation"
@@ -4239,6 +5080,35 @@
               "type": "number",
               "minimum": 0.3,
               "maximum": 3
+            }
+          }
+        },
+        "handAnim": {
+          "description": "set by the user's hand edits only; never write it",
+          "type": "object",
+          "properties": {
+            "in": {
+              "default": "style",
+              "type": "string",
+              "enum": [
+                "style",
+                "fade",
+                "pop",
+                "slide",
+                "zoom",
+                "cut"
+              ]
+            },
+            "out": {
+              "default": "style",
+              "type": "string",
+              "enum": [
+                "style",
+                "fade",
+                "slide",
+                "shrink",
+                "cut"
+              ]
             }
           }
         },
@@ -4356,6 +5226,35 @@
             }
           }
         },
+        "handAnim": {
+          "description": "set by the user's hand edits only; never write it",
+          "type": "object",
+          "properties": {
+            "in": {
+              "default": "style",
+              "type": "string",
+              "enum": [
+                "style",
+                "fade",
+                "pop",
+                "slide",
+                "zoom",
+                "cut"
+              ]
+            },
+            "out": {
+              "default": "style",
+              "type": "string",
+              "enum": [
+                "style",
+                "fade",
+                "slide",
+                "shrink",
+                "cut"
+              ]
+            }
+          }
+        },
         "type": {
           "type": "string",
           "const": "strikeLine"
@@ -4450,6 +5349,35 @@
               "type": "number",
               "minimum": 0.3,
               "maximum": 3
+            }
+          }
+        },
+        "handAnim": {
+          "description": "set by the user's hand edits only; never write it",
+          "type": "object",
+          "properties": {
+            "in": {
+              "default": "style",
+              "type": "string",
+              "enum": [
+                "style",
+                "fade",
+                "pop",
+                "slide",
+                "zoom",
+                "cut"
+              ]
+            },
+            "out": {
+              "default": "style",
+              "type": "string",
+              "enum": [
+                "style",
+                "fade",
+                "slide",
+                "shrink",
+                "cut"
+              ]
             }
           }
         },
@@ -4560,6 +5488,35 @@
               "type": "number",
               "minimum": 0.3,
               "maximum": 3
+            }
+          }
+        },
+        "handAnim": {
+          "description": "set by the user's hand edits only; never write it",
+          "type": "object",
+          "properties": {
+            "in": {
+              "default": "style",
+              "type": "string",
+              "enum": [
+                "style",
+                "fade",
+                "pop",
+                "slide",
+                "zoom",
+                "cut"
+              ]
+            },
+            "out": {
+              "default": "style",
+              "type": "string",
+              "enum": [
+                "style",
+                "fade",
+                "slide",
+                "shrink",
+                "cut"
+              ]
             }
           }
         },

@@ -117,4 +117,6 @@ def test_spelling_pass_sees_the_notes() -> None:
 def test_the_planner_never_sees_the_editors_hand_placement():
     from rasika_worker.planner import load_plan_schema
 
-    assert "nudge" not in json.dumps(load_plan_schema())
+    seen = json.dumps(load_plan_schema())
+    assert "nudge" not in seen
+    assert "handAnim" not in seen and "HandAnim" not in seen

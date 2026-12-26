@@ -100,12 +100,21 @@ export const Nudge = z.object({
 });
 export type Nudge = z.infer<typeof Nudge>;
 
+/** How the user wants a graphic to come in and go out, in place of the style's own motion ("style"
+ *  keeps it). Set only by the user ("Edit by hand"); planners leave it out. */
+export const HandAnim = z.object({
+  in: z.enum(["style", "fade", "pop", "slide", "zoom", "cut"]).default("style"),
+  out: z.enum(["style", "fade", "slide", "shrink", "cut"]).default("style"),
+});
+export type HandAnim = z.infer<typeof HandAnim>;
+
 const Timed = {
   id: Id,
   t0: Sec,
   t1: Sec,
   anchorWordIndex: z.number().int().min(0).optional(),
   nudge: Nudge.optional().describe("set by the user's hand edits only; never write it"),
+  handAnim: HandAnim.optional().describe("set by the user's hand edits only; never write it"),
 };
 
 export const PosterText = z.object({

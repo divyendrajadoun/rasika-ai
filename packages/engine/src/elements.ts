@@ -8,6 +8,7 @@
 import type {
   ColorToken,
   EndCard,
+  HandAnim,
   PlanElement,
   TextFont,
   TextLine,
@@ -63,6 +64,10 @@ export interface Item {
   fn?: (el: HTMLElement, a: number, t: number, ex: number) => void;
   /** plan element this item belongs to (for the editor's hit-testing) */
   elementId?: string;
+  /** the user's hand placement (kept here so a hand in/out animation can move on top of it) */
+  nudge?: { x?: number; y?: number; scale?: number };
+  /** the user's own in/out animation, in place of the style's */
+  hand?: HandAnim;
 }
 
 export interface BuildCtx {
@@ -118,9 +123,14 @@ export function buildElements(elements: readonly PlanElement[], ctx: BuildCtx): 
   const items: Item[] = [];
   for (const el of elements) {
     const nudge = "nudge" in el ? el.nudge : undefined;
+    const hand = "handAnim" in el ? el.handAnim : undefined;
     for (const it of buildElement(el, ctx)) {
       it.elementId = el.id;
-      if (nudge) applyNudge(it.el, nudge);
+      if (nudge) {
+        it.nudge = nudge;
+        applyNudge(it.el, nudge);
+      }
+      if (hand && (hand.in !== "style" || hand.out !== "style")) it.hand = hand;
       items.push(it);
     }
   }
@@ -853,16 +863,92 @@ function withExit(
 
 /** Per-frame update for one item — the reference render loop body, under the style's motion. */
 export function updateItem(it: Item, t: number, m: Motion = DEFAULT_MOTION): void {
-  const { el, t0, t1, kind } = it;
+  const { el, t0, t1 } = it;
   if (t < t0 - 0.001 || t > t1) {
     el.style.display = "none";
     return;
   }
   el.style.display = "";
   const a = t - t0;
-  const sp = m.speed;
   const ex =
-    m.exit === "cut" ? (t >= t1 - 0.001 ? 1 : 0) : prog(t, t1 - 0.26 * sp, t1, E.inCubic);
+    m.exit === "cut" ? (t >= t1 - 0.001 ? 1 : 0) : prog(t, t1 - 0.26 * m.speed, t1, E.inCubic);
+  const h = it.hand;
+  if (!h) {
+    styleMotion(it, a, t, ex, m);
+    it.fn?.(el, a, t, ex);
+    return;
+  }
+  // the user's own in/out: the style's motion holds its settled pose, the hand motion plays on top
+  const userIn = h.in !== "style",
+    userOut = h.out !== "style";
+  styleMotion(it, userIn ? Math.max(a, HAND_SETTLE) : a, t, userOut ? 0 : ex, m);
+  it.fn?.(el, a, t, userOut ? 0 : ex);
+  handMotion(it, h, a, t);
+}
+
+/** past this many seconds every style's entrance has landed */
+const HAND_SETTLE = 1.5;
+
+/** The user's in/out animation, written to the individual translate / scale properties (on top of
+ *  the hand placement) and multiplied into the opacity the style left. */
+function handMotion(it: Item, h: HandAnim, a: number, t: number): void {
+  const { el, t0, t1 } = it;
+  const life = Math.max(0.01, t1 - t0);
+  const p = h.in === "style" || h.in === "cut" ? 1 : prog(a, 0, Math.min(0.45, life / 2));
+  const q = h.out === "style" || h.out === "cut" ? 0 : prog(t, t1 - Math.min(0.35, life / 2), t1);
+  let dy = 0,
+    s = 1,
+    o = 1;
+  switch (h.in) {
+    case "fade":
+      o *= E.outCubic(p);
+      break;
+    case "pop":
+      s *= 0.4 + 0.6 * E.outBack(p);
+      o *= clampUnit(p * 4);
+      break;
+    case "slide":
+      dy += (1 - E.outExpo(p)) * 220;
+      o *= clampUnit(p * 2.5);
+      break;
+    case "zoom":
+      s *= 1.35 - 0.35 * E.outCubic(p);
+      o *= E.outCubic(p);
+      break;
+  }
+  switch (h.out) {
+    case "fade":
+      o *= 1 - q;
+      break;
+    case "slide":
+      dy += E.inCubic(q) * 260;
+      o *= 1 - q;
+      break;
+    case "shrink":
+      s *= 1 - 0.6 * E.inCubic(q);
+      o *= 1 - q;
+      break;
+  }
+  const n = it.nudge ?? {};
+  const x = n.x ?? 0,
+    y = (n.y ?? 0) + dy,
+    k = (n.scale ?? 1) * s;
+  el.style.translate = x || y ? `${x}px ${y}px` : "";
+  el.style.scale = Math.abs(k - 1) > 1e-4 ? String(k) : "";
+  if (o < 1) {
+    const base = el.style.opacity === "" ? 1 : Number(el.style.opacity);
+    const v = (Number.isFinite(base) ? base : 1) * o;
+    el.style.opacity = String(v);
+    if (v <= 0.001) el.style.visibility = "hidden";
+  }
+}
+
+const clampUnit = (v: number) => Math.max(0, Math.min(1, v));
+
+/** The style's own motion for one item at `a` seconds in, `ex` of the way through its exit. */
+function styleMotion(it: Item, a: number, t: number, ex: number, m: Motion): void {
+  const { el, t0, t1, kind } = it;
+  const sp = m.speed;
   const fadeOrCut: ExitKind = m.exit === "cut" ? "cut" : "fade";
   switch (kind) {
     case "rise":
@@ -947,7 +1033,6 @@ export function updateItem(it: Item, t: number, m: Motion = DEFAULT_MOTION): voi
     case "none":
       break;
   }
-  it.fn?.(el, a, t, ex);
 }
 
 export { nextId };

@@ -1113,7 +1113,7 @@ export async function saveHandEdit(input: unknown): Promise<ActionResult> {
       .from(schema.auditLog)
       .where(and(eq(schema.auditLog.entityId, r.projectId), eq(schema.auditLog.action, "project.handedit"))),
     db
-      .select({ id: schema.assets.id })
+      .select({ id: schema.assets.id, meta: schema.assets.meta })
       .from(schema.assets)
       .where(and(eq(schema.assets.projectId, r.projectId), eq(schema.assets.kind, "image"))),
   ]);
@@ -1136,7 +1136,8 @@ export async function saveHandEdit(input: unknown): Promise<ActionResult> {
     const applied = applyHandPatches(
       plan.elements as Array<Record<string, unknown> & { id: string; type: string }>,
       r.patches,
-      new Set(images.map((i) => i.id)),
+      new Map(images.map((i) => [i.id, (i.meta ?? {}) as { width?: number; height?: number }])),
+      Number((plan.meta as { durationSec?: number } | undefined)?.durationSec) || 600,
     );
     if ("error" in applied) return { error: applied.error };
     const next = { ...plan, elements: applied.elements };

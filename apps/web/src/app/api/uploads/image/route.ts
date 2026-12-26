@@ -4,7 +4,7 @@ import { db, schema } from "@/db";
 import { requireApiUser } from "@/lib/auth";
 import { MAX_REEL_PHOTOS } from "@/lib/wizard-schema";
 import { env } from "@/lib/env";
-import { deleteObject, presignPut, storageKey } from "@/lib/storage/s3";
+import { deleteObject, presignGet, presignPut, storageKey } from "@/lib/storage/s3";
 import {
   ACCEPTED_IMAGE,
   MAX_VOICE_NOTES,
@@ -98,6 +98,34 @@ export async function POST(req: Request) {
       .where(eq(schema.projects.id, b.projectId));
   }
   return Response.json({ assetId: id, url: await presignPut(key, b.mime) });
+}
+
+/** A draft's photos, for the wizard to show again after a reload (its own preview links die with the tab). */
+export async function GET(req: Request) {
+  const user = await requireApiUser();
+  if (user instanceof Response) return user;
+  const projectId = new URL(req.url).searchParams.get("projectId") ?? "";
+  if (!z.string().uuid().safeParse(projectId).success) return Response.json({ error: "Bad request" }, { status: 400 });
+  const rows = await db
+    .select({ id: schema.assets.id, key: schema.assets.storageKey, filename: schema.assets.filename, meta: schema.assets.meta })
+    .from(schema.assets)
+    .innerJoin(schema.projects, eq(schema.projects.id, schema.assets.projectId))
+    .where(
+      and(
+        eq(schema.assets.projectId, projectId),
+        eq(schema.assets.kind, "image"),
+        eq(schema.projects.userId, user.id),
+        isNull(schema.projects.deletedAt),
+      ),
+    )
+    .orderBy(schema.assets.createdAt);
+  const photos = await Promise.all(
+    rows.map(async (r) => {
+      const m = (r.meta ?? {}) as { width?: number; height?: number };
+      return { id: r.id, url: await presignGet(r.key), filename: r.filename ?? "photo.jpg", width: m.width, height: m.height };
+    }),
+  );
+  return Response.json({ photos });
 }
 
 const Del = z.object({ assetId: z.string().uuid() });

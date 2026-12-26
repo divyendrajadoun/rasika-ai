@@ -39,7 +39,13 @@ export default async function HandEditPage({ params }: { params: Promise<{ id: s
   const images = assets
     .filter((a) => a.kind === "image")
     .sort((a, b) => (a.meta.order ?? 0) - (b.meta.order ?? 0))
-    .map((a, i) => ({ id: a.id, url: a.url, label: a.meta.label || `Photo ${i + 1}` }));
+    .map((a, i) => ({
+      id: a.id,
+      url: a.url,
+      label: a.meta.label || `Photo ${i + 1}`,
+      width: Number(a.meta.width) || undefined,
+      height: Number(a.meta.height) || undefined,
+    }));
   return (
     <HandEditor
       projectId={id}

@@ -56,15 +56,21 @@ def load_plan_schema() -> dict[str, Any]:
     return _without_user_fields(schema)
 
 
+# fields only the user sets in "Edit by hand" (placement, in/out animation) and their $defs
+_USER_FIELDS = {"nudge", "handAnim"}
+_USER_DEFS = {"Nudge", "HandAnim"}
+
+
 def _without_user_fields(node: Any) -> Any:
-    """The schema the model sees, minus fields only the user sets (`nudge`, the editor's hand
-    placement): the model never writes them and the prompt stays its old size."""
+    """The schema the model sees, minus fields only the user sets (`nudge` and `handAnim`, the
+    editor's hand placement and animation): the model never writes them and the prompt stays its
+    old size."""
     if isinstance(node, dict):
-        out = {k: _without_user_fields(v) for k, v in node.items() if k != "Nudge"}
+        out = {k: _without_user_fields(v) for k, v in node.items() if k not in _USER_DEFS}
         if isinstance(out.get("properties"), dict):
-            out["properties"] = {k: v for k, v in out["properties"].items() if k != "nudge"}
+            out["properties"] = {k: v for k, v in out["properties"].items() if k not in _USER_FIELDS}
         if isinstance(out.get("required"), list):
-            out["required"] = [r for r in out["required"] if r != "nudge"]
+            out["required"] = [r for r in out["required"] if r not in _USER_FIELDS]
         return out
     if isinstance(node, list):
         return [_without_user_fields(v) for v in node]
