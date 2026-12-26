@@ -99,3 +99,23 @@ describe("harness", () => {
     expect(framePattern("still.jpg")(99)).toBe("still.jpg");
   });
 });
+
+describe("hand placement (nudge)", () => {
+  it("uses the individual translate / scale properties, so the animation transform still runs", async () => {
+    const { applyNudge } = await import("./elements");
+    const el = { style: { translate: "", scale: "", transform: "scale(.9)" } } as unknown as HTMLElement;
+    applyNudge(el, { x: 40, y: -120, scale: 1.4 });
+    expect(el.style.translate).toBe("40px -120px");
+    expect(el.style.scale).toBe("1.4");
+    expect(el.style.transform).toBe("scale(.9)");
+    applyNudge(el, { x: 0, y: 0, scale: 1 });
+    expect([el.style.translate, el.style.scale]).toEqual(["", ""]);
+  });
+  it("is part of the plan schema for every timed graphic", () => {
+    const plan = Plan.parse(planJson);
+    const raw = structuredClone(planJson);
+    raw.elements[0].nudge = { x: 12, y: -30, scale: 1.2 };
+    expect(Plan.parse(raw).elements[0]).toMatchObject({ nudge: { x: 12, y: -30, scale: 1.2 } });
+    expect(plan.elements[0]).not.toHaveProperty("nudge");
+  });
+});

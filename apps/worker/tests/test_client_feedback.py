@@ -3,6 +3,7 @@
 
 from __future__ import annotations
 
+import json
 from typing import Any
 
 from rasika_worker.planner import (
@@ -111,3 +112,9 @@ def test_spelling_pass_sees_the_notes() -> None:
         and "names from the notes: Baisa Bling" in body
     )
     assert res.words[1]["w"] == "Baisa Bling"
+
+
+def test_the_planner_never_sees_the_editors_hand_placement():
+    from rasika_worker.planner import load_plan_schema
+
+    assert "nudge" not in json.dumps(load_plan_schema())

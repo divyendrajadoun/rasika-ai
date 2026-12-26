@@ -1,6 +1,7 @@
 "use client";
 
 import Image from "next/image";
+import Link from "next/link";
 import { type ReactNode, useEffect, useRef, useState, useTransition } from "react";
 import { useRouter } from "next/navigation";
 import { saveKit, type Kit } from "@/app/dashboard/kits";
@@ -394,6 +395,23 @@ export function ResultStudio({
             <>
               {!editable && (
                 <p className="text-muted text-sm">This kind of reel has no scenes to change.</p>
+              )}
+              {editable && (
+                <Link
+                  href={`/dashboard/p/${projectId}/edit`}
+                  aria-disabled={busy || undefined}
+                  className={`border-border bg-raised flex items-center justify-between gap-3 rounded-xl border p-3 ${
+                    busy ? "pointer-events-none opacity-50" : "hover:border-amber-400"
+                  }`}
+                >
+                  <span>
+                    <span className="block font-semibold">Edit by hand</span>
+                    <span className="text-muted block text-sm">
+                      Drag, resize and retype graphics, swap photos, remove borders. See it live, then render once.
+                    </span>
+                  </span>
+                  <span aria-hidden className="text-xl">→</span>
+                </Link>
               )}
               {editable && scenes.length > 0 && (
                 <div>

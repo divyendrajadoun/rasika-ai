@@ -662,6 +662,30 @@
               "minimum": 0,
               "maximum": 9007199254740991
             },
+            "nudge": {
+              "description": "set by the user's hand edits only; never write it",
+              "type": "object",
+              "properties": {
+                "x": {
+                  "default": 0,
+                  "type": "number",
+                  "minimum": -1080,
+                  "maximum": 1080
+                },
+                "y": {
+                  "default": 0,
+                  "type": "number",
+                  "minimum": -1920,
+                  "maximum": 1920
+                },
+                "scale": {
+                  "default": 1,
+                  "type": "number",
+                  "minimum": 0.3,
+                  "maximum": 3
+                }
+              }
+            },
             "type": {
               "type": "string",
               "const": "broll"
@@ -820,6 +844,30 @@
               "minimum": 0,
               "maximum": 9007199254740991
             },
+            "nudge": {
+              "description": "set by the user's hand edits only; never write it",
+              "type": "object",
+              "properties": {
+                "x": {
+                  "default": 0,
+                  "type": "number",
+                  "minimum": -1080,
+                  "maximum": 1080
+                },
+                "y": {
+                  "default": 0,
+                  "type": "number",
+                  "minimum": -1920,
+                  "maximum": 1920
+                },
+                "scale": {
+                  "default": 1,
+                  "type": "number",
+                  "minimum": 0.3,
+                  "maximum": 3
+                }
+              }
+            },
             "type": {
               "type": "string",
               "const": "browserCard"
@@ -903,6 +951,30 @@
               "type": "integer",
               "minimum": 0,
               "maximum": 9007199254740991
+            },
+            "nudge": {
+              "description": "set by the user's hand edits only; never write it",
+              "type": "object",
+              "properties": {
+                "x": {
+                  "default": 0,
+                  "type": "number",
+                  "minimum": -1080,
+                  "maximum": 1080
+                },
+                "y": {
+                  "default": 0,
+                  "type": "number",
+                  "minimum": -1920,
+                  "maximum": 1920
+                },
+                "scale": {
+                  "default": 1,
+                  "type": "number",
+                  "minimum": 0.3,
+                  "maximum": 3
+                }
+              }
             },
             "type": {
               "type": "string",
@@ -1053,6 +1125,30 @@
               "minimum": 0,
               "maximum": 9007199254740991
             },
+            "nudge": {
+              "description": "set by the user's hand edits only; never write it",
+              "type": "object",
+              "properties": {
+                "x": {
+                  "default": 0,
+                  "type": "number",
+                  "minimum": -1080,
+                  "maximum": 1080
+                },
+                "y": {
+                  "default": 0,
+                  "type": "number",
+                  "minimum": -1920,
+                  "maximum": 1920
+                },
+                "scale": {
+                  "default": 1,
+                  "type": "number",
+                  "minimum": 0.3,
+                  "maximum": 3
+                }
+              }
+            },
             "type": {
               "type": "string",
               "const": "fightHud"
@@ -1185,6 +1281,30 @@
               "minimum": 0,
               "maximum": 9007199254740991
             },
+            "nudge": {
+              "description": "set by the user's hand edits only; never write it",
+              "type": "object",
+              "properties": {
+                "x": {
+                  "default": 0,
+                  "type": "number",
+                  "minimum": -1080,
+                  "maximum": 1080
+                },
+                "y": {
+                  "default": 0,
+                  "type": "number",
+                  "minimum": -1920,
+                  "maximum": 1920
+                },
+                "scale": {
+                  "default": 1,
+                  "type": "number",
+                  "minimum": 0.3,
+                  "maximum": 3
+                }
+              }
+            },
             "type": {
               "type": "string",
               "const": "seasonWindow"
@@ -1275,6 +1395,30 @@
               "minimum": 0,
               "maximum": 9007199254740991
             },
+            "nudge": {
+              "description": "set by the user's hand edits only; never write it",
+              "type": "object",
+              "properties": {
+                "x": {
+                  "default": 0,
+                  "type": "number",
+                  "minimum": -1080,
+                  "maximum": 1080
+                },
+                "y": {
+                  "default": 0,
+                  "type": "number",
+                  "minimum": -1920,
+                  "maximum": 1920
+                },
+                "scale": {
+                  "default": 1,
+                  "type": "number",
+                  "minimum": 0.3,
+                  "maximum": 3
+                }
+              }
+            },
             "type": {
               "type": "string",
               "const": "noteMachine"
@@ -1353,6 +1497,30 @@
               "type": "integer",
               "minimum": 0,
               "maximum": 9007199254740991
+            },
+            "nudge": {
+              "description": "set by the user's hand edits only; never write it",
+              "type": "object",
+              "properties": {
+                "x": {
+                  "default": 0,
+                  "type": "number",
+                  "minimum": -1080,
+                  "maximum": 1080
+                },
+                "y": {
+                  "default": 0,
+                  "type": "number",
+                  "minimum": -1920,
+                  "maximum": 1920
+                },
+                "scale": {
+                  "default": 1,
+                  "type": "number",
+                  "minimum": 0.3,
+                  "maximum": 3
+                }
+              }
             },
             "type": {
               "type": "string",
@@ -1458,6 +1626,30 @@
               "minimum": 0,
               "maximum": 9007199254740991
             },
+            "nudge": {
+              "description": "set by the user's hand edits only; never write it",
+              "type": "object",
+              "properties": {
+                "x": {
+                  "default": 0,
+                  "type": "number",
+                  "minimum": -1080,
+                  "maximum": 1080
+                },
+                "y": {
+                  "default": 0,
+                  "type": "number",
+                  "minimum": -1920,
+                  "maximum": 1920
+                },
+                "scale": {
+                  "default": 1,
+                  "type": "number",
+                  "minimum": 0.3,
+                  "maximum": 3
+                }
+              }
+            },
             "type": {
               "type": "string",
               "const": "explainerWorld"
@@ -1553,6 +1745,30 @@
               "minimum": 0,
               "maximum": 9007199254740991
             },
+            "nudge": {
+              "description": "set by the user's hand edits only; never write it",
+              "type": "object",
+              "properties": {
+                "x": {
+                  "default": 0,
+                  "type": "number",
+                  "minimum": -1080,
+                  "maximum": 1080
+                },
+                "y": {
+                  "default": 0,
+                  "type": "number",
+                  "minimum": -1920,
+                  "maximum": 1920
+                },
+                "scale": {
+                  "default": 1,
+                  "type": "number",
+                  "minimum": 0.3,
+                  "maximum": 3
+                }
+              }
+            },
             "type": {
               "type": "string",
               "const": "crowd"
@@ -1628,6 +1844,30 @@
               "type": "integer",
               "minimum": 0,
               "maximum": 9007199254740991
+            },
+            "nudge": {
+              "description": "set by the user's hand edits only; never write it",
+              "type": "object",
+              "properties": {
+                "x": {
+                  "default": 0,
+                  "type": "number",
+                  "minimum": -1080,
+                  "maximum": 1080
+                },
+                "y": {
+                  "default": 0,
+                  "type": "number",
+                  "minimum": -1920,
+                  "maximum": 1920
+                },
+                "scale": {
+                  "default": 1,
+                  "type": "number",
+                  "minimum": 0.3,
+                  "maximum": 3
+                }
+              }
             },
             "type": {
               "type": "string",
@@ -1734,6 +1974,30 @@
               "type": "integer",
               "minimum": 0,
               "maximum": 9007199254740991
+            },
+            "nudge": {
+              "description": "set by the user's hand edits only; never write it",
+              "type": "object",
+              "properties": {
+                "x": {
+                  "default": 0,
+                  "type": "number",
+                  "minimum": -1080,
+                  "maximum": 1080
+                },
+                "y": {
+                  "default": 0,
+                  "type": "number",
+                  "minimum": -1920,
+                  "maximum": 1920
+                },
+                "scale": {
+                  "default": 1,
+                  "type": "number",
+                  "minimum": 0.3,
+                  "maximum": 3
+                }
+              }
             },
             "type": {
               "type": "string",
@@ -1871,6 +2135,30 @@
               "minimum": 0,
               "maximum": 9007199254740991
             },
+            "nudge": {
+              "description": "set by the user's hand edits only; never write it",
+              "type": "object",
+              "properties": {
+                "x": {
+                  "default": 0,
+                  "type": "number",
+                  "minimum": -1080,
+                  "maximum": 1080
+                },
+                "y": {
+                  "default": 0,
+                  "type": "number",
+                  "minimum": -1920,
+                  "maximum": 1920
+                },
+                "scale": {
+                  "default": 1,
+                  "type": "number",
+                  "minimum": 0.3,
+                  "maximum": 3
+                }
+              }
+            },
             "type": {
               "type": "string",
               "const": "throughLine"
@@ -1976,6 +2264,30 @@
               "minimum": 0,
               "maximum": 9007199254740991
             },
+            "nudge": {
+              "description": "set by the user's hand edits only; never write it",
+              "type": "object",
+              "properties": {
+                "x": {
+                  "default": 0,
+                  "type": "number",
+                  "minimum": -1080,
+                  "maximum": 1080
+                },
+                "y": {
+                  "default": 0,
+                  "type": "number",
+                  "minimum": -1920,
+                  "maximum": 1920
+                },
+                "scale": {
+                  "default": 1,
+                  "type": "number",
+                  "minimum": 0.3,
+                  "maximum": 3
+                }
+              }
+            },
             "type": {
               "type": "string",
               "const": "pageFlyover"
@@ -2050,6 +2362,30 @@
               "type": "integer",
               "minimum": 0,
               "maximum": 9007199254740991
+            },
+            "nudge": {
+              "description": "set by the user's hand edits only; never write it",
+              "type": "object",
+              "properties": {
+                "x": {
+                  "default": 0,
+                  "type": "number",
+                  "minimum": -1080,
+                  "maximum": 1080
+                },
+                "y": {
+                  "default": 0,
+                  "type": "number",
+                  "minimum": -1920,
+                  "maximum": 1920
+                },
+                "scale": {
+                  "default": 1,
+                  "type": "number",
+                  "minimum": 0.3,
+                  "maximum": 3
+                }
+              }
             },
             "type": {
               "type": "string",
@@ -2194,6 +2530,30 @@
               "minimum": 0,
               "maximum": 9007199254740991
             },
+            "nudge": {
+              "description": "set by the user's hand edits only; never write it",
+              "type": "object",
+              "properties": {
+                "x": {
+                  "default": 0,
+                  "type": "number",
+                  "minimum": -1080,
+                  "maximum": 1080
+                },
+                "y": {
+                  "default": 0,
+                  "type": "number",
+                  "minimum": -1920,
+                  "maximum": 1920
+                },
+                "scale": {
+                  "default": 1,
+                  "type": "number",
+                  "minimum": 0.3,
+                  "maximum": 3
+                }
+              }
+            },
             "type": {
               "type": "string",
               "const": "codeScene"
@@ -2240,6 +2600,30 @@
               "type": "integer",
               "minimum": 0,
               "maximum": 9007199254740991
+            },
+            "nudge": {
+              "description": "set by the user's hand edits only; never write it",
+              "type": "object",
+              "properties": {
+                "x": {
+                  "default": 0,
+                  "type": "number",
+                  "minimum": -1080,
+                  "maximum": 1080
+                },
+                "y": {
+                  "default": 0,
+                  "type": "number",
+                  "minimum": -1920,
+                  "maximum": 1920
+                },
+                "scale": {
+                  "default": 1,
+                  "type": "number",
+                  "minimum": 0.3,
+                  "maximum": 3
+                }
+              }
             },
             "type": {
               "type": "string",
@@ -2457,6 +2841,30 @@
           "minimum": 0,
           "maximum": 9007199254740991
         },
+        "nudge": {
+          "description": "set by the user's hand edits only; never write it",
+          "type": "object",
+          "properties": {
+            "x": {
+              "default": 0,
+              "type": "number",
+              "minimum": -1080,
+              "maximum": 1080
+            },
+            "y": {
+              "default": 0,
+              "type": "number",
+              "minimum": -1920,
+              "maximum": 1920
+            },
+            "scale": {
+              "default": 1,
+              "type": "number",
+              "minimum": 0.3,
+              "maximum": 3
+            }
+          }
+        },
         "type": {
           "type": "string",
           "const": "posterText"
@@ -2600,6 +3008,30 @@
           "minimum": 0,
           "maximum": 9007199254740991
         },
+        "nudge": {
+          "description": "set by the user's hand edits only; never write it",
+          "type": "object",
+          "properties": {
+            "x": {
+              "default": 0,
+              "type": "number",
+              "minimum": -1080,
+              "maximum": 1080
+            },
+            "y": {
+              "default": 0,
+              "type": "number",
+              "minimum": -1920,
+              "maximum": 1920
+            },
+            "scale": {
+              "default": 1,
+              "type": "number",
+              "minimum": 0.3,
+              "maximum": 3
+            }
+          }
+        },
         "type": {
           "type": "string",
           "const": "counter"
@@ -2669,6 +3101,30 @@
           "minimum": 0,
           "maximum": 9007199254740991
         },
+        "nudge": {
+          "description": "set by the user's hand edits only; never write it",
+          "type": "object",
+          "properties": {
+            "x": {
+              "default": 0,
+              "type": "number",
+              "minimum": -1080,
+              "maximum": 1080
+            },
+            "y": {
+              "default": 0,
+              "type": "number",
+              "minimum": -1920,
+              "maximum": 1920
+            },
+            "scale": {
+              "default": 1,
+              "type": "number",
+              "minimum": 0.3,
+              "maximum": 3
+            }
+          }
+        },
         "type": {
           "type": "string",
           "const": "lockCard"
@@ -2728,6 +3184,30 @@
           "type": "integer",
           "minimum": 0,
           "maximum": 9007199254740991
+        },
+        "nudge": {
+          "description": "set by the user's hand edits only; never write it",
+          "type": "object",
+          "properties": {
+            "x": {
+              "default": 0,
+              "type": "number",
+              "minimum": -1080,
+              "maximum": 1080
+            },
+            "y": {
+              "default": 0,
+              "type": "number",
+              "minimum": -1920,
+              "maximum": 1920
+            },
+            "scale": {
+              "default": 1,
+              "type": "number",
+              "minimum": 0.3,
+              "maximum": 3
+            }
+          }
         },
         "type": {
           "type": "string",
@@ -2807,6 +3287,30 @@
           "type": "integer",
           "minimum": 0,
           "maximum": 9007199254740991
+        },
+        "nudge": {
+          "description": "set by the user's hand edits only; never write it",
+          "type": "object",
+          "properties": {
+            "x": {
+              "default": 0,
+              "type": "number",
+              "minimum": -1080,
+              "maximum": 1080
+            },
+            "y": {
+              "default": 0,
+              "type": "number",
+              "minimum": -1920,
+              "maximum": 1920
+            },
+            "scale": {
+              "default": 1,
+              "type": "number",
+              "minimum": 0.3,
+              "maximum": 3
+            }
+          }
         },
         "type": {
           "type": "string",
@@ -2896,6 +3400,30 @@
           "minimum": 0,
           "maximum": 9007199254740991
         },
+        "nudge": {
+          "description": "set by the user's hand edits only; never write it",
+          "type": "object",
+          "properties": {
+            "x": {
+              "default": 0,
+              "type": "number",
+              "minimum": -1080,
+              "maximum": 1080
+            },
+            "y": {
+              "default": 0,
+              "type": "number",
+              "minimum": -1920,
+              "maximum": 1920
+            },
+            "scale": {
+              "default": 1,
+              "type": "number",
+              "minimum": 0.3,
+              "maximum": 3
+            }
+          }
+        },
         "type": {
           "type": "string",
           "const": "stamp"
@@ -2936,6 +3464,30 @@
           "type": "integer",
           "minimum": 0,
           "maximum": 9007199254740991
+        },
+        "nudge": {
+          "description": "set by the user's hand edits only; never write it",
+          "type": "object",
+          "properties": {
+            "x": {
+              "default": 0,
+              "type": "number",
+              "minimum": -1080,
+              "maximum": 1080
+            },
+            "y": {
+              "default": 0,
+              "type": "number",
+              "minimum": -1920,
+              "maximum": 1920
+            },
+            "scale": {
+              "default": 1,
+              "type": "number",
+              "minimum": 0.3,
+              "maximum": 3
+            }
+          }
         },
         "type": {
           "type": "string",
@@ -2988,6 +3540,30 @@
           "type": "integer",
           "minimum": 0,
           "maximum": 9007199254740991
+        },
+        "nudge": {
+          "description": "set by the user's hand edits only; never write it",
+          "type": "object",
+          "properties": {
+            "x": {
+              "default": 0,
+              "type": "number",
+              "minimum": -1080,
+              "maximum": 1080
+            },
+            "y": {
+              "default": 0,
+              "type": "number",
+              "minimum": -1920,
+              "maximum": 1920
+            },
+            "scale": {
+              "default": 1,
+              "type": "number",
+              "minimum": 0.3,
+              "maximum": 3
+            }
+          }
         },
         "type": {
           "type": "string",
@@ -3077,6 +3653,30 @@
           "type": "integer",
           "minimum": 0,
           "maximum": 9007199254740991
+        },
+        "nudge": {
+          "description": "set by the user's hand edits only; never write it",
+          "type": "object",
+          "properties": {
+            "x": {
+              "default": 0,
+              "type": "number",
+              "minimum": -1080,
+              "maximum": 1080
+            },
+            "y": {
+              "default": 0,
+              "type": "number",
+              "minimum": -1920,
+              "maximum": 1920
+            },
+            "scale": {
+              "default": 1,
+              "type": "number",
+              "minimum": 0.3,
+              "maximum": 3
+            }
+          }
         },
         "type": {
           "type": "string",
@@ -3195,6 +3795,30 @@
           "minimum": 0,
           "maximum": 9007199254740991
         },
+        "nudge": {
+          "description": "set by the user's hand edits only; never write it",
+          "type": "object",
+          "properties": {
+            "x": {
+              "default": 0,
+              "type": "number",
+              "minimum": -1080,
+              "maximum": 1080
+            },
+            "y": {
+              "default": 0,
+              "type": "number",
+              "minimum": -1920,
+              "maximum": 1920
+            },
+            "scale": {
+              "default": 1,
+              "type": "number",
+              "minimum": 0.3,
+              "maximum": 3
+            }
+          }
+        },
         "type": {
           "type": "string",
           "const": "bleedPlate"
@@ -3270,6 +3894,30 @@
           "type": "integer",
           "minimum": 0,
           "maximum": 9007199254740991
+        },
+        "nudge": {
+          "description": "set by the user's hand edits only; never write it",
+          "type": "object",
+          "properties": {
+            "x": {
+              "default": 0,
+              "type": "number",
+              "minimum": -1080,
+              "maximum": 1080
+            },
+            "y": {
+              "default": 0,
+              "type": "number",
+              "minimum": -1920,
+              "maximum": 1920
+            },
+            "scale": {
+              "default": 1,
+              "type": "number",
+              "minimum": 0.3,
+              "maximum": 3
+            }
+          }
         },
         "type": {
           "type": "string",
@@ -3377,6 +4025,30 @@
           "minimum": 0,
           "maximum": 9007199254740991
         },
+        "nudge": {
+          "description": "set by the user's hand edits only; never write it",
+          "type": "object",
+          "properties": {
+            "x": {
+              "default": 0,
+              "type": "number",
+              "minimum": -1080,
+              "maximum": 1080
+            },
+            "y": {
+              "default": 0,
+              "type": "number",
+              "minimum": -1920,
+              "maximum": 1920
+            },
+            "scale": {
+              "default": 1,
+              "type": "number",
+              "minimum": 0.3,
+              "maximum": 3
+            }
+          }
+        },
         "type": {
           "type": "string",
           "const": "patternCard"
@@ -3451,6 +4123,30 @@
           "minimum": 0,
           "maximum": 9007199254740991
         },
+        "nudge": {
+          "description": "set by the user's hand edits only; never write it",
+          "type": "object",
+          "properties": {
+            "x": {
+              "default": 0,
+              "type": "number",
+              "minimum": -1080,
+              "maximum": 1080
+            },
+            "y": {
+              "default": 0,
+              "type": "number",
+              "minimum": -1920,
+              "maximum": 1920
+            },
+            "scale": {
+              "default": 1,
+              "type": "number",
+              "minimum": 0.3,
+              "maximum": 3
+            }
+          }
+        },
         "type": {
           "type": "string",
           "const": "equation"
@@ -3521,6 +4217,30 @@
           "type": "integer",
           "minimum": 0,
           "maximum": 9007199254740991
+        },
+        "nudge": {
+          "description": "set by the user's hand edits only; never write it",
+          "type": "object",
+          "properties": {
+            "x": {
+              "default": 0,
+              "type": "number",
+              "minimum": -1080,
+              "maximum": 1080
+            },
+            "y": {
+              "default": 0,
+              "type": "number",
+              "minimum": -1920,
+              "maximum": 1920
+            },
+            "scale": {
+              "default": 1,
+              "type": "number",
+              "minimum": 0.3,
+              "maximum": 3
+            }
+          }
         },
         "type": {
           "type": "string",
@@ -3612,6 +4332,30 @@
           "minimum": 0,
           "maximum": 9007199254740991
         },
+        "nudge": {
+          "description": "set by the user's hand edits only; never write it",
+          "type": "object",
+          "properties": {
+            "x": {
+              "default": 0,
+              "type": "number",
+              "minimum": -1080,
+              "maximum": 1080
+            },
+            "y": {
+              "default": 0,
+              "type": "number",
+              "minimum": -1920,
+              "maximum": 1920
+            },
+            "scale": {
+              "default": 1,
+              "type": "number",
+              "minimum": 0.3,
+              "maximum": 3
+            }
+          }
+        },
         "type": {
           "type": "string",
           "const": "strikeLine"
@@ -3684,6 +4428,30 @@
           "type": "integer",
           "minimum": 0,
           "maximum": 9007199254740991
+        },
+        "nudge": {
+          "description": "set by the user's hand edits only; never write it",
+          "type": "object",
+          "properties": {
+            "x": {
+              "default": 0,
+              "type": "number",
+              "minimum": -1080,
+              "maximum": 1080
+            },
+            "y": {
+              "default": 0,
+              "type": "number",
+              "minimum": -1920,
+              "maximum": 1920
+            },
+            "scale": {
+              "default": 1,
+              "type": "number",
+              "minimum": 0.3,
+              "maximum": 3
+            }
+          }
         },
         "type": {
           "type": "string",
@@ -3770,6 +4538,30 @@
           "type": "integer",
           "minimum": 0,
           "maximum": 9007199254740991
+        },
+        "nudge": {
+          "description": "set by the user's hand edits only; never write it",
+          "type": "object",
+          "properties": {
+            "x": {
+              "default": 0,
+              "type": "number",
+              "minimum": -1080,
+              "maximum": 1080
+            },
+            "y": {
+              "default": 0,
+              "type": "number",
+              "minimum": -1920,
+              "maximum": 1920
+            },
+            "scale": {
+              "default": 1,
+              "type": "number",
+              "minimum": 0.3,
+              "maximum": 3
+            }
+          }
         },
         "type": {
           "type": "string",

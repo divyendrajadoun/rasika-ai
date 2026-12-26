@@ -31,7 +31,7 @@ export {
   fontsForStyle,
   fontLoadDescriptor,
 } from "./css";
-export { autoColor, type Item } from "./elements";
+export { applyNudge, autoColor, type Item } from "./elements";
 export { framePattern, mountHarness, type HarnessConfig } from "./harness";
 
 export const ENGINE_VERSION = "0.3.0";

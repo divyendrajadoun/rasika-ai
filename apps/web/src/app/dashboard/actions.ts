@@ -5,6 +5,8 @@ import { z } from "zod";
 import { redirect } from "next/navigation";
 import { revalidatePath } from "next/cache";
 import { applyCaptionEdits } from "@/lib/caption-edit";
+import { HandPatch, applyHandPatches } from "@/lib/hand-edit";
+import { Plan } from "@rasika/schema";
 import { db, schema } from "@/db";
 import { SHOOT_CREDITS, SHOOT_MAX_SECONDS, plans, shootLengthError } from "@/config/pricing";
 import { requireUser } from "@/lib/auth";
@@ -1082,6 +1084,99 @@ export async function saveCaptions(input: unknown): Promise<ActionResult> {
     user_id: user.id,
     type: "render_preview",
     payload: { plan_version: plan.version, then_final: true },
+  });
+  revalidatePath(`/dashboard/p/${r.projectId}`);
+  return { ok: true, projectId: r.projectId };
+}
+
+/** hand-edit saves per reel (no AI; each one renders the reel again) */
+const MAX_HAND_SAVES = 30;
+
+const HandEditInput = z.object({
+  projectId: z.string().uuid(),
+  baseVersion: z.number().int().positive(),
+  patches: z.array(HandPatch).min(1).max(200),
+});
+
+/** "Edit by hand": the user's moves, sizes, words, photos, borders and deletions, applied to the
+ *  saved plan (never a plan sent by the page), saved as a new design version and rendered. */
+export async function saveHandEdit(input: unknown): Promise<ActionResult> {
+  const user = await requireUser();
+  const parsed = HandEditInput.safeParse(input);
+  if (!parsed.success) return { ok: false, error: "Those changes could not be read. Reload the editor." };
+  const r = parsed.data;
+  const got = await idleProject(user.id, r.projectId, true);
+  if ("error" in got) return { ok: false, error: got.error! };
+  const [[{ n } = { n: 0 }], images] = await Promise.all([
+    db
+      .select({ n: sql<number>`count(*)::int` })
+      .from(schema.auditLog)
+      .where(and(eq(schema.auditLog.entityId, r.projectId), eq(schema.auditLog.action, "project.handedit"))),
+    db
+      .select({ id: schema.assets.id })
+      .from(schema.assets)
+      .where(and(eq(schema.assets.projectId, r.projectId), eq(schema.assets.kind, "image"))),
+  ]);
+  if (n >= MAX_HAND_SAVES)
+    return { ok: false, error: `Each reel includes ${MAX_HAND_SAVES} hand-edit saves. Start a new edit for more.` };
+  const result = await db.transaction(async (tx) => {
+    // one save at a time per reel: the project row is locked until the new version is written
+    await tx.select({ id: schema.projects.id }).from(schema.projects).where(eq(schema.projects.id, r.projectId)).for("update");
+    const [row] = await tx
+      .select({ version: schema.editPlans.version, plan: schema.editPlans.plan })
+      .from(schema.editPlans)
+      .where(eq(schema.editPlans.projectId, r.projectId))
+      .orderBy(desc(schema.editPlans.version))
+      .limit(1);
+    if (!row) return { error: "This reel has no design to edit yet." };
+    if (row.version !== r.baseVersion) return { error: "The reel changed since you opened the editor. Reload it." };
+    const plan = row.plan as Record<string, unknown> & { elements?: unknown };
+    if (!Array.isArray(plan.elements) || !plan.style)
+      return { error: "This kind of reel cannot be edited by hand yet." };
+    const applied = applyHandPatches(
+      plan.elements as Array<Record<string, unknown> & { id: string; type: string }>,
+      r.patches,
+      new Set(images.map((i) => i.id)),
+    );
+    if ("error" in applied) return { error: applied.error };
+    const next = { ...plan, elements: applied.elements };
+    const check = Plan.safeParse(next);
+    if (!check.success) {
+      const issue = check.error.issues[0];
+      return { error: `That change does not fit the reel (${issue?.path.join(".")}: ${issue?.message}).` };
+    }
+    const summary = `Edited by hand (${applied.changed} ${applied.changed === 1 ? "graphic" : "graphics"})`;
+    await tx.insert(schema.editPlans).values({
+      projectId: r.projectId,
+      version: row.version + 1,
+      plan: next,
+      createdBy: "user",
+      validatorReport: { summary, hand: true },
+    });
+    await tx
+      .update(schema.projects)
+      .set({ status: "uploaded", updatedAt: schema.now })
+      .where(eq(schema.projects.id, r.projectId));
+    const [job] = await tx
+      .insert(schema.jobs)
+      .values({ projectId: r.projectId, userId: user.id, type: "render_preview", status: "uploaded", message: "Queued" })
+      .returning({ id: schema.jobs.id });
+    return { version: row.version + 1, job: job!.id, summary, changed: applied.changed };
+  });
+  if ("error" in result) return { ok: false, error: result.error! };
+  await db.insert(schema.auditLog).values({
+    userId: user.id,
+    action: "project.handedit",
+    entity: "project",
+    entityId: r.projectId,
+    meta: { job: result.job, version: result.version, graphics: result.changed },
+  });
+  await enqueueJob({
+    job_id: result.job,
+    project_id: r.projectId,
+    user_id: user.id,
+    type: "render_preview",
+    payload: { plan_version: result.version, then_final: true },
   });
   revalidatePath(`/dashboard/p/${r.projectId}`);
   return { ok: true, projectId: r.projectId };

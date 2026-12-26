@@ -210,6 +210,16 @@ class Captions(BaseModel):
     accent: list[str] | None = Field([], description="nouns, names, numbers → terracotta Anton")
 
 
+class Nudge(BaseModel):
+    """
+    set by the user's hand edits only; never write it
+    """
+
+    x: float | None = Field(0, ge=-1080.0, le=1080.0)
+    y: float | None = Field(0, ge=-1920.0, le=1920.0)
+    scale: float | None = Field(1, ge=0.3, le=3.0)
+
+
 class Source(BaseModel):
     provider: Literal["pexels"]
     id: int = Field(..., ge=-9007199254740991, le=9007199254740991)
@@ -232,6 +242,9 @@ class PlanElement1(BaseModel):
     t0: float = Field(..., ge=0.0, le=600.0)
     t1: float = Field(..., ge=0.0, le=600.0)
     anchorWordIndex: int | None = Field(None, ge=0, le=9007199254740991)
+    nudge: Nudge | None = Field(
+        None, description="set by the user's hand edits only; never write it"
+    )
     type: Literal["broll"]
     query: str = Field(..., max_length=80, min_length=3)
     label: str | None = Field(None, max_length=40)
@@ -243,6 +256,9 @@ class PlanElement2(BaseModel):
     t0: float = Field(..., ge=0.0, le=600.0)
     t1: float = Field(..., ge=0.0, le=600.0)
     anchorWordIndex: int | None = Field(None, ge=0, le=9007199254740991)
+    nudge: Nudge | None = Field(
+        None, description="set by the user's hand edits only; never write it"
+    )
     type: Literal["browserCard"]
     imageId: str = Field(..., max_length=64, min_length=1)
     url: str = Field(
@@ -302,6 +318,9 @@ class PlanElement3(BaseModel):
     t0: float = Field(..., ge=0.0, le=600.0)
     t1: float = Field(..., ge=0.0, le=600.0)
     anchorWordIndex: int | None = Field(None, ge=0, le=9007199254740991)
+    nudge: Nudge | None = Field(
+        None, description="set by the user's hand edits only; never write it"
+    )
     type: Literal["pourGlass"]
     glass: Glass | None = "rocks"
     cx: float | None = Field(540, ge=-4000.0, le=4000.0)
@@ -352,6 +371,9 @@ class PlanElement4(BaseModel):
     t0: float = Field(..., ge=0.0, le=600.0)
     t1: float = Field(..., ge=0.0, le=600.0)
     anchorWordIndex: int | None = Field(None, ge=0, le=9007199254740991)
+    nudge: Nudge | None = Field(
+        None, description="set by the user's hand edits only; never write it"
+    )
     type: Literal["fightHud"]
     a: A
     b: B
@@ -389,6 +411,9 @@ class PlanElement6(BaseModel):
     t0: float = Field(..., ge=0.0, le=600.0)
     t1: float = Field(..., ge=0.0, le=600.0)
     anchorWordIndex: int | None = Field(None, ge=0, le=9007199254740991)
+    nudge: Nudge | None = Field(
+        None, description="set by the user's hand edits only; never write it"
+    )
     type: Literal["noteMachine"]
     top: float | None = Field(420, ge=-4000.0, le=4000.0)
     dropAt: float = Field(..., ge=0.0)
@@ -416,6 +441,9 @@ class PlanElement7(BaseModel):
     t0: float = Field(..., ge=0.0, le=600.0)
     t1: float = Field(..., ge=0.0, le=600.0)
     anchorWordIndex: int | None = Field(None, ge=0, le=9007199254740991)
+    nudge: Nudge | None = Field(
+        None, description="set by the user's hand edits only; never write it"
+    )
     type: Literal["tierBoard"]
     title: str = Field(..., max_length=40, min_length=1)
     top: float | None = Field(300, ge=-4000.0, le=4000.0)
@@ -452,6 +480,9 @@ class PlanElement8(BaseModel):
     t0: float = Field(..., ge=0.0, le=600.0)
     t1: float = Field(..., ge=0.0, le=600.0)
     anchorWordIndex: int | None = Field(None, ge=0, le=9007199254740991)
+    nudge: Nudge | None = Field(
+        None, description="set by the user's hand edits only; never write it"
+    )
     type: Literal["explainerWorld"]
     world: World
     host: list[HostItem] | None = Field([], max_length=24, validate_default=True)
@@ -477,6 +508,9 @@ class PlanElement10(BaseModel):
     t0: float = Field(..., ge=0.0, le=600.0)
     t1: float = Field(..., ge=0.0, le=600.0)
     anchorWordIndex: int | None = Field(None, ge=0, le=9007199254740991)
+    nudge: Nudge | None = Field(
+        None, description="set by the user's hand edits only; never write it"
+    )
     type: Literal["docCard"]
     kind: Kind1 | None = "newspaper"
     masthead: str | None = Field(None, max_length=32)
@@ -526,6 +560,9 @@ class PlanElement11(BaseModel):
     t0: float = Field(..., ge=0.0, le=600.0)
     t1: float = Field(..., ge=0.0, le=600.0)
     anchorWordIndex: int | None = Field(None, ge=0, le=9007199254740991)
+    nudge: Nudge | None = Field(
+        None, description="set by the user's hand edits only; never write it"
+    )
     type: Literal["screenFocus"]
     imageId: str = Field(..., max_length=64, min_length=1)
     url: str | None = Field(
@@ -569,6 +606,9 @@ class PlanElement12(BaseModel):
     t0: float = Field(..., ge=0.0, le=600.0)
     t1: float = Field(..., ge=0.0, le=600.0)
     anchorWordIndex: int | None = Field(None, ge=0, le=9007199254740991)
+    nudge: Nudge | None = Field(
+        None, description="set by the user's hand edits only; never write it"
+    )
     type: Literal["throughLine"]
     keys: list[Key] = Field(..., max_length=16, min_length=2)
 
@@ -578,6 +618,9 @@ class PlanElement13(BaseModel):
     t0: float = Field(..., ge=0.0, le=600.0)
     t1: float = Field(..., ge=0.0, le=600.0)
     anchorWordIndex: int | None = Field(None, ge=0, le=9007199254740991)
+    nudge: Nudge | None = Field(
+        None, description="set by the user's hand edits only; never write it"
+    )
     type: Literal["pageFlyover"]
     imageId: str = Field(..., description="the full-page screenshot", max_length=64, min_length=1)
     heroImageId: str | None = Field(
@@ -628,6 +671,9 @@ class PlanElement14(BaseModel):
     t0: float = Field(..., ge=0.0, le=600.0)
     t1: float = Field(..., ge=0.0, le=600.0)
     anchorWordIndex: int | None = Field(None, ge=0, le=9007199254740991)
+    nudge: Nudge | None = Field(
+        None, description="set by the user's hand edits only; never write it"
+    )
     type: Literal["diagramZoom"]
     nodes: list[Node] = Field(..., max_length=9, min_length=2)
     edges: list[Edge] | None = Field([], max_length=14, validate_default=True)
@@ -640,6 +686,9 @@ class PlanElement15(BaseModel):
     t0: float = Field(..., ge=0.0, le=600.0)
     t1: float = Field(..., ge=0.0, le=600.0)
     anchorWordIndex: int | None = Field(None, ge=0, le=9007199254740991)
+    nudge: Nudge | None = Field(
+        None, description="set by the user's hand edits only; never write it"
+    )
     type: Literal["codeScene"]
     code: str = Field(..., max_length=24000, min_length=20)
     seed: int | None = Field(7, ge=0, le=1000000000)
@@ -717,6 +766,9 @@ class PlanElement16(BaseModel):
     t0: float = Field(..., ge=0.0, le=600.0)
     t1: float = Field(..., ge=0.0, le=600.0)
     anchorWordIndex: int | None = Field(None, ge=0, le=9007199254740991)
+    nudge: Nudge | None = Field(
+        None, description="set by the user's hand edits only; never write it"
+    )
     type: Literal["roundupScene"]
     look: Look | None = "signal"
     phase: Phase | None = "item"
@@ -777,6 +829,9 @@ class Counter(BaseModel):
     t0: float = Field(..., ge=0.0, le=600.0)
     t1: float = Field(..., ge=0.0, le=600.0)
     anchorWordIndex: int | None = Field(None, ge=0, le=9007199254740991)
+    nudge: Nudge | None = Field(
+        None, description="set by the user's hand edits only; never write it"
+    )
     type: Literal["counter"]
     from_: float = Field(..., alias="from")
     to: float
@@ -792,6 +847,9 @@ class LockCard(BaseModel):
     t0: float = Field(..., ge=0.0, le=600.0)
     t1: float = Field(..., ge=0.0, le=600.0)
     anchorWordIndex: int | None = Field(None, ge=0, le=9007199254740991)
+    nudge: Nudge | None = Field(
+        None, description="set by the user's hand edits only; never write it"
+    )
     type: Literal["lockCard"]
     word: str = Field(..., max_length=24, min_length=1)
     kicker: str | None = Field("THE WORD", max_length=40)
@@ -812,6 +870,9 @@ class PropPunchIn(BaseModel):
     t0: float = Field(..., ge=0.0, le=600.0)
     t1: float = Field(..., ge=0.0, le=600.0)
     anchorWordIndex: int | None = Field(None, ge=0, le=9007199254740991)
+    nudge: Nudge | None = Field(
+        None, description="set by the user's hand edits only; never write it"
+    )
     type: Literal["propPunchIn"]
     label: str = Field(..., max_length=40, min_length=1)
     ring: Ring
@@ -827,6 +888,9 @@ class FeedPhone(BaseModel):
     t0: float = Field(..., ge=0.0, le=600.0)
     t1: float = Field(..., ge=0.0, le=600.0)
     anchorWordIndex: int | None = Field(None, ge=0, le=9007199254740991)
+    nudge: Nudge | None = Field(
+        None, description="set by the user's hand edits only; never write it"
+    )
     type: Literal["feedPhone"]
     imageId: str = Field(..., max_length=64, min_length=1)
     posts: int | None = Field(10, ge=3, le=14)
@@ -844,6 +908,9 @@ class Stamp(BaseModel):
     t0: float = Field(..., ge=0.0, le=600.0)
     t1: float = Field(..., ge=0.0, le=600.0)
     anchorWordIndex: int | None = Field(None, ge=0, le=9007199254740991)
+    nudge: Nudge | None = Field(
+        None, description="set by the user's hand edits only; never write it"
+    )
     type: Literal["stamp"]
     text: str = Field(..., max_length=24, min_length=1)
 
@@ -853,6 +920,9 @@ class ChapterCard(BaseModel):
     t0: float = Field(..., ge=0.0, le=600.0)
     t1: float = Field(..., ge=0.0, le=600.0)
     anchorWordIndex: int | None = Field(None, ge=0, le=9007199254740991)
+    nudge: Nudge | None = Field(
+        None, description="set by the user's hand edits only; never write it"
+    )
     type: Literal["chapterCard"]
     number: str = Field(..., max_length=4, min_length=1)
     line: str = Field(..., max_length=60, min_length=1)
@@ -873,6 +943,9 @@ class ImageCard(BaseModel):
     t0: float = Field(..., ge=0.0, le=600.0)
     t1: float = Field(..., ge=0.0, le=600.0)
     anchorWordIndex: int | None = Field(None, ge=0, le=9007199254740991)
+    nudge: Nudge | None = Field(
+        None, description="set by the user's hand edits only; never write it"
+    )
     type: Literal["imageCard"]
     imageId: str = Field(..., max_length=64, min_length=1)
     label: str | None = Field("", max_length=40)
@@ -933,6 +1006,9 @@ class FilmStrip(BaseModel):
     t0: float = Field(..., ge=0.0, le=600.0)
     t1: float = Field(..., ge=0.0, le=600.0)
     anchorWordIndex: int | None = Field(None, ge=0, le=9007199254740991)
+    nudge: Nudge | None = Field(
+        None, description="set by the user's hand edits only; never write it"
+    )
     type: Literal["filmStrip"]
     imageIds: list[ImageId] = Field(..., max_length=3, min_length=1)
     objectPositions: list[ObjectPosition] | None = None
@@ -949,6 +1025,9 @@ class PatternCard(BaseModel):
     t0: float = Field(..., ge=0.0, le=600.0)
     t1: float = Field(..., ge=0.0, le=600.0)
     anchorWordIndex: int | None = Field(None, ge=0, le=9007199254740991)
+    nudge: Nudge | None = Field(
+        None, description="set by the user's hand edits only; never write it"
+    )
     type: Literal["patternCard"]
     pattern: PatternId
     label: str = Field(..., max_length=40)
@@ -964,6 +1043,9 @@ class Equation(BaseModel):
     t0: float = Field(..., ge=0.0, le=600.0)
     t1: float = Field(..., ge=0.0, le=600.0)
     anchorWordIndex: int | None = Field(None, ge=0, le=9007199254740991)
+    nudge: Nudge | None = Field(
+        None, description="set by the user's hand edits only; never write it"
+    )
     type: Literal["equation"]
     left: str = Field(..., max_length=30, min_length=1)
     right: str = Field(..., max_length=30, min_length=1)
@@ -986,6 +1068,9 @@ class Reveal(BaseModel):
     t0: float = Field(..., ge=0.0, le=600.0)
     t1: float = Field(..., ge=0.0, le=600.0)
     anchorWordIndex: int | None = Field(None, ge=0, le=9007199254740991)
+    nudge: Nudge | None = Field(
+        None, description="set by the user's hand edits only; never write it"
+    )
     type: Literal["reveal"]
     word: str = Field(..., max_length=24, min_length=1)
     devanagari: str | None = Field(None, max_length=24)
@@ -1001,6 +1086,9 @@ class StrikeLine(BaseModel):
     t0: float = Field(..., ge=0.0, le=600.0)
     t1: float = Field(..., ge=0.0, le=600.0)
     anchorWordIndex: int | None = Field(None, ge=0, le=9007199254740991)
+    nudge: Nudge | None = Field(
+        None, description="set by the user's hand edits only; never write it"
+    )
     type: Literal["strikeLine"]
     text: str = Field(..., max_length=40, min_length=1)
     top: float | None = Field(520, ge=-4000.0, le=4000.0)
@@ -1023,6 +1111,9 @@ class Chips(BaseModel):
     t0: float = Field(..., ge=0.0, le=600.0)
     t1: float = Field(..., ge=0.0, le=600.0)
     anchorWordIndex: int | None = Field(None, ge=0, le=9007199254740991)
+    nudge: Nudge | None = Field(
+        None, description="set by the user's hand edits only; never write it"
+    )
     type: Literal["chips"]
     items: list[Item1] = Field(..., max_length=6, min_length=1)
     x: float | None = Field(60, ge=-4000.0, le=4000.0)
@@ -1041,6 +1132,9 @@ class Cutout(BaseModel):
     t0: float = Field(..., ge=0.0, le=600.0)
     t1: float = Field(..., ge=0.0, le=600.0)
     anchorWordIndex: int | None = Field(None, ge=0, le=9007199254740991)
+    nudge: Nudge | None = Field(
+        None, description="set by the user's hand edits only; never write it"
+    )
     type: Literal["cutout"]
     look: Look1
     x: float | None = Field(
@@ -1167,6 +1261,9 @@ class PlanElement5(BaseModel):
     t0: float = Field(..., ge=0.0, le=600.0)
     t1: float = Field(..., ge=0.0, le=600.0)
     anchorWordIndex: int | None = Field(None, ge=0, le=9007199254740991)
+    nudge: Nudge | None = Field(
+        None, description="set by the user's hand edits only; never write it"
+    )
     type: Literal["seasonWindow"]
     seasons: list[Season] = Field(..., max_length=4, min_length=1)
     x: float | None = Field(140, ge=-4000.0, le=4000.0)
@@ -1183,6 +1280,9 @@ class PlanElement9(BaseModel):
     t0: float = Field(..., ge=0.0, le=600.0)
     t1: float = Field(..., ge=0.0, le=600.0)
     anchorWordIndex: int | None = Field(None, ge=0, le=9007199254740991)
+    nudge: Nudge | None = Field(
+        None, description="set by the user's hand edits only; never write it"
+    )
     type: Literal["crowd"]
     count: int = Field(..., ge=2, le=100)
     highlight: int | None = Field(0, ge=0, le=100)
@@ -1212,6 +1312,9 @@ class SplitCards(BaseModel):
     t0: float = Field(..., ge=0.0, le=600.0)
     t1: float = Field(..., ge=0.0, le=600.0)
     anchorWordIndex: int | None = Field(None, ge=0, le=9007199254740991)
+    nudge: Nudge | None = Field(
+        None, description="set by the user's hand edits only; never write it"
+    )
     type: Literal["splitCards"]
     cards: tuple[ImageCardSpec, ImageCardSpec]
     stagger: float | None = Field(0.15, ge=0.0, le=1.0)
@@ -1222,6 +1325,9 @@ class BleedPlate(BaseModel):
     t0: float = Field(..., ge=0.0, le=600.0)
     t1: float = Field(..., ge=0.0, le=600.0)
     anchorWordIndex: int | None = Field(None, ge=0, le=9007199254740991)
+    nudge: Nudge | None = Field(
+        None, description="set by the user's hand edits only; never write it"
+    )
     type: Literal["bleedPlate"]
     imageId: str | None = Field(None, max_length=64, min_length=1)
     patternId: PatternId | None = None
@@ -1257,6 +1363,9 @@ class PosterText(BaseModel):
     t0: float = Field(..., ge=0.0, le=600.0)
     t1: float = Field(..., ge=0.0, le=600.0)
     anchorWordIndex: int | None = Field(None, ge=0, le=9007199254740991)
+    nudge: Nudge | None = Field(
+        None, description="set by the user's hand edits only; never write it"
+    )
     type: Literal["posterText"]
     lines: list[TextLine] = Field(..., max_length=4, min_length=1)
     top: float = Field(..., ge=-4000.0, le=4000.0)

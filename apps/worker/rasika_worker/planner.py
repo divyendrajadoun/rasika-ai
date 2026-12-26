@@ -53,7 +53,22 @@ def load_plan_schema() -> dict[str, Any]:
     bundle = json.loads(_first(SCHEMA_CANDIDATES).read_text(encoding="utf-8"))
     schema = dict(bundle["$defs"]["Plan"])
     schema["$defs"] = bundle["$defs"]
-    return schema
+    return _without_user_fields(schema)
+
+
+def _without_user_fields(node: Any) -> Any:
+    """The schema the model sees, minus fields only the user sets (`nudge`, the editor's hand
+    placement): the model never writes them and the prompt stays its old size."""
+    if isinstance(node, dict):
+        out = {k: _without_user_fields(v) for k, v in node.items() if k != "Nudge"}
+        if isinstance(out.get("properties"), dict):
+            out["properties"] = {k: v for k, v in out["properties"].items() if k != "nudge"}
+        if isinstance(out.get("required"), list):
+            out["required"] = [r for r in out["required"] if r != "nudge"]
+        return out
+    if isinstance(node, list):
+        return [_without_user_fields(v) for v in node]
+    return node
 
 
 @dataclass

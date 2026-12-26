@@ -91,11 +91,21 @@ export const TextLine = z.object({
 });
 export type TextLine = z.infer<typeof TextLine>;
 
+/** A hand placement from the editor: moves the graphic by (x, y) stage px and resizes it, on top of
+ *  where its own layout puts it. Set only by the user ("Edit by hand"); planners leave it out. */
+export const Nudge = z.object({
+  x: z.number().min(-1080).max(1080).default(0),
+  y: z.number().min(-1920).max(1920).default(0),
+  scale: z.number().min(0.3).max(3).default(1),
+});
+export type Nudge = z.infer<typeof Nudge>;
+
 const Timed = {
   id: Id,
   t0: Sec,
   t1: Sec,
   anchorWordIndex: z.number().int().min(0).optional(),
+  nudge: Nudge.optional().describe("set by the user's hand edits only; never write it"),
 };
 
 export const PosterText = z.object({

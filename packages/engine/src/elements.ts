@@ -117,12 +117,24 @@ function imgTag(src: string, pos = "50% 50%", extra = ""): string {
 export function buildElements(elements: readonly PlanElement[], ctx: BuildCtx): Item[] {
   const items: Item[] = [];
   for (const el of elements) {
+    const nudge = "nudge" in el ? el.nudge : undefined;
     for (const it of buildElement(el, ctx)) {
       it.elementId = el.id;
+      if (nudge) applyNudge(it.el, nudge);
       items.push(it);
     }
   }
   return items;
+}
+
+/** The editor's hand placement. The individual `translate` / `scale` properties compose with the
+ *  `transform` the animations write every frame, so a graphic keeps its own motion where it was put. */
+export function applyNudge(el: HTMLElement, n: { x?: number; y?: number; scale?: number }): void {
+  const x = n.x ?? 0,
+    y = n.y ?? 0,
+    s = n.scale ?? 1;
+  el.style.translate = x || y ? `${x}px ${y}px` : "";
+  el.style.scale = s !== 1 ? String(s) : "";
 }
 
 // ───────── primitive builders (T / X / card / bleed in the reference) ─────────
