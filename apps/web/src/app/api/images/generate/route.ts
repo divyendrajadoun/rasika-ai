@@ -3,6 +3,7 @@ import { z } from "zod";
 import { db, schema } from "@/db";
 import { AI_MAX, aiImagesEnabled, imageStatus, storeImage, submitImage } from "@/lib/ai-images";
 import { requireApiUser } from "@/lib/auth";
+import { MAX_REEL_PHOTOS } from "@/lib/wizard-schema";
 import { presignGet, storageKey } from "@/lib/storage/s3";
 
 async function ownProject(userId: string, projectId: string) {
@@ -34,7 +35,7 @@ export async function POST(req: Request) {
   const imgs = await images(projectId);
   const ai = imgs.filter((i) => (i.meta as { source?: string } | null)?.source === "ai").length;
   if (ai >= AI_MAX) return Response.json({ error: `Up to ${AI_MAX} AI images per reel` }, { status: 409 });
-  if (imgs.length >= 20) return Response.json({ error: "Up to 20 photos per reel" }, { status: 409 });
+  if (imgs.length >= MAX_REEL_PHOTOS) return Response.json({ error: `Up to ${MAX_REEL_PHOTOS} photos per reel` }, { status: 409 });
   try {
     return Response.json({ requestId: await submitImage(prompt) });
   } catch (e) {

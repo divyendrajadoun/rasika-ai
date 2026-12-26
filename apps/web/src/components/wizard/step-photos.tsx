@@ -6,7 +6,7 @@ import { CropDialog, type CropRect } from "@/components/wizard/crop-dialog";
 import { readImageSize } from "@/lib/media/probe-client";
 import { uploadSmall } from "@/lib/upload/multipart-client";
 import { ACCEPTED_IMAGE } from "@/lib/upload/plan";
-import { MAX_ANIMATED } from "@/lib/wizard-schema";
+import { MAX_ANIMATED, MAX_REEL_PHOTOS } from "@/lib/wizard-schema";
 import { AiImages, type AiImageSettings } from "@/components/wizard/ai-images";
 
 export interface PhotoItem {
@@ -44,7 +44,7 @@ export function StepPhotos({
   /** the script, when the words are known before the edit (script-only and presenter reels) */
   script?: string;
 }) {
-  const MAX = purpose === "style" ? 3 : 20;
+  const MAX = purpose === "style" ? 3 : MAX_REEL_PHOTOS;
   const [busy, setBusy] = useState(0);
   const [error, setError] = useState<string | null>(null);
   const [cropping, setCropping] = useState<PhotoItem | null>(null);
@@ -104,7 +104,7 @@ export function StepPhotos({
         </p>
       ) : (
         <p className="text-muted">
-          Optional. Add up to 20 photos. Tell us which word each one belongs to — “show this when I
+          Optional. Add up to {MAX_REEL_PHOTOS} photos. Tell us which word each one belongs to — “show this when I
           say <em>balcony</em>”. Every photo moves gently for free; pick AI video to bring one to life.
         </p>
       )}

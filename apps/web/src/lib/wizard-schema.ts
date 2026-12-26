@@ -14,6 +14,9 @@ export const WizardPhoto = z.object({
   animate: z.enum(["move", "ai"]).default("move"),
 });
 
+/** photos (uploaded and AI) per reel */
+export const MAX_REEL_PHOTOS = 30;
+
 /** photos brought to life with AI, at most this many per reel (each is paid for) */
 export const MAX_ANIMATED = 4;
 
@@ -59,7 +62,7 @@ export const WizardSubmission = z.object({
    *  SHOOT_MAX_SECONDS; the edit options below are then ignored (the take stays whole) */
   shoot: z.boolean().default(false),
   durationSec: z.number().positive().max(180),
-  photos: z.array(WizardPhoto).max(20).default([]),
+  photos: z.array(WizardPhoto).max(MAX_REEL_PHOTOS).default([]),
   /** schema presets, and the ones the engine adds beside them (config/presets.ts isPresetId) */
   stylePreset: z.string().refine((id) => isPresetId(id), {
     message: "Unknown style preset",
@@ -125,7 +128,7 @@ export const ScriptSubmission = z.object({
     .min(20, "The script needs at least a sentence or two.")
     .max(6000, "Keep the script under 6 000 characters."),
   voice: z.string().refine((id) => voiceIds.includes(id), { message: "Unknown voice" }),
-  photos: z.array(WizardPhoto).max(20).default([]),
+  photos: z.array(WizardPhoto).max(MAX_REEL_PHOTOS).default([]),
   stylePreset: z.string().refine((id) => schemaPresetIds.includes(id), {
     message: "Unknown style preset",
   }),
@@ -244,7 +247,7 @@ export const BriefSubmission = z
       .string()
       .refine((id) => voiceIds.includes(id), { message: "Unknown voice" })
       .optional(),
-    photos: z.array(WizardPhoto).max(20).default([]),
+    photos: z.array(WizardPhoto).max(MAX_REEL_PHOTOS).default([]),
     options: z.object({
       sfxIntensity: z.number().min(0).max(1).default(0.6),
     }),
@@ -330,7 +333,7 @@ export const PresenterSubmission = z.object({
   voiceId: z.string().min(1, "Choose a voice"),
   lookId: z.string().min(1).nullable().default(null),
   photoAssetId: z.string().uuid().nullable().default(null),
-  photos: z.array(WizardPhoto).max(20).default([]),
+  photos: z.array(WizardPhoto).max(MAX_REEL_PHOTOS).default([]),
   stylePreset: z.string().refine((id) => schemaPresetIds.includes(id), {
     message: "Unknown style preset",
   }),

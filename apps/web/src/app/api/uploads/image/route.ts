@@ -2,6 +2,7 @@ import { and, eq, inArray, isNull } from "drizzle-orm";
 import { z } from "zod";
 import { db, schema } from "@/db";
 import { requireApiUser } from "@/lib/auth";
+import { MAX_REEL_PHOTOS } from "@/lib/wizard-schema";
 import { env } from "@/lib/env";
 import { deleteObject, presignPut, storageKey } from "@/lib/storage/s3";
 import {
@@ -25,7 +26,7 @@ const Body = z.object({
   durationSec: z.number().positive().max(60 * 60).optional(),
 });
 
-/** Single-PUT presigned upload for photos (≤ 20 per project), the client-side thumbnail and
+/** Single-PUT presigned upload for photos (≤ MAX_REEL_PHOTOS per project), the client-side thumbnail and
  *  Simple mode's voice notes (≤ MAX_VOICE_NOTES per project, audio only). */
 export async function POST(req: Request) {
   const user = await requireApiUser();
@@ -57,8 +58,8 @@ export async function POST(req: Request) {
       .select({ id: schema.assets.id })
       .from(schema.assets)
       .where(and(eq(schema.assets.projectId, b.projectId), eq(schema.assets.kind, "image")));
-    if (existing.length >= 20)
-      return Response.json({ error: "Up to 20 photos per reel" }, { status: 409 });
+    if (existing.length >= MAX_REEL_PHOTOS)
+      return Response.json({ error: `Up to ${MAX_REEL_PHOTOS} photos per reel` }, { status: 409 });
   }
   if (voice) {
     const existing = await db
