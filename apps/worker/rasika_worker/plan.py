@@ -859,6 +859,15 @@ class ChapterCard(BaseModel):
     italicLine: str = Field(..., max_length=60)
 
 
+class Frame(StrEnum):
+    """
+    "none": the bare photo, no mount or border (when the user or the reference wants no borders)
+    """
+
+    polaroid = "polaroid"
+    none = "none"
+
+
 class ImageCard(BaseModel):
     id: str = Field(..., max_length=64, min_length=1)
     t0: float = Field(..., ge=0.0, le=600.0)
@@ -873,6 +882,10 @@ class ImageCard(BaseModel):
     h: float = Field(..., ge=100.0, le=4000.0)
     tilt: float | None = Field(0, ge=-20.0, le=20.0)
     objectPosition: str | None = Field("50% 50%", max_length=20)
+    frame: Frame | None = Field(
+        None,
+        description='"none": the bare photo, no mount or border (when the user or the reference wants no borders)',
+    )
 
 
 class ImageCardSpec(BaseModel):
@@ -884,6 +897,10 @@ class ImageCardSpec(BaseModel):
     h: float = Field(..., ge=100.0, le=4000.0)
     tilt: float | None = Field(0, ge=-20.0, le=20.0)
     objectPosition: str | None = Field("50% 50%", max_length=20)
+    frame: Frame | None = Field(
+        None,
+        description='"none": the bare photo, no mount or border (when the user or the reference wants no borders)',
+    )
 
 
 class PatternId(StrEnum):

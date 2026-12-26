@@ -197,8 +197,9 @@ function card(
   h: number,
   r: number,
   pos = "50% 50%",
+  frame?: "polaroid" | "none",
 ): Item {
-  const el = div("card", { left: px(x), top: px(y), width: px(w), height: px(h) });
+  const el = div(frame === "none" ? "card nf" : "card", { left: px(x), top: px(y), width: px(w), height: px(h) });
   el.innerHTML =
     `<div class="ph">${imgTag(src, pos)}</div>` + (label ? `<div class="lb">${esc(label)}</div>` : "");
   ctx.fx.appendChild(el);
@@ -408,6 +409,7 @@ export function buildElement(el: PlanElement, ctx: BuildCtx): Item[] {
           el.h,
           el.tilt,
           el.objectPosition,
+          el.frame,
         ),
       ];
 
@@ -425,6 +427,7 @@ export function buildElement(el: PlanElement, ctx: BuildCtx): Item[] {
           c.h,
           c.tilt,
           c.objectPosition,
+          c.frame,
         ),
       );
 

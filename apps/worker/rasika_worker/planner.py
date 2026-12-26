@@ -8,6 +8,7 @@ from __future__ import annotations
 
 import base64
 import json
+import re
 import time
 from dataclasses import dataclass, field
 from pathlib import Path
@@ -101,14 +102,16 @@ def drop_nulls(value: Any) -> Any:
     return value
 
 
-def _b64_image(path: Path, max_bytes: int = 1_500_000) -> dict[str, Any]:
+def _b64_image(path: Path, max_bytes: int = 1_500_000, side: int = 720) -> dict[str, Any]:
     data = path.read_bytes()
+    if side < 720:  # many photos in one request: every one goes in small
+        max_bytes = min(max_bytes, 200_000)
     if len(data) > max_bytes:  # keyframes are 540 px wide; user images may be larger
         try:
             from PIL import Image
 
             im = Image.open(path)
-            im.thumbnail((720, 720))
+            im.thumbnail((side, side))
             from io import BytesIO
 
             buf = BytesIO()
@@ -300,7 +303,10 @@ class Planner:
                     "text": "## The user's images (use the `id` as imageId; show them only for what they are)",
                 }
             )
-            for im in inp.images[:15]:
+            shown = ordered_images(inp.images)
+            # many photos: smaller copies, so all of them fit (a photo the model never sees is never placed)
+            side = 720 if len(shown) <= 15 else 480
+            for im in shown:
                 desc = {
                     "id": im["id"],
                     "label": im.get("label") or "",
@@ -309,7 +315,7 @@ class Planner:
                 parts.append({"type": "text", "text": json.dumps(desc, ensure_ascii=False)})
                 p = im.get("path")
                 if p and Path(p).exists():
-                    parts.append(_b64_image(Path(p)))
+                    parts.append(_b64_image(Path(p), side=side))
         else:
             parts.append(
                 {
@@ -417,6 +423,7 @@ class Planner:
         report = validator(plan, inp.words, image_ids)
         attempts = 1
         errors = [i for i in report["issues"] if i["level"] == "error"]
+        errors += unused_noted_images(plan, inp.images)
         if errors:
             # one repair round with the error list (SPEC §7.4)
             fixes = "\n".join(
@@ -460,6 +467,7 @@ class Planner:
                 plan2 = self._normalise(plan2, inp)
                 report2 = validator(plan2, inp.words, image_ids)
                 errors2 = [i for i in report2["issues"] if i["level"] == "error"]
+                errors2 += unused_noted_images(plan2, inp.images)
                 if len(errors2) <= len(errors) and report2.get("plan"):
                     plan, report = plan2, report2
         fixed = report.get("plan")
@@ -562,6 +570,14 @@ class Planner:
             # no speaker to cut out, or cut-outs are switched off on this worker
             plan["elements"] = [e for e in plan["elements"] if e.get("type") != "cutout"]
         plan.setdefault("elements", [])
+        if wants_no_border(inp.style_text, motion.get("direction")):
+            for el in plan["elements"]:
+                if el.get("type") == "imageCard":
+                    el["frame"] = "none"
+                elif el.get("type") == "splitCards":
+                    for c in el.get("cards") or []:
+                        if isinstance(c, dict):
+                            c["frame"] = "none"
         seen: set[str] = set()
         for i, el in enumerate(plan["elements"]):
             eid = str(el.get("id") or f"e{i}")
@@ -1215,3 +1231,66 @@ def swap_wall_tokens(plan: dict[str, Any]) -> int:
                 el[key] = swap[el[key]]
                 n += 1
     return n
+
+
+def ordered_images(images: list[dict[str, Any]], cap: int = 40) -> list[dict[str, Any]]:
+    """Photos with a note ("show when I say…") first, then the rest in upload order."""
+    noted = [im for im in images if image_note(im)]
+    rest = [im for im in images if not image_note(im)]
+    return (noted + rest)[:cap]
+
+
+def image_note(im: dict[str, Any]) -> str:
+    """The user's placement note: `sayWhen`, or a label long enough to be one (people type the
+    note into either box)."""
+    say = str(im.get("sayWhen") or "").strip()
+    if say:
+        return say
+    label = str(im.get("label") or "").strip()
+    return label if len(label.split()) >= 4 else ""
+
+
+def _image_ids(value: Any) -> set[str]:
+    out: set[str] = set()
+    if isinstance(value, dict):
+        for k, v in value.items():
+            if k in ("imageId", "logoImageId") and isinstance(v, str):
+                out.add(v)
+            else:
+                out |= _image_ids(v)
+    elif isinstance(value, list):
+        for v in value:
+            out |= _image_ids(v)
+    return out
+
+
+def unused_noted_images(plan: dict[str, Any], images: list[dict[str, Any]]) -> list[dict[str, Any]]:
+    """A photo the user placed with a note must be in the plan: each one left out is an error for
+    the repair round (never a failure on its own)."""
+    used = _image_ids(plan.get("elements") or []) | _image_ids(plan.get("endCard") or {})
+    out = []
+    for im in images:
+        note = image_note(im)
+        if note and not im.get("logo") and im["id"] not in used:
+            out.append(
+                {
+                    "level": "error",
+                    "code": "image.noteUnused",
+                    "elementId": im["id"],
+                    "message": f'the user asked for this photo "{note[:120]}" and the plan never shows '
+                    "it: add an imageCard (or similar) with this imageId at that moment",
+                }
+            )
+    return out
+
+
+_NO_BORDER = re.compile(
+    r"\b(no|without|don.?t\s+(?:put|add|use|want)|never|remove)\s+(?:any\s+|the\s+)?"
+    r"(borders?|frames?|outlines?)\b|\bborder\s*less\b|\bframe\s*less\b|\bno\s+rounded\s+frame",
+    re.IGNORECASE,
+)
+
+
+def wants_no_border(*texts: Any) -> bool:
+    """The user's instructions or the matched reference's direction ask for bare photos."""
+    return any(isinstance(t, str) and _NO_BORDER.search(t) for t in texts)

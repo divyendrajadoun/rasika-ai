@@ -3033,6 +3033,14 @@
           "default": "50% 50%",
           "type": "string",
           "maxLength": 20
+        },
+        "frame": {
+          "description": "\"none\": the bare photo, no mount or border (when the user or the reference wants no borders)",
+          "type": "string",
+          "enum": [
+            "polaroid",
+            "none"
+          ]
         }
       },
       "required": [
@@ -3146,6 +3154,14 @@
           "default": "50% 50%",
           "type": "string",
           "maxLength": 20
+        },
+        "frame": {
+          "description": "\"none\": the bare photo, no mount or border (when the user or the reference wants no borders)",
+          "type": "string",
+          "enum": [
+            "polaroid",
+            "none"
+          ]
         }
       },
       "required": [

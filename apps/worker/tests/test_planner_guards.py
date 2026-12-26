@@ -101,3 +101,30 @@ def test_empty_plan_is_a_failure_not_a_style() -> None:
     with pytest.raises(RuntimeError, match="elements"):
         p.plan(make_input(), passthrough_validator)
     assert Planner.min_elements(90) == 11 and Planner.min_elements(10) == 3
+
+
+def test_a_noted_photo_left_out_gets_a_repair_round() -> None:
+    first = good_plan()
+    second = good_plan()
+    second["elements"].append(
+        {
+            "id": "start",
+            "type": "imageCard",
+            "t0": 1,
+            "t1": 3,
+            "imageId": "noted",
+            "x": 40,
+            "y": 420,
+            "w": 640,
+            "h": 800,
+        }
+    )
+    client = fake_client([("tool_use", first), ("tool_use", second)])
+    p = Planner(Settings(ANTHROPIC_API_KEY="x"), client)
+    inp = make_input()
+    inp.images = [{"id": "noted", "label": "", "sayWhen": "at the very start", "path": ""}]
+    res = p.plan(inp, passthrough_validator)
+    assert len(client.messages.calls) == 2
+    asked = json.dumps(client.messages.calls[1]["messages"][-1]["content"])
+    assert "image.noteUnused" in asked and "noted" in asked
+    assert any(e.get("imageId") == "noted" for e in res.plan["elements"])

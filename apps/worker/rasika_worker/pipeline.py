@@ -28,7 +28,7 @@ from rasika_worker.render import RenderSpec, render
 from rasika_worker.settings import Settings
 from rasika_worker.storage import Storage, project_prefix
 from rasika_worker.transcribe import Transcriber, make_transcriber
-from rasika_worker.transcript_fix import suggest_fixes
+from rasika_worker.transcript_fix import note_terms, suggest_fixes
 
 if TYPE_CHECKING:
     from rasika_worker.main import Publisher
@@ -1545,7 +1545,9 @@ class Pipeline:
             for a in self.repo.assets(job.project_id, "image")
             if a.get("meta", {}).get("label")
         ]
-        vocab = [v for v in [brand, *labels] if v]
+        # names the user wrote in their instructions ("Baisa Bling is the spelling of brand")
+        notes = project.get("style_text")
+        vocab = [v for v in [brand, *note_terms(notes), *labels] if v]
         t0 = time.time()
 
         def prog(p: float, m: str) -> None:
@@ -1591,6 +1593,7 @@ class Pipeline:
                     labels,
                     None,
                     result.language,
+                    notes,
                 )
                 if fix.changed:
                     version = self.repo.insert_transcript(

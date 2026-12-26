@@ -177,6 +177,10 @@ const ImageCardSpec = {
   h: Px.min(100),
   tilt: z.number().min(-20).max(20).default(0),
   objectPosition: z.string().max(20).default("50% 50%"),
+  frame: z
+    .enum(["polaroid", "none"])
+    .optional()
+    .describe('"none": the bare photo, no mount or border (when the user or the reference wants no borders)'),
 };
 export const ImageCard = z.object({ ...Timed, type: z.literal("imageCard"), ...ImageCardSpec });
 export const ImageCardSpecSchema = z.object(ImageCardSpec);

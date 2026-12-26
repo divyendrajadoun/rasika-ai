@@ -252,6 +252,11 @@ export function engineCss(o: EngineCssOptions): string {
 .rk .card{position:absolute;background:var(--iv);padding:14px 14px 74px;box-shadow:0 30px 70px rgba(30,0,5,.45);border-radius:6px}
 .rk .card img,.rk .card svg{display:block;width:100%;height:100%;object-fit:cover}
 .rk .card .ph{width:100%;height:100%;overflow:hidden}
+/* frame "none": the bare photo (doubled class outranks every family's .card rule) */
+.rk .card.nf.nf{padding:0;background:transparent;border-radius:0;box-shadow:0 24px 60px rgba(0,0,0,.35)}
+.rk .card.nf.nf::before{display:none}
+.rk .card.nf.nf .ph,.rk .card.nf.nf img,.rk .card.nf.nf svg{border-radius:0}
+.rk .card.nf.nf .lb{bottom:24px;color:var(--iv);text-shadow:0 2px 12px rgba(0,0,0,.6)}
 .rk .card .lb{position:absolute;left:0;right:0;bottom:14px;font:${posterWeight} 42px/1 "${poster}";color:var(--mar);text-align:center;text-transform:uppercase;letter-spacing:.02em}
 .rk .bleed{position:absolute;inset:0;overflow:hidden}
 .rk .bleed .k{position:absolute;inset:0}

@@ -81,6 +81,7 @@ def suggest_fixes(
     labels: list[str] | None = None,
     industry: str | None = None,
     language: str = "en",
+    notes: str | None = None,
 ) -> FixResult:
     if not words:
         return FixResult([], 0)
@@ -92,6 +93,15 @@ def suggest_fixes(
         ctx.append("photo labels: " + ", ".join(labels))
     if industry:
         ctx.append(f"industry: {industry}")
+    if notes and notes.strip():
+        # the speaker's own words: a name or spelling written here is the right one
+        ctx.append(
+            "the speaker's notes (authoritative for names and spellings; the speech recogniser "
+            "often mishears a brand written here): " + notes.strip()[:1500]
+        )
+        terms = note_terms(notes)
+        if terms:
+            ctx.append("names from the notes: " + ", ".join(terms))
     body = "\n".join(ctx) + "\n\nwords:\n" + "\n".join(f"{i}|{w['w']}" for i, w in enumerate(words))
     body += (
         "\n\nReply with the JSON object only, no prose; `words` is a flat array of strings; "
@@ -121,3 +131,23 @@ def suggest_fixes(
         **usage,
     )
     return FixResult(merged, len(applied), suggestions, applied, rejected, usage)
+
+
+_TERM = re.compile(r"\b[A-Z][\w'&-]*(?:\s+[A-Z][\w'&-]*)+")
+_QUOTED = re.compile(r"[\"\u201c\u2018']([^\"\u201d\u2019']{2,60})[\"\u201d\u2019']")
+_SPELT = re.compile(r"([\w'&-]+(?:\s+[\w'&-]+){0,3})\s+is\s+the\s+spelling", re.IGNORECASE)
+
+
+def note_terms(notes: str | None, limit: int = 10) -> list[str]:
+    """Names the user wrote in their notes ("Baisa Bling is the spelling of brand", quoted titles,
+    capitalised phrases): recognition vocabulary and spelling hints."""
+    if not notes:
+        return []
+    found: list[str] = []
+    for rx in (_SPELT, _QUOTED, _TERM):
+        for m in rx.finditer(notes):
+            t = m.group(1) if rx is not _TERM else m.group(0)
+            t = re.sub(r"^(?:my|our|of|brand)\s+", "", t.strip(), flags=re.IGNORECASE)
+            if 2 <= len(t) <= 60 and not any(t.lower() in x.lower() for x in found):
+                found.append(t)
+    return found[:limit]
